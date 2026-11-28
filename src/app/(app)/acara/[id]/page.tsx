@@ -16,6 +16,7 @@ import {
   PaperclipIcon,
   PauseCircleIcon,
   RotateCcwIcon,
+  UploadIcon,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -166,6 +167,27 @@ export default async function WorkspacePage({
   const activeRevisionFocuses = activeRevision
     ? parseRevisionFocusPoints(activeRevision.focusPoints)
     : [];
+  const isRevisionRequested = Boolean(activeRevision);
+  const isRevisionUpload = Boolean(
+    isRevisionRequested && current?.canSubmit && sp.revisi === "1",
+  );
+  const gradingGuideItems = [
+    {
+      title: "Umpan balik",
+      description:
+        "Catatan dari guru. Anda tetap bisa melanjutkan ke milestone berikutnya.",
+    },
+    {
+      title: "Revisi diminta",
+      description:
+        "Perbaiki sesuai arahan guru dan kirim versi baru sebelum batas revisi.",
+    },
+    {
+      title: "Nilai akhir & KKM",
+      description:
+        "Tampil setelah semua milestone dinilai. Sertifikat terbit jika nilai akhir memenuhi KKM.",
+    },
+  ];
 
   return (
     <div className="flex flex-col gap-6">
@@ -504,66 +526,148 @@ export default async function WorkspacePage({
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <div className="flex min-w-0 flex-col gap-6">
-              <MilestoneDetail m={current} />
-              <MilestoneState
-                m={current}
-                eventId={id}
-                creatorName={event.creator.name}
-                creatorAvatarFileId={event.creator.avatarFileId}
-                nextMilestone={nextMilestone}
-                readOnly={ws.readOnly}
-              />
-              {current.canSubmit && (
-                <SubmissionForm
-                  key={`${current.id}-${current.latest?.version ?? 0}`}
-                  milestoneId={current.id}
-                  order={current.order}
-                  formats={current.formats as string[]}
-                  revision={current.latest?.status === "REVISION_REQUESTED"}
-                  eventTitle={event.title}
-                  milestoneTitle={current.title}
-                  nextVersion={(current.latest?.version ?? 0) + 1}
-                  hasSurvey={Boolean(current.survey)}
-                  hasNextMilestone={Boolean(nextMilestone)}
-                  initialDraft={
-                    current.draft
-                      ? {
-                          files: current.draft.files.map((item) => item.file),
-                          link: current.draft.link ?? "",
-                          text: current.draft.text ?? "",
-                          revisionNote: current.draft.revisionNote ?? "",
-                          updatedAt: current.draft.updatedAt.toISOString(),
-                        }
-                      : null
-                  }
-                />
+              {isRevisionUpload ? (
+                <>
+                  <InfoBox
+                    title="Cara membaca hasil penilaian"
+                    items={gradingGuideItems}
+                  />
+                  <SubmissionForm
+                    key={`${current.id}-${current.latest?.version ?? 0}-rev`}
+                    milestoneId={current.id}
+                    order={current.order}
+                    formats={current.formats as string[]}
+                    revision
+                    backHref={`/acara/${id}?m=${current.order}`}
+                    eventTitle={event.title}
+                    milestoneTitle={current.title}
+                    nextVersion={(current.latest?.version ?? 0) + 1}
+                    hasSurvey={Boolean(current.survey)}
+                    hasNextMilestone={Boolean(nextMilestone)}
+                    initialDraft={
+                      current.draft
+                        ? {
+                            files: current.draft.files.map((item) => item.file),
+                            link: current.draft.link ?? "",
+                            text: current.draft.text ?? "",
+                            revisionNote: current.draft.revisionNote ?? "",
+                            updatedAt: current.draft.updatedAt.toISOString(),
+                          }
+                        : null
+                    }
+                  />
+                </>
+              ) : isRevisionRequested ? (
+                <>
+                  <MilestoneState
+                    m={current}
+                    eventId={id}
+                    creatorName={event.creator.name}
+                    creatorAvatarFileId={event.creator.avatarFileId}
+                    nextMilestone={nextMilestone}
+                    readOnly={ws.readOnly}
+                  />
+                  {current.canSubmit && (
+                    <section className="flex flex-col gap-3.5 rounded-2xl border border-border bg-card p-5 sm:p-6">
+                      <div className="flex flex-col gap-1">
+                        <h2 className="text-h2 text-foreground">
+                          Perbarui pekerjaan, lalu kirim ulang
+                        </h2>
+                        <p className="text-body text-muted-foreground">
+                          Unggah versi terbaru dan jelaskan perubahan yang sudah
+                          Anda lakukan. Versi sebelumnya tetap tersedia dalam
+                          riwayat.
+                        </p>
+                      </div>
+                      <Link
+                        href={`/acara/${id}?m=${current.order}&revisi=1`}
+                        className={buttonVariants({
+                          size: "lg",
+                          className: "w-fit",
+                        })}
+                      >
+                        Unggah revisi
+                        <UploadIcon aria-hidden="true" />
+                      </Link>
+                    </section>
+                  )}
+                  <InfoBox
+                    title="Cara membaca hasil penilaian"
+                    items={gradingGuideItems}
+                  />
+                  {current.submissions.length > 0 && <History m={current} />}
+                </>
+              ) : (
+                <>
+                  <MilestoneDetail m={current} />
+                  <MilestoneState
+                    m={current}
+                    eventId={id}
+                    creatorName={event.creator.name}
+                    creatorAvatarFileId={event.creator.avatarFileId}
+                    nextMilestone={nextMilestone}
+                    readOnly={ws.readOnly}
+                  />
+                  {current.canSubmit && (
+                    <SubmissionForm
+                      key={`${current.id}-${current.latest?.version ?? 0}`}
+                      milestoneId={current.id}
+                      order={current.order}
+                      formats={current.formats as string[]}
+                      revision={false}
+                      eventTitle={event.title}
+                      milestoneTitle={current.title}
+                      nextVersion={(current.latest?.version ?? 0) + 1}
+                      hasSurvey={Boolean(current.survey)}
+                      hasNextMilestone={Boolean(nextMilestone)}
+                      initialDraft={
+                        current.draft
+                          ? {
+                              files: current.draft.files.map(
+                                (item) => item.file,
+                              ),
+                              link: current.draft.link ?? "",
+                              text: current.draft.text ?? "",
+                              revisionNote: current.draft.revisionNote ?? "",
+                              updatedAt: current.draft.updatedAt.toISOString(),
+                            }
+                          : null
+                      }
+                    />
+                  )}
+                  {showClosedFormBox && (
+                    <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 sm:p-6">
+                      <div className="flex flex-col gap-1">
+                        <h2 className="text-h2 text-foreground">
+                          Pengumpulan tugas ditutup
+                        </h2>
+                        <p className="text-small text-muted-foreground">
+                          {ws.paused
+                            ? "Pengumpulan dibuka kembali otomatis saat organisasi penyelenggara diaktifkan."
+                            : ws.readOnly
+                              ? "Pengumpulan ditutup karena acara telah berakhir."
+                              : current.dueAt
+                                ? `Pengumpulan ditutup sejak ${formatDateTime(current.dueAt)} WIB.`
+                                : "Tenggat pengumpulan telah terlewat."}
+                        </p>
+                      </div>
+                      <Button
+                        type="button"
+                        size="lg"
+                        disabled
+                        className="w-fit"
+                      >
+                        {ws.paused
+                          ? "Acara dijeda"
+                          : ws.readOnly
+                            ? "Acara telah berakhir"
+                            : "Pengumpulan ditutup"}
+                      </Button>
+                    </section>
+                  )}
+                  {current.submissions.length > 0 && <History m={current} />}
+                </>
               )}
-              {showClosedFormBox && (
-                <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 sm:p-6">
-                  <div className="flex flex-col gap-1">
-                    <h2 className="text-h2 text-foreground">
-                      Pengumpulan tugas ditutup
-                    </h2>
-                    <p className="text-small text-muted-foreground">
-                      {ws.paused
-                        ? "Pengumpulan dibuka kembali otomatis saat organisasi penyelenggara diaktifkan."
-                        : ws.readOnly
-                          ? "Pengumpulan ditutup karena acara telah berakhir."
-                          : current.dueAt
-                            ? `Pengumpulan ditutup sejak ${formatDateTime(current.dueAt)} WIB.`
-                            : "Tenggat pengumpulan telah terlewat."}
-                    </p>
-                  </div>
-                  <Button type="button" size="lg" disabled className="w-fit">
-                    {ws.paused
-                      ? "Acara dijeda"
-                      : ws.readOnly
-                        ? "Acara telah berakhir"
-                        : "Pengumpulan ditutup"}
-                  </Button>
-                </section>
-              )}
-              {current.submissions.length > 0 && <History m={current} />}
             </div>
             <aside className="flex flex-col gap-4">
               {team && (
@@ -665,7 +769,9 @@ export default async function WorkspacePage({
                         : "text-tone-navy-fg",
                     )}
                   >
-                    Batas pengiriman revisi
+                    {isRevisionUpload
+                      ? "Batas revisi"
+                      : "Batas pengiriman revisi"}
                   </p>
                   <p
                     className={cn(
@@ -680,11 +786,13 @@ export default async function WorkspacePage({
                   <p className="text-body text-muted-foreground">
                     Pukul {formatTime(activeRevision.dueAt)}
                   </p>
-                  <p className="pt-1 text-caption text-muted-foreground">
-                    {current.revisionOverdue
-                      ? "Batas revisi telah terlewat. Pengiriman ulang ditutup."
-                      : `Batas revisi ini menggantikan tenggat pengumpulan awal untuk milestone ${current.order}.`}
-                  </p>
+                  {!isRevisionUpload && (
+                    <p className="pt-1 text-caption text-muted-foreground">
+                      {current.revisionOverdue
+                        ? "Batas revisi telah terlewat. Pengiriman ulang ditutup."
+                        : `Batas revisi ini menggantikan tenggat pengumpulan awal untuk milestone ${current.order}.`}
+                    </p>
+                  )}
                 </section>
               ) : (
                 <section className="flex flex-col gap-1 rounded-xl bg-primary-50 p-5">
@@ -712,34 +820,118 @@ export default async function WorkspacePage({
                 </section>
               )}
 
-              {activeRevision && activeRevisionFocuses.length > 0 && (
-                <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5">
-                  <div className="flex flex-col gap-0.5">
-                    <h2 className="text-h3 text-foreground">
-                      Cek kembali perbaikan
-                    </h2>
-                    <p className="text-caption text-muted-foreground">
-                      Catatan {activeRevision.requestedBy.name} ·{" "}
-                      {formatDateTime(activeRevision.createdAt)} WIB
-                    </p>
-                  </div>
-                  <ol className="flex flex-col gap-2 text-small text-muted-foreground">
-                    {activeRevisionFocuses.map((fp, idx) => (
-                      <li key={idx} className="flex items-start gap-2">
-                        <span className="text-small-strong text-primary-600">
-                          {idx + 1}.
-                        </span>
-                        <span className="text-label">{fp.title}</span>
-                      </li>
-                    ))}
-                  </ol>
-                </section>
+              {isRevisionUpload && activeRevision && (
+                <>
+                  {activeRevisionFocuses.length > 0 && (
+                    <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5">
+                      <div className="flex flex-col gap-0.5">
+                        <h2 className="text-h3 text-foreground">
+                          Cek kembali perbaikan
+                        </h2>
+                        <p className="text-caption text-muted-foreground">
+                          Catatan {activeRevision.requestedBy.name} ·{" "}
+                          {formatDateTime(activeRevision.createdAt)} WIB
+                        </p>
+                      </div>
+                      <ol className="flex flex-col gap-2 text-small text-muted-foreground">
+                        {activeRevisionFocuses.map((fp, idx) => (
+                          <li key={idx} className="flex items-start gap-2">
+                            <span className="text-small-strong text-primary-600">
+                              {idx + 1}.
+                            </span>
+                            <span className="text-label">{fp.title}</span>
+                          </li>
+                        ))}
+                      </ol>
+                    </section>
+                  )}
+                  {current.latest &&
+                    (() => {
+                      const prevFiles = filesOfSubmission(current.latest);
+                      return (
+                        <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5">
+                          <h2 className="text-h3 text-foreground">
+                            Versi sebelumnya
+                          </h2>
+                          {prevFiles.length > 0 ? (
+                            <div className="flex flex-col gap-2">
+                              {prevFiles.map((file) => (
+                                <FileItem
+                                  key={file.id}
+                                  name={file.name}
+                                  meta={`Versi ${current.latest!.version} · ${formatFileSize(file.size)}`}
+                                  kind={
+                                    file.contentType.startsWith("image/")
+                                      ? "image"
+                                      : "file"
+                                  }
+                                  action={
+                                    <a
+                                      href={`/api/files/${file.id}`}
+                                      target="_blank"
+                                      rel="noreferrer"
+                                      aria-label={`Buka ${file.name}`}
+                                      className="inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+                                    >
+                                      <ExternalLinkIcon
+                                        aria-hidden="true"
+                                        className="size-4"
+                                      />
+                                    </a>
+                                  }
+                                />
+                              ))}
+                            </div>
+                          ) : (
+                            current.latest.link && (
+                              <div className="flex items-center justify-between gap-2 rounded-xl bg-background p-3">
+                                <div className="flex min-w-0 items-center gap-2.5">
+                                  <IconBox
+                                    icon={LinkIcon}
+                                    tone="primary"
+                                    size="sm"
+                                  />
+                                  <span className="truncate text-small-strong text-foreground">
+                                    Versi {current.latest.version} · Tautan
+                                  </span>
+                                </div>
+                                <WebLink
+                                  href={current.latest.link}
+                                  aria-label="Buka tautan versi sebelumnya"
+                                  className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+                                >
+                                  <ExternalLinkIcon
+                                    aria-hidden="true"
+                                    className="size-4"
+                                  />
+                                </WebLink>
+                              </div>
+                            )
+                          )}
+                          <p className="text-caption text-muted-foreground">
+                            {formatDateTime(current.latest.submittedAt)} WIB
+                          </p>
+                          <p className="text-caption-strong text-warning-700">
+                            Hasil pemeriksaan: Revisi
+                          </p>
+                          {current.surveyDone && (
+                            <p className="text-caption text-muted-foreground">
+                              Survei milestone {current.order} sudah terkirim.
+                              Anda tidak perlu mengisinya kembali.
+                            </p>
+                          )}
+                        </section>
+                      );
+                    })()}
+                </>
               )}
 
-              {current.survey && (
+              {!isRevisionUpload && current.survey && (
                 <section className="flex flex-col gap-2.5 rounded-xl border border-border bg-card p-5">
                   <h2 className="text-h3 text-foreground">
-                    Langkah berikutnya: survei
+                    {isRevisionRequested && current.surveyDone
+                      ? `Survei milestone ${current.order} sudah terkirim`
+                      : "Langkah berikutnya: survei"}
                   </h2>
                   {current.surveyDone ? (
                     <Badge tone="success" className="w-fit">
@@ -760,39 +952,29 @@ export default async function WorkspacePage({
                     </p>
                   )}
                   <p className="text-small text-muted-foreground">
-                    {current.latest && !current.surveyDone
-                      ? `Tugas sudah dikumpulkan. Isi survei milestone ${current.order} untuk melanjutkan ke milestone berikutnya.`
-                      : `Survei milestone ${current.order} terbuka setelah tugas dikumpulkan. Setelah survei dikirim, milestone berikutnya terbuka otomatis.`}
+                    {current.surveyDone && isRevisionRequested
+                      ? `Tidak perlu mengisi ulang survei.${nextMilestone ? ` Akses milestone ${nextMilestone.order} tetap terbuka selama revisi diperiksa.` : ""}`
+                      : current.latest && !current.surveyDone
+                        ? `Tugas sudah dikumpulkan. Isi survei milestone ${current.order} untuk melanjutkan ke milestone berikutnya.`
+                        : `Survei milestone ${current.order} terbuka setelah tugas dikumpulkan. Setelah survei dikirim, milestone berikutnya terbuka otomatis.`}
                   </p>
-                  <p className="text-caption text-subtle">
-                    Anda tidak perlu menunggu penilaian guru untuk melanjutkan
-                    milestone.
-                  </p>
+                  {!(current.surveyDone && isRevisionRequested) && (
+                    <p className="text-caption text-subtle">
+                      Anda tidak perlu menunggu penilaian guru untuk melanjutkan
+                      milestone.
+                    </p>
+                  )}
                 </section>
               )}
 
-              <InfoBox
-                title="Cara membaca hasil penilaian"
-                items={[
-                  {
-                    title: "Umpan balik",
-                    description:
-                      "Catatan dari guru. Anda tetap bisa melanjutkan ke milestone berikutnya.",
-                  },
-                  {
-                    title: "Revisi diminta",
-                    description:
-                      "Perbaiki sesuai arahan guru dan kirim versi baru.",
-                  },
-                  {
-                    title: "Nilai akhir & KKM",
-                    description:
-                      "Tampil setelah semua milestone dinilai. Sertifikat terbit jika nilai akhir memenuhi KKM.",
-                  },
-                ]}
-              />
+              {!isRevisionRequested && (
+                <InfoBox
+                  title="Cara membaca hasil penilaian"
+                  items={gradingGuideItems}
+                />
+              )}
 
-              {current.rubric && (
+              {!isRevisionUpload && current.rubric && (
                 <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5">
                   <h2 className="text-h3 text-foreground">
                     {current.rubric.title}
@@ -891,6 +1073,7 @@ export default async function WorkspacePage({
                   )}
                 </>
               ) : (
+                !isRevisionUpload &&
                 event.certificateEnabled && (
                   <section className="flex flex-col gap-1 rounded-xl bg-muted p-5">
                     <h2 className="text-body-strong text-foreground">

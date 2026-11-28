@@ -12,6 +12,8 @@ import {
   Trash2Icon,
   XIcon,
 } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import * as React from "react";
 import { toast } from "sonner";
 
@@ -30,7 +32,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { FileItem } from "@/components/ui/file-item";
 import { IconBox } from "@/components/ui/icon-box";
 import { Input } from "@/components/ui/input";
@@ -81,6 +83,7 @@ export function SubmissionForm({
   order,
   formats,
   revision,
+  backHref,
   eventTitle,
   milestoneTitle,
   nextVersion,
@@ -92,6 +95,7 @@ export function SubmissionForm({
   order: number;
   formats: string[];
   revision: boolean;
+  backHref?: string;
   eventTitle?: string;
   milestoneTitle?: string;
   nextVersion?: number;
@@ -99,6 +103,7 @@ export function SubmissionForm({
   hasNextMilestone?: boolean;
   initialDraft?: InitialSubmissionDraft | null;
 }) {
+  const router = useRouter();
   const fileFormats = formats.filter((f) => f in ACCEPT);
   const acceptsFile = fileFormats.length > 0;
   const formatHint = fileFormats.join(" / ").replace("IMAGE", "PNG/JPG");
@@ -253,6 +258,9 @@ export function SubmissionForm({
             ? "Revisi berhasil dikirim."
             : `Milestone ${order} dikumpulkan.`,
         );
+        if (revision && backHref) {
+          router.replace(backHref);
+        }
         return;
       }
       setErrors({ ...result.fieldErrors, form: result.error ?? "" });
@@ -522,6 +530,18 @@ export function SubmissionForm({
 
       <div className="flex flex-col gap-3 border-t border-border pt-4">
         <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-end">
+          {revision && backHref && (
+            <Link
+              href={backHref}
+              className={buttonVariants({
+                variant: "secondary",
+                size: "lg",
+                className: "sm:mr-auto",
+              })}
+            >
+              Kembali
+            </Link>
+          )}
           <Button
             type="button"
             variant="secondary"

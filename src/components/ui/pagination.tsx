@@ -62,19 +62,35 @@ function PaginationLink({
   );
 }
 
-function PaginationPrevious(
-  props: React.ComponentProps<typeof PaginationLink>,
-) {
+function PaginationPrevious({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<typeof PaginationLink>) {
   return (
-    <PaginationLink aria-label="Halaman sebelumnya" {...props}>
+    <PaginationLink
+      aria-label="Halaman sebelumnya"
+      className={cn(children && "w-auto gap-1.5 px-3", className)}
+      {...props}
+    >
+      {children}
       <ChevronLeftIcon aria-hidden="true" />
     </PaginationLink>
   );
 }
 
-function PaginationNext(props: React.ComponentProps<typeof PaginationLink>) {
+function PaginationNext({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<typeof PaginationLink>) {
   return (
-    <PaginationLink aria-label="Halaman berikutnya" {...props}>
+    <PaginationLink
+      aria-label="Halaman berikutnya"
+      className={cn(children && "w-auto gap-1.5 px-3", className)}
+      {...props}
+    >
+      {children}
       <ChevronRightIcon aria-hidden="true" />
     </PaginationLink>
   );

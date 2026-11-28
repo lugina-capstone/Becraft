@@ -11,13 +11,19 @@ import {
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { hrefWith, pageOf, param } from "@/app/(app)/_components/href";
+import {
+  hrefWith,
+  pageOf,
+  pageSizeOf,
+  param,
+} from "@/app/(app)/_components/href";
 import { LinkTabs } from "@/app/(app)/_components/link-tabs";
 import {
   SearchParamInput,
   SearchParamSelect,
 } from "@/app/(app)/_components/list-controls";
 import { ListFooter } from "@/app/(app)/_components/list-footer";
+import { LearningRowMenu } from "@/app/(app)/portofolio/_components/learning-row-menu";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -44,6 +50,7 @@ export const metadata: Metadata = { title: "Portofolio" };
 
 const PATH = "/portofolio";
 const PAGE_SIZE = 6;
+const LEARNING_PAGE_SIZES = [5, 10, 20] as const;
 const LEARNING_PAGE_SIZE = 10;
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 const TABS = [
@@ -147,10 +154,15 @@ export default async function PortfolioPage({
       (filter !== "belum" || w.graded < w.total),
   );
   const page = pageOf(sp);
+  const learningPageSize = pageSizeOf(
+    sp,
+    LEARNING_PAGE_SIZES,
+    LEARNING_PAGE_SIZE,
+  );
   const visible = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const visibleMaterials = materials.slice(
-    (page - 1) * LEARNING_PAGE_SIZE,
-    page * LEARNING_PAGE_SIZE,
+    (page - 1) * learningPageSize,
+    page * learningPageSize,
   );
   const certificates = works.filter((w) => w.certificate);
   const completedMaterials = materials.filter((m) => m.completedAt);
@@ -206,25 +218,27 @@ export default async function PortfolioPage({
         />
       </div>
 
-      <LinkTabs
-        label="Bagian portofolio"
-        active={tab}
-        tabs={TABS.map((t) => ({
-          value: t.value,
-          label: t.label,
-          count:
-            t.value === "sertifikat"
-              ? certificates.length
-              : t.value === "belajar"
-                ? materials.length
-                : undefined,
-          href: hrefWith(
-            PATH,
-            {},
-            { tab: t.value === "karya" ? null : t.value },
-          ),
-        }))}
-      />
+      {tab !== "belajar" && (
+        <LinkTabs
+          label="Bagian portofolio"
+          active={tab}
+          tabs={TABS.map((t) => ({
+            value: t.value,
+            label: t.label,
+            count:
+              t.value === "sertifikat"
+                ? certificates.length
+                : t.value === "belajar"
+                  ? materials.length
+                  : undefined,
+            href: hrefWith(
+              PATH,
+              {},
+              { tab: t.value === "karya" ? null : t.value },
+            ),
+          }))}
+        />
+      )}
 
       {tab === "karya" && (
         <>
@@ -426,6 +440,10 @@ export default async function PortfolioPage({
                 pageSize={PAGE_SIZE}
                 total={filtered.length}
                 noun="acara"
+                perPageNote={`${PAGE_SIZE} acara per halaman`}
+                showPageSummary
+                labeledButtons
+                borderless
                 hrefFor={(p) => hrefWith(PATH, sp, { page: p })}
               />
             </div>
@@ -473,110 +491,156 @@ export default async function PortfolioPage({
           </ul>
         ))}
 
-      {tab === "belajar" &&
-        (materials.length === 0 ? (
-          <EmptyState
-            icon={BookOpenIcon}
-            title="Belum ada riwayat belajar"
-            description="Materi mandiri yang Anda ikuti akan tercatat di sini."
+      {tab === "belajar" && (
+        <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
+          <LinkTabs
+            label="Bagian portofolio"
+            active={tab}
+            tabs={TABS.map((t) => ({
+              value: t.value,
+              label: t.label,
+              count:
+                t.value === "sertifikat"
+                  ? certificates.length
+                  : t.value === "belajar"
+                    ? materials.length
+                    : undefined,
+              href: hrefWith(
+                PATH,
+                {},
+                { tab: t.value === "karya" ? null : t.value },
+              ),
+            }))}
           />
-        ) : (
-          <div className="overflow-hidden rounded-2xl border border-border bg-card">
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Materi</TableHead>
-                    <TableHead>Penyelenggara</TableHead>
-                    <TableHead>Progres</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-center">Tindakan</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {visibleMaterials.map((m) => (
-                    <TableRow key={m.id}>
-                      <TableCell>
-                        <div className="flex min-w-64 items-center gap-3">
-                          <span
-                            className={cn(
-                              "flex size-10 shrink-0 items-center justify-center rounded-lg",
-                              COVER_CLASS[materialCover(m.material.coverColor)],
-                            )}
-                          >
-                            <BookOpenIcon
-                              aria-hidden="true"
-                              className="size-4.5"
-                            />
-                          </span>
-                          <div className="flex min-w-0 flex-col">
-                            {m.completedAt ? (
-                              <Link
-                                href={`/materi/${m.material.id}/selesai`}
-                                className="truncate text-body-strong text-foreground hover:text-primary-600"
-                              >
-                                {m.material.title}
-                              </Link>
-                            ) : (
-                              <span className="truncate text-body-strong text-foreground">
-                                {m.material.title}
+          {materials.length === 0 ? (
+            <div className="p-6">
+              <EmptyState
+                icon={BookOpenIcon}
+                title="Belum ada riwayat belajar"
+                description="Materi mandiri yang Anda ikuti akan tercatat di sini."
+              />
+            </div>
+          ) : (
+            <>
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Materi</TableHead>
+                      <TableHead>Penyelenggara</TableHead>
+                      <TableHead>Progres</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="text-right">Tindakan</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {visibleMaterials.map((m) => (
+                      <TableRow key={m.id}>
+                        <TableCell>
+                          <div className="flex min-w-64 items-center gap-3">
+                            <span
+                              className={cn(
+                                "flex size-10 shrink-0 items-center justify-center rounded-lg",
+                                COVER_CLASS[
+                                  materialCover(m.material.coverColor)
+                                ],
+                              )}
+                            >
+                              <BookOpenIcon
+                                aria-hidden="true"
+                                className="size-4.5"
+                              />
+                            </span>
+                            <div className="flex min-w-0 flex-col">
+                              {m.completedAt ? (
+                                <Link
+                                  href={`/materi/${m.material.id}/selesai`}
+                                  className="truncate text-body-strong text-foreground hover:text-primary-600"
+                                >
+                                  {m.material.title}
+                                </Link>
+                              ) : (
+                                <span className="truncate text-body-strong text-foreground">
+                                  {m.material.title}
+                                </span>
+                              )}
+                              <span className="text-small text-muted-foreground">
+                                {m.completedAt
+                                  ? `Selesai ${formatDate(m.completedAt)}`
+                                  : `Terakhir dibuka ${formatDate(m.updatedAt)}`}
                               </span>
-                            )}
-                            <span className="text-small text-muted-foreground">
-                              {m.completedAt
-                                ? `Selesai ${formatDate(m.completedAt)}`
-                                : `Terakhir dibuka ${formatDate(m.updatedAt)}`}
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-small text-label">
+                          {m.material.organization.name}
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex w-36 items-center gap-2">
+                            <Progress
+                              value={m.progress}
+                              label={`Progres ${m.material.title}`}
+                            />
+                            <span className="text-small-strong text-foreground">
+                              {m.progress}%
                             </span>
                           </div>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-small text-label">
-                        {m.material.organization.name}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex w-36 items-center gap-2">
-                          <Progress
-                            value={m.progress}
-                            label={`Progres ${m.material.title}`}
-                          />
-                          <span className="text-small-strong text-foreground">
-                            {m.progress}%
-                          </span>
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          size="sm"
-                          tone={m.completedAt ? "success" : "primary"}
-                        >
-                          {m.completedAt ? "Selesai" : "Sedang belajar"}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-center">
-                        <Link
-                          href={`/materi/${m.material.id}`}
-                          className={buttonVariants({
-                            variant: m.completedAt ? "secondary" : "primary",
-                            size: "sm",
-                          })}
-                        >
-                          {m.completedAt ? "Buka lagi" : "Lanjutkan"}
-                        </Link>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-            <ListFooter
-              page={page}
-              pageSize={LEARNING_PAGE_SIZE}
-              total={materials.length}
-              noun="materi"
-              hrefFor={(p) => hrefWith(PATH, { tab: "belajar" }, { page: p })}
-            />
-          </div>
-        ))}
+                        </TableCell>
+                        <TableCell>
+                          <Badge
+                            size="sm"
+                            tone={m.completedAt ? "success" : "primary"}
+                          >
+                            {m.completedAt ? "Selesai" : "Sedang belajar"}
+                          </Badge>
+                        </TableCell>
+                        <TableCell>
+                          <div className="flex items-center justify-end gap-2">
+                            <Link
+                              href={`/materi/${m.material.id}`}
+                              className={buttonVariants({
+                                variant: m.completedAt
+                                  ? "secondary"
+                                  : "primary",
+                                size: "sm",
+                              })}
+                            >
+                              {m.completedAt ? "Buka lagi" : "Lanjutkan"}
+                            </Link>
+                            <LearningRowMenu
+                              materialId={m.material.id}
+                              title={m.material.title}
+                              completed={Boolean(m.completedAt)}
+                            />
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+              <ListFooter
+                page={page}
+                pageSize={learningPageSize}
+                total={materials.length}
+                noun="materi"
+                pageSizeControl={
+                  <SearchParamSelect
+                    name="per"
+                    label="Jumlah materi per halaman"
+                    options={LEARNING_PAGE_SIZES.map((n) => ({
+                      value: String(n),
+                      label: String(n),
+                    }))}
+                    defaultValue={String(LEARNING_PAGE_SIZE)}
+                  />
+                }
+                hrefFor={(p) => hrefWith(PATH, sp, { tab: "belajar", page: p })}
+              />
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }

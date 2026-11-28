@@ -691,13 +691,15 @@ export default async function BerandaPage({
                 </Link>
               </div>
 
-              {visible.length > PAGE_SIZE && (
-                <div className="rounded-xl border border-border bg-card">
+              {visible.length > 0 && (
+                <div className="border-t border-border pt-1">
                   <ListFooter
                     page={page}
                     pageSize={PAGE_SIZE}
                     total={visible.length}
                     noun="acara"
+                    showPageSummary
+                    borderless
                     hrefFor={(p) =>
                       hrefWith(
                         PATH,

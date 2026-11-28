@@ -113,44 +113,24 @@ export function ProfileForm({
     startTransition(async () => setState(await updateProfileAction(payload)));
   }
 
-  const actions = (
-    <>
-      <Link href="/profil" className={buttonVariants({ variant: "secondary" })}>
-        Batal
-      </Link>
-      <Button
-        type="submit"
-        form={FORM_ID}
-        disabled={!changed}
-        loading={pending}
-      >
-        <CheckIcon aria-hidden="true" />
-        Simpan perubahan
-      </Button>
-    </>
-  );
-
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6">
-        <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-display text-foreground">
-              Edit informasi profil
-            </h1>
-            {changed && (
-              <Badge tone="warning">
-                <PencilIcon aria-hidden="true" />
-                {changes.length} perubahan belum disimpan
-              </Badge>
-            )}
-          </div>
-          <p className="text-body text-muted-foreground">
-            Perbarui foto, nama lengkap, atau nomor HP Anda. Pratinjau
-            e-sertifikat diperbarui langsung.
-          </p>
+      <header className="flex flex-col gap-2">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="text-display text-foreground">
+            Edit informasi profil
+          </h1>
+          {changed && (
+            <Badge tone="warning">
+              <PencilIcon aria-hidden="true" />
+              {changes.length} perubahan belum disimpan
+            </Badge>
+          )}
         </div>
-        <div className="flex shrink-0 flex-wrap gap-2">{actions}</div>
+        <p className="text-body text-muted-foreground">
+          Perbarui foto, nama lengkap, atau nomor HP Anda. Pratinjau
+          e-sertifikat diperbarui langsung.
+        </p>
       </header>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="flex flex-col gap-6">
