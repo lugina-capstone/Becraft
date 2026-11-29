@@ -66,4 +66,29 @@ describe("countPendingReview", () => {
       }),
     );
   });
+
+  it("tetap menghitung revisi terbaru bila dua versi berturut-turut sama-sama lewat batas", async () => {
+    // u1: v1 lewat batas, lalu kirim v2 yang juga diminta revisi dan lewat batas (belum ada v3).
+    // u2: v1 dan v2 lewat batas, lalu v3 sudah dinilai.
+    mocks.db.submission.count.mockResolvedValue(0);
+    mocks.db.submission.findMany
+      .mockResolvedValueOnce([
+        { milestoneId: "m1", userId: "u1", version: 1 },
+        { milestoneId: "m1", userId: "u1", version: 2 },
+        { milestoneId: "m1", userId: "u2", version: 1 },
+        { milestoneId: "m1", userId: "u2", version: 2 },
+      ])
+      .mockResolvedValueOnce([{ milestoneId: "m1", userId: "u2" }]);
+    expect(await countPendingReview(event, now)).toBe(1);
+    expect(mocks.db.submission.findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: {
+          OR: [
+            { milestoneId: "m1", userId: "u1", version: { gt: 2 } },
+            { milestoneId: "m1", userId: "u2", version: { gt: 2 } },
+          ],
+        },
+      }),
+    );
+  });
 });

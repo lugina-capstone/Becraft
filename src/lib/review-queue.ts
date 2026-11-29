@@ -26,9 +26,21 @@ export async function countPendingReview(
     }),
   ]);
   if (overdue.length === 0) return submitted;
+  // Jika peserta melewati batas revisi lebih dari satu kali pada milestone yang sama,
+  // cek versi terbaru saja agar versi lama tidak ikut membatalkan versi terakhirnya.
+  const latestOverdue = new Map<
+    string,
+    { milestoneId: string; userId: string; version: number }
+  >();
+  for (const s of overdue) {
+    const key = `${s.milestoneId}:${s.userId}`;
+    const prev = latestOverdue.get(key);
+    if (!prev || s.version > prev.version) latestOverdue.set(key, s);
+  }
+  const candidates = [...latestOverdue.values()];
   const newer = await db.submission.findMany({
     where: {
-      OR: overdue.map((s) => ({
+      OR: candidates.map((s) => ({
         milestoneId: s.milestoneId,
         userId: s.userId,
         version: { gt: s.version },
@@ -40,7 +52,7 @@ export async function countPendingReview(
   const superseded = new Set(newer.map((s) => `${s.milestoneId}:${s.userId}`));
   return (
     submitted +
-    overdue.filter((s) => !superseded.has(`${s.milestoneId}:${s.userId}`))
+    candidates.filter((s) => !superseded.has(`${s.milestoneId}:${s.userId}`))
       .length
   );
 }

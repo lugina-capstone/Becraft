@@ -365,6 +365,7 @@ export default async function ProgressPage({
                           >
                             <MilestoneProgressCell
                               status={c.status}
+                              overdue={c.status === "revision" && c.needsReview}
                               value={
                                 c.status === "graded" && c.latest.grade
                                   ? formatScore(c.latest.grade.score)

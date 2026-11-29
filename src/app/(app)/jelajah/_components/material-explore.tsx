@@ -306,6 +306,7 @@ export async function MaterialExplore({
                 defaultValue={String(PAGE_SIZE)}
               />
             }
+            alwaysShowPagination
             hrefFor={(p) => hrefWith(PATH, params, { page: p })}
           />
         </>

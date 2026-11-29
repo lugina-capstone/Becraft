@@ -37,6 +37,7 @@ import {
 import { db } from "@/lib/db";
 import { formatDate, formatDateTime, formatScore } from "@/lib/format";
 import { requirePermission } from "@/lib/session";
+import { awaitsReview } from "@/lib/submission-helpers";
 
 export const metadata: Metadata = { title: "Tugas & penilaian" };
 
@@ -61,6 +62,7 @@ type Row = {
   at: Date;
   version: number | null;
   score: number | null;
+  overdueRevision?: boolean;
 };
 
 function initials(name: string) {
@@ -117,7 +119,7 @@ export default async function TasksPage({
               status: true,
               submittedAt: true,
               grade: { select: { score: true, gradedAt: true } },
-              revisionRequest: { select: { createdAt: true } },
+              revisionRequest: { select: { createdAt: true, dueAt: true } },
             },
           },
         },
@@ -152,13 +154,15 @@ export default async function TasksPage({
             });
           continue;
         }
+        const overdueRevision =
+          latest.status === "REVISION_REQUESTED" && awaitsReview(latest, now);
         const tabOf: Tab =
           latest.status === "GRADED"
             ? "sudah"
-            : latest.status === "REVISION_REQUESTED"
-              ? "menunggu"
-              : "perlu";
-        if (tabOf === "perlu" && latest.version > 1) revisionsIn++;
+            : awaitsReview(latest, now)
+              ? "perlu"
+              : "menunggu";
+        if (latest.status === "SUBMITTED" && latest.version > 1) revisionsIn++;
         rows.push({
           ...base,
           tab: tabOf,
@@ -171,6 +175,7 @@ export default async function TasksPage({
                 : latest.submittedAt,
           version: latest.version,
           score: latest.grade?.score ?? null,
+          overdueRevision,
         });
       }
     }
@@ -376,11 +381,17 @@ export default async function TasksPage({
                   </TableCell>
                   <TableCell>
                     {r.tab === "perlu" ? (
-                      <Badge tone="warning" size="sm">
-                        {r.version && r.version > 1
-                          ? "Revisi masuk"
-                          : "Perlu dinilai"}
-                      </Badge>
+                      r.overdueRevision ? (
+                        <Badge tone="danger" size="sm">
+                          Batas revisi lewat
+                        </Badge>
+                      ) : (
+                        <Badge tone="warning" size="sm">
+                          {r.version && r.version > 1
+                            ? "Revisi masuk"
+                            : "Perlu dinilai"}
+                        </Badge>
+                      )
                     ) : r.tab === "menunggu" ? (
                       <Badge tone="neutral" size="sm">
                         Menunggu revisi
@@ -405,13 +416,14 @@ export default async function TasksPage({
                       className={buttonVariants({
                         size: "sm",
                         variant:
-                          r.tab === "perlu" && r.version === 1
+                          r.tab === "perlu" &&
+                          (r.version === 1 || r.overdueRevision)
                             ? "primary"
                             : "secondary",
                       })}
                     >
                       {r.tab === "perlu"
-                        ? r.version === 1
+                        ? r.version === 1 || r.overdueRevision
                           ? "Nilai"
                           : "Periksa ulang"
                         : r.tab === "belum"

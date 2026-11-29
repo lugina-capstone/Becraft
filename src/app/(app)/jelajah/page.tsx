@@ -310,6 +310,7 @@ export default async function JelajahPage({
                 defaultValue={String(PAGE_SIZE)}
               />
             }
+            alwaysShowPagination
             hrefFor={(p) => hrefWith(PATH, params, { page: p })}
           />
         </>
