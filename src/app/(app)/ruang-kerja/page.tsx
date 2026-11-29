@@ -12,6 +12,7 @@ import { Progress } from "@/components/ui/progress";
 import { db } from "@/lib/db";
 import { eventPhase } from "@/lib/event-rules";
 import { formatDate, formatLongDate, greeting } from "@/lib/format";
+import { countPendingReview } from "@/lib/review-queue";
 
 export const metadata: Metadata = { title: "Ruang Kerja" };
 
@@ -55,12 +56,7 @@ export default async function RuangKerjaPage() {
     db.event.count({
       where: { organizationId, creatorId: user.id, status: "PUBLISHED" },
     }),
-    db.submission.count({
-      where: {
-        status: "SUBMITTED",
-        milestone: { event: { organizationId, creatorId: user.id } },
-      },
-    }),
+    countPendingReview({ organizationId, creatorId: user.id }),
     db.rubric.findMany({
       where: { organizationId, archivedAt: null },
       orderBy: { updatedAt: "desc" },

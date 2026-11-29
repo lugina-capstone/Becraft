@@ -38,6 +38,7 @@ import { requireAssessableEvent } from "@/lib/assessment";
 import { db } from "@/lib/db";
 import { eventPhase, finalScore } from "@/lib/event-rules";
 import { formatDate, formatScore } from "@/lib/format";
+import { awaitsReview } from "@/lib/submission-helpers";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Pantau progres" };
@@ -49,6 +50,11 @@ const TABS = [
   { value: "belum", label: "Belum mengumpulkan" },
   { value: "survei", label: "Survei belum diisi" },
 ] as const;
+
+/** Revisi yang masih menunggu unggahan ulang peserta. */
+function awaitsParticipant(cell: { status: CellStatus; needsReview: boolean }) {
+  return cell.status === "revision" && !cell.needsReview;
+}
 
 function initials(name: string) {
   return name
@@ -87,6 +93,7 @@ export default async function ProgressPage({
             status: true,
             submittedAt: true,
             grade: { select: { score: true } },
+            revisionRequest: { select: { dueAt: true } },
           },
         },
       },
@@ -115,7 +122,9 @@ export default async function ProgressPage({
           : latest.status === "REVISION_REQUESTED"
             ? "revision"
             : "submitted";
-      return { milestone: m, latest, status, surveyPending };
+      // Revisi yang lewat batas kembali ke penilai, bukan lagi menunggu peserta.
+      const needsReview = Boolean(latest && awaitsReview(latest));
+      return { milestone: m, latest, status, surveyPending, needsReview };
     });
     const submitted = cells.filter((c) => c.latest).length;
     const final = finalScore(
@@ -123,17 +132,15 @@ export default async function ProgressPage({
         c.status === "graded" && c.latest?.grade ? c.latest.grade.score : null,
       ),
     );
-    const toReview = cells.find((c) => c.status === "submitted")?.latest;
+    const toReview = cells.find((c) => c.needsReview)?.latest;
     const anyLatest = cells.find((c) => c.latest)?.latest;
     return { en, cells, submitted, final, toReview, anyLatest };
   });
 
   const counts = {
     semua: rows.length,
-    perlu: rows.filter((r) => r.cells.some((c) => c.status === "submitted"))
-      .length,
-    revisi: rows.filter((r) => r.cells.some((c) => c.status === "revision"))
-      .length,
+    perlu: rows.filter((r) => r.cells.some((c) => c.needsReview)).length,
+    revisi: rows.filter((r) => r.cells.some(awaitsParticipant)).length,
     belum: rows.filter((r) => r.submitted < milestones.length).length,
     survei: rows.filter((r) => r.cells.some((c) => c.surveyPending)).length,
   };
@@ -144,8 +151,8 @@ export default async function ProgressPage({
       !r.en.user.email.toLowerCase().includes(q)
     )
       return false;
-    if (tab === "perlu") return r.cells.some((c) => c.status === "submitted");
-    if (tab === "revisi") return r.cells.some((c) => c.status === "revision");
+    if (tab === "perlu") return r.cells.some((c) => c.needsReview);
+    if (tab === "revisi") return r.cells.some(awaitsParticipant);
     if (tab === "belum") return r.submitted < milestones.length;
     if (tab === "survei") return r.cells.some((c) => c.surveyPending);
     return true;
@@ -157,11 +164,11 @@ export default async function ProgressPage({
   const overall =
     totalTasks === 0 ? 0 : Math.round((totalSubmitted / totalTasks) * 100);
   const ungraded = rows.reduce(
-    (sum, r) => sum + r.cells.filter((c) => c.status === "submitted").length,
+    (sum, r) => sum + r.cells.filter((c) => c.needsReview).length,
     0,
   );
   const revisions = rows.reduce(
-    (sum, r) => sum + r.cells.filter((c) => c.status === "revision").length,
+    (sum, r) => sum + r.cells.filter(awaitsParticipant).length,
     0,
   );
   const isTeam = event.participantType === "TEAM";
@@ -239,7 +246,7 @@ export default async function ProgressPage({
           icon={ClipboardCheckIcon}
           label="Tugas belum dinilai"
           value={ungraded}
-          delta="Termasuk pengiriman revisi terbaru"
+          delta="Termasuk revisi terbaru dan revisi lewat batas"
         />
         <StatCard
           icon={MessageSquareWarningIcon}

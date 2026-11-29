@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  awaitsReview,
   filesOfSubmission,
   isRevisionOverdue,
   MAX_SUBMISSION_FILES,
@@ -134,5 +135,40 @@ describe("submissionSchema dan revisionSchema (Tahap 2)", () => {
       ],
     });
     expect(res.success).toBe(false);
+  });
+});
+
+describe("awaitsReview", () => {
+  const now = new Date("2026-11-29T00:00:00Z");
+  const past = new Date("2026-11-28T00:00:00Z");
+  const future = new Date("2026-11-30T00:00:00Z");
+
+  it("benar untuk pengumpulan yang belum dinilai", () => {
+    expect(awaitsReview({ status: "SUBMITTED" }, now)).toBe(true);
+  });
+
+  it("benar untuk revisi yang batas kirim ulangnya sudah lewat", () => {
+    expect(
+      awaitsReview(
+        { status: "REVISION_REQUESTED", revisionRequest: { dueAt: past } },
+        now,
+      ),
+    ).toBe(true);
+  });
+
+  it("salah untuk revisi yang masih berjalan, tanpa batas, atau sudah dinilai", () => {
+    expect(
+      awaitsReview(
+        { status: "REVISION_REQUESTED", revisionRequest: { dueAt: future } },
+        now,
+      ),
+    ).toBe(false);
+    expect(
+      awaitsReview(
+        { status: "REVISION_REQUESTED", revisionRequest: { dueAt: null } },
+        now,
+      ),
+    ).toBe(false);
+    expect(awaitsReview({ status: "GRADED" }, now)).toBe(false);
   });
 });

@@ -18,6 +18,7 @@ import { StatCard } from "@/components/ui/stat-card";
 import { db } from "@/lib/db";
 import { eventPhase } from "@/lib/event-rules";
 import { daysAgo, formatDate, formatRelative, greeting } from "@/lib/format";
+import { countPendingReview } from "@/lib/review-queue";
 
 const linkClass = "flex items-center gap-1 text-small-strong text-primary-600";
 
@@ -76,9 +77,7 @@ export async function TrainerHome({
       },
     }),
     db.event.count({ where: { ...ownEvent, status: "PUBLISHED" } }),
-    db.submission.count({
-      where: { status: "SUBMITTED", milestone: { event: ownEvent } },
-    }),
+    countPendingReview(ownEvent),
     db.material.count({ where: { ...ownMaterial, status: "PUBLISHED" } }),
     db.material.count({ where: { ...ownMaterial, status: "DRAFT" } }),
     db.materialEnrollment.count({ where: { material: ownMaterial } }),

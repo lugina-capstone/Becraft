@@ -66,6 +66,24 @@ export function isRevisionOverdue(
 }
 
 /**
+ * Apakah versi terbaru pengumpulan menunggu penilai: sudah dikumpulkan, atau revisinya
+ * tidak dikirim ulang sampai batas waktu. Hanya berlaku untuk versi terbaru peserta.
+ */
+export function awaitsReview(
+  latest: {
+    status: string;
+    revisionRequest?: { dueAt: Date | null } | null;
+  },
+  now = new Date(),
+): boolean {
+  return (
+    latest.status === "SUBMITTED" ||
+    (latest.status === "REVISION_REQUESTED" &&
+      isRevisionOverdue(latest.revisionRequest?.dueAt, now))
+  );
+}
+
+/**
  * Memisahkan paragraf pengantar dan butir daftar ("- ", "• ", "* ", atau "1. ")
  * pada instruksi milestone agar UI dapat menampilkan kotak cek "Yang perlu ada pada hasil tugas".
  */
