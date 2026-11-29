@@ -362,6 +362,8 @@ export async function removeMemberAction(
       await tx.trainerRequest.deleteMany({
         where: { userId: current.userId, status: "PENDING" },
       });
+      // Draf nilai hanya terlihat pemiliknya; setelah keluar, tidak ada yang bisa membukanya lagi.
+      await tx.gradeDraft.deleteMany({ where: { graderId: current.userId } });
       transferred = await transferEvents(
         tx,
         organizationId,
@@ -523,6 +525,7 @@ export async function leaveOrganizationAction(): Promise<OrgActionState> {
       await tx.trainerRequest.deleteMany({
         where: { userId: user.id, status: "PENDING" },
       });
+      await tx.gradeDraft.deleteMany({ where: { graderId: user.id } });
       receiverId = admins.find((a) => a.userId !== user.id)?.userId ?? null;
       if (receiverId)
         transferred = await transferEvents(

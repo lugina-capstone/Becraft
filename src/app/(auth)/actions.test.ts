@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
     account: { deleteMany: vi.fn() },
     teamInvite: { updateMany: vi.fn() },
     certificate: { deleteMany: vi.fn() },
+    gradeDraft: { deleteMany: vi.fn() },
     user: { update: vi.fn() },
     file: { delete: vi.fn() },
     enrollment: { count: vi.fn() },
@@ -96,6 +97,9 @@ describe("deleteAccountAction", () => {
     expect(mocks.db.$transaction).toHaveBeenCalled();
     expect(mocks.db.certificate.deleteMany).toHaveBeenCalledWith({
       where: { enrollment: { userId: "peserta" } },
+    });
+    expect(mocks.db.gradeDraft.deleteMany).toHaveBeenCalledWith({
+      where: { graderId: "peserta" },
     });
     expect(mocks.db.user.update).toHaveBeenCalledWith(
       expect.objectContaining({

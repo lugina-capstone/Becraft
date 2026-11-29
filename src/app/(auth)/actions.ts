@@ -671,6 +671,7 @@ export async function deleteAccountAction(input: {
     await tx.session.deleteMany({ where: { userId: user.id } });
     await tx.account.deleteMany({ where: { userId: user.id } });
     await tx.membership.deleteMany({ where: { userId: user.id } });
+    await tx.gradeDraft.deleteMany({ where: { graderId: user.id } });
     await tx.teamInvite.updateMany({
       where: {
         status: "PENDING",
