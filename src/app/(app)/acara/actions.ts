@@ -5,6 +5,10 @@ import { refresh } from "next/cache";
 
 import { issueCertificateIfEligible } from "@/lib/assessment";
 import { db } from "@/lib/db";
+import {
+  deleteReleasedDraftFiles,
+  purgeStoredObjects,
+} from "@/lib/draft-files";
 import { eventPhase, unlockedMilestoneIndex } from "@/lib/event-rules";
 import { notify } from "@/lib/notifications";
 import { hasStarted, requireParticipant } from "@/lib/participant-access";
@@ -206,13 +210,18 @@ export async function saveSubmissionDraftAction(
   const noteToSave = isRevision ? (revisionNote ?? null) : null;
   if (fileIds.length === 0 && !link && !text && !noteToSave) {
     if (existingDraft) {
-      await db.submissionDraft.delete({ where: { id: existingDraft.id } });
+      const released = await db.$transaction(async (tx) => {
+        const keys = await deleteReleasedDraftFiles(tx, existingDraft.id, []);
+        await tx.submissionDraft.delete({ where: { id: existingDraft.id } });
+        return keys;
+      });
+      await purgeStoredObjects(released);
     }
     refresh();
     return { ok: true };
   }
 
-  const saved = await db.$transaction(async (tx) => {
+  const { draft: saved, released } = await db.$transaction(async (tx) => {
     const draft = await tx.submissionDraft.upsert({
       where: { milestoneId_userId: { milestoneId, userId: user.id } },
       create: {
@@ -229,6 +238,8 @@ export async function saveSubmissionDraftAction(
       },
       select: { id: true, updatedAt: true },
     });
+    // Berkas yang dilepas dari draf tidak dipakai lagi di mana pun.
+    const released = await deleteReleasedDraftFiles(tx, draft.id, fileIds);
     await tx.submissionDraftFile.deleteMany({ where: { draftId: draft.id } });
     if (fileIds.length > 0) {
       await tx.submissionDraftFile.createMany({
@@ -239,8 +250,9 @@ export async function saveSubmissionDraftAction(
         })),
       });
     }
-    return draft;
+    return { draft, released };
   });
+  await purgeStoredObjects(released);
 
   refresh();
   return { ok: true, savedAt: saved.updatedAt.toISOString() };
@@ -301,12 +313,16 @@ export async function submitMilestoneAction(
   if (fileError) return { fieldErrors: { file: fileError } };
 
   let submission;
+  let released: string[] = [];
   try {
     submission = await db.$transaction(async (tx) => {
+      let keys: string[] = [];
       if (existingDraft) {
+        // Berkas draf yang tidak ikut dikumpulkan dihapus bersama drafnya.
+        keys = await deleteReleasedDraftFiles(tx, existingDraft.id, fileIds);
         await tx.submissionDraft.delete({ where: { id: existingDraft.id } });
       }
-      return tx.submission.create({
+      const created = await tx.submission.create({
         data: {
           milestoneId,
           userId: user.id,
@@ -327,6 +343,8 @@ export async function submitMilestoneAction(
             : {}),
         },
       });
+      released = keys;
+      return created;
     });
   } catch (error) {
     // Dua kiriman bersamaan berebut nomor versi atau berkas yang sama.
@@ -337,6 +355,7 @@ export async function submitMilestoneAction(
       return { error: "Pengumpulan ini sudah terkirim." };
     throw error;
   }
+  await purgeStoredObjects(released);
   await notify(
     [event.creatorId],
     isRevision ? "submission.revised" : "submission.new",
