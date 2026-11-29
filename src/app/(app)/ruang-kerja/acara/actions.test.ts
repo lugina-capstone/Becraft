@@ -151,12 +151,16 @@ describe("deleteEventAction", () => {
     expect(mocks.deleteObject).not.toHaveBeenCalled();
   });
 
-  it("tetap berhasil walau objek storage gagal dihapus", async () => {
+  it("tetap berhasil dan mencatat log saat objek storage gagal dihapus", async () => {
     mocks.db.certificateTemplate.findFirst.mockResolvedValue(template);
     mocks.deleteObject.mockRejectedValue(new Error("storage mati"));
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
 
     const res = await deleteEventAction("ev-1");
 
     expect(res.ok).toBe(true);
+    expect(logged.mock.calls[0]!.join(" ")).toContain("file-1");
+    expect(logged.mock.calls[0]!.join(" ")).toContain("storage mati");
+    logged.mockRestore();
   });
 });

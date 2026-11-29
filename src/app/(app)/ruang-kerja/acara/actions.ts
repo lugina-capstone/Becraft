@@ -609,7 +609,13 @@ export async function deleteEventAction(
     };
   }
   if (customTemplate?.file) {
-    await deleteObject(customTemplate.file.key).catch(() => undefined);
+    const { id: fileId, key } = customTemplate.file;
+    await deleteObject(key).catch((error: unknown) => {
+      console.error(
+        `Objek templat sertifikat ${fileId} gagal dihapus dari storage.`,
+        error instanceof Error ? `${error.name}: ${error.message}` : "unknown",
+      );
+    });
   }
   await notifyUnreachableMaterials(
     attached.map((m) => m.materialId),
