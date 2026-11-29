@@ -139,7 +139,7 @@ export async function notificationsFor(userId: string, take = 8) {
   const dbItems: NotificationItem[] = rows.map((row) => {
     const payload = row.payload as NotificationPayload;
     let teamInvite: NotificationTeamInvite | undefined;
-    if (row.type === "team.invited" || row.type === "team_invite") {
+    if (row.type === "team.invited") {
       const matched =
         (payload.inviteId ? inviteById.get(payload.inviteId) : undefined) ??
         (payload.eventId ? inviteByEvent.get(payload.eventId) : undefined);

@@ -312,7 +312,6 @@ export function describeNotification(
         actionLabel: "Lihat acara",
       };
     case "team.invited":
-    case "team_invite" as NotificationType:
       return {
         title: "Undangan bergabung ke tim",
         body: `${name} mengundang Anda ke ${payload.teamName ?? "tim"} · ${payload.eventTitle ?? ""}`,
