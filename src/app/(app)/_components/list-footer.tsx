@@ -20,6 +20,7 @@ function ListFooter({
   showPageSummary = false,
   labeledButtons = false,
   borderless = false,
+  alwaysShowPagination = false,
 }: {
   page: number;
   pageSize: number;
@@ -36,6 +37,8 @@ function ListFooter({
   labeledButtons?: boolean;
   /** Menghapus garis batas atas saat ListFooter menjadi satu-satunya isi kartu. */
   borderless?: boolean;
+  /** Menampilkan navigasi halaman walau hanya ada satu halaman. */
+  alwaysShowPagination?: boolean;
 }) {
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const from = total === 0 ? 0 : (page - 1) * pageSize + 1;
@@ -43,6 +46,7 @@ function ListFooter({
   const pages = Array.from({ length: pageCount }, (_, i) => i + 1).filter(
     (p) => p === 1 || p === pageCount || Math.abs(p - page) <= 1,
   );
+  const showPagination = alwaysShowPagination ? total > 0 : pageCount > 1;
   return (
     <div
       className={cn(
@@ -65,12 +69,12 @@ function ListFooter({
             <div className="w-20">{pageSizeControl}</div>
           </div>
         )}
-        {showPageSummary && total > 0 && (
+        {showPageSummary && showPagination && (
           <span className="text-small text-muted-foreground">
             Halaman {page} dari {pageCount}
           </span>
         )}
-        {total > 0 && (
+        {showPagination && (
           <Pagination className="mx-0 w-auto justify-start">
             <PaginationContent>
               <PaginationItem>

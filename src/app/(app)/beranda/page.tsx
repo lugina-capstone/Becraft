@@ -700,6 +700,7 @@ export default async function BerandaPage({
                     noun="acara"
                     showPageSummary
                     borderless
+                    alwaysShowPagination
                     hrefFor={(p) =>
                       hrefWith(
                         PATH,

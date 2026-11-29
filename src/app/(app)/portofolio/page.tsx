@@ -444,6 +444,7 @@ export default async function PortfolioPage({
                 showPageSummary
                 labeledButtons
                 borderless
+                alwaysShowPagination
                 hrefFor={(p) => hrefWith(PATH, sp, { page: p })}
               />
             </div>
@@ -635,6 +636,7 @@ export default async function PortfolioPage({
                     defaultValue={String(LEARNING_PAGE_SIZE)}
                   />
                 }
+                alwaysShowPagination
                 hrefFor={(p) => hrefWith(PATH, sp, { tab: "belajar", page: p })}
               />
             </>
