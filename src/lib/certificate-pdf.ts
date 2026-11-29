@@ -105,8 +105,12 @@ export async function renderCertificatePdf(data: CertificateData) {
   if (data.customTemplate) {
     try {
       return await renderCustomCertificatePdf(data);
-    } catch {
-      // Fallback ke templat bawaan jika berkas templat kustom gagal dibaca.
+    } catch (error) {
+      // Fallback ke templat bawaan jika berkas templat kustom gagal dibaca; catat agar bisa ditelusuri.
+      console.error(
+        `Templat sertifikat kustom gagal dipakai untuk ${data.number}; memakai templat bawaan.`,
+        error instanceof Error ? `${error.name}: ${error.message}` : "unknown",
+      );
     }
   }
   const pdf = await PDFDocument.create();
