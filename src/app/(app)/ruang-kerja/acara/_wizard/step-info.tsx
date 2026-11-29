@@ -17,7 +17,7 @@ import {
   SegmentedControlItem,
 } from "@/components/ui/segmented-control";
 import { Textarea } from "@/components/ui/textarea";
-import { formatDate, parseWibInput } from "@/lib/format";
+import { formatDate, isValidDate, parseWibInput } from "@/lib/format";
 import type { SubjectFieldOption } from "@/lib/subject-fields";
 
 type Info = WizardData["info"];
@@ -51,9 +51,11 @@ function StepInfo({
     onChange({ ...value, [key]: next });
 
   const fieldName = fields.find((f) => f.id === value.fieldId)?.name;
+  const startDate = value.startsAt ? parseWibInput(value.startsAt) : null;
+  const endDate = value.endsAt ? parseWibInput(value.endsAt) : null;
   const period =
-    value.startsAt && value.endsAt
-      ? `${formatDate(parseWibInput(value.startsAt))} – ${formatDate(parseWibInput(value.endsAt))}`
+    startDate && endDate && isValidDate(startDate) && isValidDate(endDate)
+      ? `${formatDate(startDate)} – ${formatDate(endDate)}`
       : "Periode belum diatur";
 
   return (
@@ -81,6 +83,7 @@ function StepInfo({
           <FormField
             id="event-field"
             label="Bidang acara"
+            labelAs="span"
             required
             description="Menentukan rubrik yang disarankan. Acara tidak terbatas pada UI/UX."
             error={errors.fieldId}
@@ -161,9 +164,15 @@ function StepInfo({
               />
             </FormField>
           </div>
-          <FormField id="event-type" label="Jenis peserta" required>
+          <FormField
+            id="event-type"
+            label="Jenis peserta"
+            labelAs="span"
+            required
+          >
             <SegmentedControl
               id="event-type"
+              aria-labelledby="event-type-label"
               value={[value.participantType]}
               onValueChange={(next) =>
                 onChange({

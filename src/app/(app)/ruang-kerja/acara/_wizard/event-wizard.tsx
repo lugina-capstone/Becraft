@@ -121,7 +121,19 @@ function EventWizard({ data, step }: { data: WizardData; step: number }) {
         milestones.map((m) => ({ milestoneId: m.id!, rubricId: m.rubricId })),
       );
     }
-    if (step === 4) return saveCertificateAction(eventId, certificate);
+    if (step === 4) {
+      return saveCertificateAction(eventId, {
+        kkm: certificate.kkm,
+        certificateEnabled: certificate.certificateEnabled,
+        certificateMode: certificate.certificateMode,
+        certificateTemplateId: certificate.certificateTemplateId,
+        certificateTitle: certificate.certificateTitle,
+        certificateIssuer: certificate.certificateIssuer,
+        certificateSigner: certificate.certificateSigner,
+        customTemplateFileId: certificate.customTemplateFile?.id ?? null,
+        customTemplateLayout: certificate.customTemplateLayout,
+      });
+    }
     return { ok: true, eventId };
   }
 

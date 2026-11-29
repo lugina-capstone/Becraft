@@ -1,5 +1,10 @@
 import "server-only";
 
+import {
+  DEFAULT_CERTIFICATE_LAYOUT,
+  parseCertificateLayoutConfig,
+  type CertificateLayoutConfig,
+} from "@/lib/certificate-layout";
 import { db } from "@/lib/db";
 import { publishIssues } from "@/lib/event-publish";
 import { logoUrlOf } from "@/lib/organization-access";
@@ -55,10 +60,18 @@ export type WizardData = {
   certificate: {
     kkm: number;
     certificateEnabled: boolean;
+    certificateMode: "details" | "template";
     certificateTemplateId: string | null;
     certificateTitle: string;
     certificateIssuer: string;
     certificateSigner: string;
+    customTemplateFile: {
+      id: string;
+      name: string;
+      size: number;
+      contentType: string;
+    } | null;
+    customTemplateLayout: CertificateLayoutConfig;
   };
   fields: SubjectFieldOption[];
   materials: (WizardOption & { level: string; category: string })[];
@@ -112,7 +125,10 @@ export async function loadWizard(input: {
         },
       }),
       db.certificateTemplate.findMany({
-        where: { OR: [{ organizationId }, { organizationId: null }] },
+        where: {
+          layout: { not: "custom" },
+          OR: [{ organizationId }, { organizationId: null }],
+        },
         orderBy: { name: "asc" },
         select: { id: true, name: true },
       }),
@@ -125,6 +141,22 @@ export async function loadWizard(input: {
               status: "DRAFT",
             },
             include: {
+              certificateTemplate: {
+                select: {
+                  id: true,
+                  layout: true,
+                  fileId: true,
+                  layoutConfig: true,
+                  file: {
+                    select: {
+                      id: true,
+                      name: true,
+                      size: true,
+                      contentType: true,
+                    },
+                  },
+                },
+              },
               materials: {
                 where: { material: { status: "PUBLISHED" } },
                 select: { materialId: true },
@@ -144,6 +176,10 @@ export async function loadWizard(input: {
         : null,
     ]);
   if (input.eventId && !event) return null;
+
+  const isCustomTemplate =
+    event?.certificateTemplate?.layout === "custom" &&
+    Boolean(event.certificateTemplate.file);
 
   return {
     eventId: event?.id ?? null,
@@ -180,11 +216,19 @@ export async function loadWizard(input: {
       kkm: event?.kkm ?? 75,
       certificateEnabled:
         event && event.draftStep >= 5 ? event.certificateEnabled : true,
-      certificateTemplateId:
-        event?.certificateTemplateId ?? templates[0]?.id ?? null,
+      certificateMode: isCustomTemplate ? "template" : "details",
+      certificateTemplateId: isCustomTemplate
+        ? (templates[0]?.id ?? null)
+        : (event?.certificateTemplateId ?? templates[0]?.id ?? null),
       certificateTitle: event?.certificateTitle ?? "Sertifikat Penyelesaian",
       certificateIssuer: event?.certificateIssuer ?? organization.name,
       certificateSigner: event?.certificateSigner ?? input.userName,
+      customTemplateFile: isCustomTemplate
+        ? event!.certificateTemplate!.file!
+        : null,
+      customTemplateLayout: isCustomTemplate
+        ? parseCertificateLayoutConfig(event!.certificateTemplate!.layoutConfig)
+        : structuredClone(DEFAULT_CERTIFICATE_LAYOUT),
     },
     fields,
     materials: materials.map((m) => ({

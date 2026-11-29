@@ -220,7 +220,8 @@ export async function setMemberAdminAction(
   membershipId: string,
   isAdmin: boolean,
 ): Promise<OrgActionState> {
-  const { organizationId } = await requireOrganizationAdmin("member:manage");
+  const { user, organizationId } =
+    await requireOrganizationAdmin("member:manage");
   let target: Awaited<ReturnType<typeof activeMemberOf>> = null;
   const result = await guarded(() =>
     db.$transaction(async (tx) => {
@@ -254,7 +255,11 @@ export async function setMemberAdminAction(
     await notify(
       [member.userId],
       isAdmin ? "member.admin-granted" : "member.admin-revoked",
-      { organizationId, organizationName: member.organization.name },
+      {
+        organizationId,
+        organizationName: member.organization.name,
+        actorName: user.name,
+      },
     );
     refresh();
   }
@@ -458,6 +463,7 @@ export async function reviewTrainerRequestAction(
     {
       organizationId,
       organizationName: request.organization.name,
+      actorName: user.name,
       reason: parsedReason?.data,
     },
   );

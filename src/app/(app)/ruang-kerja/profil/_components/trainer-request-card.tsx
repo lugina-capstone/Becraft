@@ -30,9 +30,11 @@ type Request = {
 
 export function TrainerRequestCard({
   organizationName,
+  roleLabel = "Guru",
   request,
 }: {
   organizationName: string;
+  roleLabel?: string;
   request: Request | null;
 }) {
   const [open, setOpen] = React.useState(false);
@@ -107,8 +109,8 @@ export function TrainerRequestCard({
           <DialogHeader>
             <DialogTitle>Ajukan akses Trainer?</DialogTitle>
             <DialogDescription>
-              Trainer dapat mengunggah materi pembelajaran. Semua fitur Guru
-              tetap bisa Anda pakai.
+              Trainer dapat mengunggah materi pembelajaran. Semua fitur{" "}
+              {roleLabel} tetap bisa Anda pakai.
             </DialogDescription>
           </DialogHeader>
           <ul className="flex flex-col gap-2 text-small text-label">

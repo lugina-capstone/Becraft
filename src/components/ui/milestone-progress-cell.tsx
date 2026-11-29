@@ -50,7 +50,14 @@ function MilestoneProgressCell({
             isOverdueRevision ? "text-danger-500" : color,
           )}
         />
-        <span className="text-body text-label">{value ?? label}</span>
+        <span className="text-body text-label">
+          {value ??
+            (status === "revision"
+              ? isOverdueRevision
+                ? "Lewat batas"
+                : "Menunggu perbaikan"
+              : label)}
+        </span>
       </div>
       {status === "revision" ? (
         <>

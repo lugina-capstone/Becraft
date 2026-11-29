@@ -141,10 +141,10 @@ function Header({
           />
         </SheetContent>
       </Sheet>
-      <div className="min-w-0 flex-1 truncate text-body text-muted-foreground">
+      <div className="min-w-0 flex-1 overflow-hidden text-body text-muted-foreground">
         {breadcrumb ??
           (crumbs && (
-            <nav aria-label="Breadcrumb">
+            <nav aria-label="Breadcrumb" className="truncate">
               {crumbs.map((part, idx) => (
                 <React.Fragment key={`${part}-${idx}`}>
                   {idx > 0 && (

@@ -10,7 +10,12 @@ import { Alert } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
 import { MilestoneCard } from "@/components/ui/milestone-card";
 import { OrgLogo } from "@/components/ui/org-logo";
-import { formatDate, formatDateTime, parseWibInput } from "@/lib/format";
+import {
+  formatDate,
+  formatDateTime,
+  isValidDate,
+  parseWibInput,
+} from "@/lib/format";
 import { formatLabels } from "@/lib/validations/event";
 
 /** Langkah 5: tinjau seluruh isian sebelum terbit. */
@@ -32,13 +37,15 @@ function StepReview({
       Ubah
     </Link>
   );
+  const startDate = info.startsAt ? parseWibInput(info.startsAt) : null;
+  const endDate = info.endsAt ? parseWibInput(info.endsAt) : null;
   const rows: [string, string][] = [
     ["Judul", info.title],
     ["Bidang", field],
     [
       "Periode",
-      info.startsAt && info.endsAt
-        ? `${formatDate(parseWibInput(info.startsAt))} – ${formatDate(parseWibInput(info.endsAt))}`
+      startDate && endDate && isValidDate(startDate) && isValidDate(endDate)
+        ? `${formatDate(startDate)} – ${formatDate(endDate)}`
         : "–",
     ],
     [
@@ -51,7 +58,9 @@ function StepReview({
     [
       "Sertifikat",
       data.certificate.certificateEnabled
-        ? data.certificate.certificateTitle
+        ? data.certificate.certificateMode === "template"
+          ? `Templat kustom${data.certificate.customTemplateFile ? ` · ${data.certificate.customTemplateFile.name}` : ""}`
+          : data.certificate.certificateTitle
         : "Tidak aktif",
     ],
   ];
@@ -110,7 +119,11 @@ function StepReview({
               order={i + 1}
               title={m.title}
               description={m.instructions || undefined}
-              deadline={m.dueAt ? formatDateTime(parseWibInput(m.dueAt)) : "–"}
+              deadline={
+                m.dueAt && isValidDate(parseWibInput(m.dueAt))
+                  ? formatDateTime(parseWibInput(m.dueAt))
+                  : "–"
+              }
               formats={m.formats.map((f) => formatLabels[f])}
               hasSurvey
               status={

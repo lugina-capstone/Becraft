@@ -17,6 +17,10 @@ export const metadata: Metadata = {
   description:
     "Becraft — Digital Portfolio & Assessment System. Ikuti acara, kumpulkan karya, dan bangun portofolio.",
   applicationName: "Becraft",
+  icons: {
+    icon: "/icon.svg",
+    shortcut: "/icon.svg",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

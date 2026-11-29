@@ -1,0 +1,93 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  clampFontSize,
+  clampPercent,
+  DEFAULT_CERTIFICATE_LAYOUT,
+  hexToRgbRatio,
+  parseCertificateLayoutConfig,
+} from "@/lib/certificate-layout";
+import { certificateSchema } from "@/lib/validations/event";
+
+describe("certificate-layout", () => {
+  it("mengembalikan tata letak bawaan untuk input kosong atau rusak", () => {
+    expect(parseCertificateLayoutConfig(null)).toEqual(
+      DEFAULT_CERTIFICATE_LAYOUT,
+    );
+    expect(parseCertificateLayoutConfig("invalid")).toEqual(
+      DEFAULT_CERTIFICATE_LAYOUT,
+    );
+  });
+
+  it("menggabungkan bidang valid dan fallback untuk bidang tidak valid", () => {
+    const parsed = parseCertificateLayoutConfig({
+      recipientName: {
+        x: 45,
+        y: 38,
+        fontSize: 28,
+        align: "left",
+        color: "#047857",
+      },
+      eventTitle: {
+        x: 999,
+        y: -10,
+        fontSize: 100,
+        align: "nope",
+        color: "red",
+      },
+    });
+    expect(parsed.recipientName).toEqual({
+      x: 45,
+      y: 38,
+      fontSize: 28,
+      align: "left",
+      color: "#047857",
+    });
+    expect(parsed.eventTitle).toEqual(DEFAULT_CERTIFICATE_LAYOUT.eventTitle);
+    expect(parsed.issuedDate).toEqual(DEFAULT_CERTIFICATE_LAYOUT.issuedDate);
+  });
+
+  it("mengonversi warna hex ke rasio RGB dan membatasi nilai koordinat/font", () => {
+    const rgb = hexToRgbRatio("#1D4ED8");
+    expect(rgb.r).toBeCloseTo(29 / 255, 4);
+    expect(rgb.g).toBeCloseTo(78 / 255, 4);
+    expect(rgb.b).toBeCloseTo(216 / 255, 4);
+    expect(clampPercent(2)).toBe(5);
+    expect(clampPercent(120)).toBe(95);
+    expect(clampFontSize(4)).toBe(10);
+    expect(clampFontSize(99)).toBe(48);
+  });
+});
+
+describe("certificateSchema mode details & template", () => {
+  it("mewajibkan nama sertifikat & penyelenggara pada mode rincian", () => {
+    const bad = certificateSchema.safeParse({
+      kkm: 75,
+      certificateEnabled: true,
+      certificateMode: "details",
+      certificateTitle: "",
+      certificateIssuer: "",
+    });
+    expect(bad.success).toBe(false);
+  });
+
+  it("mewajibkan customTemplateFileId pada mode unggah templat tanpa memaksa judul", () => {
+    const missingFile = certificateSchema.safeParse({
+      kkm: 75,
+      certificateEnabled: true,
+      certificateMode: "template",
+      customTemplateFileId: null,
+      customTemplateLayout: DEFAULT_CERTIFICATE_LAYOUT,
+    });
+    expect(missingFile.success).toBe(false);
+
+    const valid = certificateSchema.safeParse({
+      kkm: 80,
+      certificateEnabled: true,
+      certificateMode: "template",
+      customTemplateFileId: "file-tpl-1",
+      customTemplateLayout: DEFAULT_CERTIFICATE_LAYOUT,
+    });
+    expect(valid.success).toBe(true);
+  });
+});

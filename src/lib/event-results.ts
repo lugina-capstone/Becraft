@@ -44,7 +44,14 @@ export async function loadEventResults(eventId: string, kkm: number) {
                 file: { select: { id: true, name: true, contentType: true } },
               },
             },
-            grade: { select: { score: true, feedback: true } },
+            grade: {
+              select: {
+                score: true,
+                totalScore: true,
+                maxScore: true,
+                feedback: true,
+              },
+            },
           },
         },
       },

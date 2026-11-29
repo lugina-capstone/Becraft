@@ -1,13 +1,28 @@
 import "server-only";
 
+import { parseCertificateLayoutConfig } from "@/lib/certificate-layout";
 import { db } from "@/lib/db";
 import type { CurrentUser } from "@/lib/session";
+
+const TEMPLATE_SELECT = {
+  layout: true,
+  layoutConfig: true,
+  file: {
+    select: {
+      id: true,
+      key: true,
+      contentType: true,
+      status: true,
+    },
+  },
+} as const;
 
 /** Sertifikat beserta data cetak; null jika tidak ada atau pengguna tidak berhak melihat. */
 export async function loadCertificate(number: string, user: CurrentUser) {
   const certificate = await db.certificate.findUnique({
     where: { number },
     include: {
+      template: { select: TEMPLATE_SELECT },
       enrollment: {
         include: {
           user: { select: { id: true, name: true } },
@@ -15,6 +30,7 @@ export async function loadCertificate(number: string, user: CurrentUser) {
             include: {
               field: { select: { name: true } },
               creator: { select: { name: true } },
+              certificateTemplate: { select: TEMPLATE_SELECT },
               _count: { select: { milestones: true } },
               organization: {
                 select: {
@@ -40,6 +56,18 @@ export async function loadCertificate(number: string, user: CurrentUser) {
     user.role === "ADMINISTRATOR" ||
     event.organization.members.length > 0;
   if (!canView) return null;
+
+  const tpl = certificate.template ?? event.certificateTemplate;
+  const customTemplate =
+    tpl?.layout === "custom" && tpl.file && tpl.file.status === "UPLOADED"
+      ? {
+          fileId: tpl.file.id,
+          fileKey: tpl.file.key,
+          contentType: tpl.file.contentType,
+          layoutConfig: parseCertificateLayoutConfig(tpl.layoutConfig),
+        }
+      : null;
+
   return {
     number: certificate.number,
     issuedAt: certificate.issuedAt,
@@ -55,6 +83,7 @@ export async function loadCertificate(number: string, user: CurrentUser) {
       `Kompetensi ${event.field?.name ?? "Pembelajaran Berbasis Proyek"}`,
     issuer: event.certificateIssuer ?? event.organization.name,
     signer: event.certificateSigner ?? event.creator?.name ?? "Penyelenggara",
+    customTemplate,
   };
 }
 

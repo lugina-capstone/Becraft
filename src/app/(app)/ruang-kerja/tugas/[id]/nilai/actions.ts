@@ -11,9 +11,17 @@ import { db } from "@/lib/db";
 import { eventPhase, milestoneScore } from "@/lib/event-rules";
 import { notify } from "@/lib/notifications";
 import { isRevisionOverdue, revisionDueError } from "@/lib/submission-helpers";
-import { gradeSchema, revisionSchema } from "@/lib/validations/event";
+import {
+  gradeDraftSchema,
+  gradeSchema,
+  revisionSchema,
+} from "@/lib/validations/event";
 
-export type GradeActionState = { ok?: boolean; error?: string };
+export type GradeActionState = {
+  ok?: boolean;
+  error?: string;
+  savedAt?: string;
+};
 
 /** Pengumpulan versi terbaru yang menunggu dinilai (atau revisinya lewat tenggat), di acara organisasi penilai. */
 async function pendingSubmission(
@@ -93,6 +101,7 @@ export async function gradeSubmissionAction(
         where: { id: submissionId, status: submission.status },
         data: { status: "GRADED" },
       }),
+      db.gradeDraft.deleteMany({ where: { submissionId } }),
     ]);
   } catch {
     return { error: "Pengumpulan ini sudah diproses." };
@@ -108,6 +117,51 @@ export async function gradeSubmissionAction(
   await issueCertificateIfEligible(milestone.event.id, submission.userId);
   refresh();
   return { ok: true };
+}
+
+/** Simpan draf penilaian guru sementara di `grade_drafts` tanpa terlihat oleh peserta. */
+export async function saveGradeDraftAction(
+  submissionId: string,
+  input: unknown,
+): Promise<GradeActionState> {
+  const found = await pendingSubmission(submissionId, {
+    allowOverdueRevision: true,
+  });
+  if ("error" in found) return { error: found.error };
+  const { submission, user } = found;
+  const parsed = gradeDraftSchema.safeParse(input);
+  if (!parsed.success)
+    return { error: "Periksa kembali isian draf penilaian." };
+  const validIds = new Set(
+    (submission.milestone.rubric?.criteria ?? []).map((c) => c.id),
+  );
+  const scoreMap: Record<string, number> = {};
+  for (const s of parsed.data.scores) {
+    if (validIds.has(s.criterionId)) scoreMap[s.criterionId] = s.score;
+  }
+  const hasScores = Object.keys(scoreMap).length > 0;
+  if (!hasScores && !parsed.data.feedback) {
+    await db.gradeDraft.deleteMany({ where: { submissionId } });
+    refresh();
+    return { ok: true };
+  }
+  const saved = await db.gradeDraft.upsert({
+    where: { submissionId },
+    create: {
+      submissionId,
+      graderId: user.id,
+      scores: scoreMap,
+      feedback: parsed.data.feedback,
+    },
+    update: {
+      graderId: user.id,
+      scores: scoreMap,
+      feedback: parsed.data.feedback,
+    },
+    select: { updatedAt: true },
+  });
+  refresh();
+  return { ok: true, savedAt: saved.updatedAt.toISOString() };
 }
 
 /** Minta peserta memperbaiki pengumpulan; peserta lalu mengirim versi berikutnya. */
@@ -146,6 +200,7 @@ export async function requestRevisionAction(
         where: { id: submissionId, status: "SUBMITTED" },
         data: { status: "REVISION_REQUESTED" },
       }),
+      db.gradeDraft.deleteMany({ where: { submissionId } }),
     ]);
   } catch {
     return { error: "Pengumpulan ini sudah diproses." };

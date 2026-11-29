@@ -8,6 +8,7 @@ export async function publishIssues(eventId: string) {
     where: { id: eventId },
     include: {
       milestones: { include: { rubric: { select: { archivedAt: true } } } },
+      certificateTemplate: { select: { layout: true, fileId: true } },
     },
   });
   const issues: string[] = [];
@@ -28,7 +29,14 @@ export async function publishIssues(eventId: string) {
     issues.push("Ada milestone dengan rubrik yang sudah diarsipkan.");
   if (event.milestones.some((m) => !m.rubricId))
     issues.push("Ada milestone tanpa rubrik.");
-  if (event.certificateEnabled && !event.certificateTitle)
-    issues.push("Rincian sertifikat belum lengkap.");
+  if (event.certificateEnabled) {
+    if (event.certificateTemplate?.layout === "custom") {
+      if (!event.certificateTemplate.fileId) {
+        issues.push("Templat sertifikat kustom belum diunggah.");
+      }
+    } else if (!event.certificateTitle) {
+      issues.push("Rincian sertifikat belum lengkap.");
+    }
+  }
   return issues;
 }

@@ -7,6 +7,9 @@ const nextConfig: NextConfig = {
   logging: {
     serverFunctions: false,
   },
+  async rewrites() {
+    return [{ source: "/favicon.ico", destination: "/icon.svg" }];
+  },
   turbopack: {
     rules: {
       "*.css": {

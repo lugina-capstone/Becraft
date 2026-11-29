@@ -3,23 +3,116 @@ import "server-only";
 import { PDFDocument, rgb, StandardFonts, type PDFFont } from "pdf-lib";
 
 import type { CertificateData } from "@/lib/certificate";
+import {
+  CERTIFICATE_FIELD_META,
+  hexToRgbRatio,
+  type CertificateFieldKey,
+} from "@/lib/certificate-layout";
 import { formatDate, formatScore } from "@/lib/format";
+import { readObjectBytes } from "@/lib/storage";
 
 const PRIMARY = rgb(0.145, 0.388, 0.922);
 const INK = rgb(0.067, 0.094, 0.153);
 const MUTED = rgb(0.392, 0.455, 0.545);
+const A4_WIDTH = 841.89;
+const A4_HEIGHT = 595.28;
 
 /** Font standar PDF hanya mendukung Latin-1; karakter lain diganti "?". */
 function latin1(text: string) {
-  return text.replace(/[^\x20-\x7E\xA0-\xFF]/g, "?");
+  return text.replace(/[–—]/g, "-").replace(/[^\x20-\x7E\xA0-\xFF]/g, "?");
 }
 
-/** Sertifikat A4 lanskap satu halaman. */
-export async function renderCertificatePdf(data: CertificateData) {
+/** Menggambar 4 bidang dinamis di atas templat sertifikat kustom (PDF/JPG/PNG). */
+async function renderCustomCertificatePdf(data: CertificateData) {
+  const custom = data.customTemplate!;
+  const bytes = await readObjectBytes(custom.fileKey);
+  if (bytes.length === 0) throw new Error("Empty template bytes");
+
   const pdf = await PDFDocument.create();
   pdf.setTitle(`Sertifikat ${data.number}`);
   pdf.setAuthor(data.issuer);
-  const page = pdf.addPage([841.89, 595.28]);
+  const page = pdf.addPage([A4_WIDTH, A4_HEIGHT]);
+
+  if (custom.contentType === "application/pdf") {
+    const srcPdf = await PDFDocument.load(bytes);
+    const srcPages = srcPdf.getPages();
+    if (srcPages.length === 0) throw new Error("Empty source PDF");
+    const embedded = await pdf.embedPage(srcPages[0]!);
+    page.drawPage(embedded, {
+      x: 0,
+      y: 0,
+      width: A4_WIDTH,
+      height: A4_HEIGHT,
+    });
+  } else if (custom.contentType === "image/png") {
+    const img = await pdf.embedPng(bytes);
+    page.drawImage(img, {
+      x: 0,
+      y: 0,
+      width: A4_WIDTH,
+      height: A4_HEIGHT,
+    });
+  } else if (custom.contentType === "image/jpeg") {
+    const img = await pdf.embedJpg(bytes);
+    page.drawImage(img, {
+      x: 0,
+      y: 0,
+      width: A4_WIDTH,
+      height: A4_HEIGHT,
+    });
+  } else {
+    throw new Error("Unsupported custom template content type");
+  }
+
+  const regular = await pdf.embedFont(StandardFonts.Helvetica);
+  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const values: Record<CertificateFieldKey, string> = {
+    recipientName: data.recipient,
+    eventTitle: data.eventTitle,
+    issuedDate: formatDate(data.issuedAt),
+    finalScore: `Nilai akhir: ${formatScore(data.finalScore)}`,
+  };
+
+  for (const field of CERTIFICATE_FIELD_META) {
+    const placement = custom.layoutConfig[field.key];
+    const font = field.bold ? bold : regular;
+    const text = latin1(values[field.key]);
+    const textWidth = font.widthOfTextAtSize(text, placement.fontSize);
+    const anchorX = (placement.x / 100) * A4_WIDTH;
+    const x =
+      placement.align === "left"
+        ? anchorX
+        : placement.align === "right"
+          ? anchorX - textWidth
+          : anchorX - textWidth / 2;
+    const y =
+      A4_HEIGHT - (placement.y / 100) * A4_HEIGHT - placement.fontSize * 0.35;
+    const { r, g, b } = hexToRgbRatio(placement.color);
+    page.drawText(text, {
+      x,
+      y,
+      size: placement.fontSize,
+      font,
+      color: rgb(r, g, b),
+    });
+  }
+
+  return pdf.save();
+}
+
+/** Sertifikat A4 lanskap satu halaman (templat kustom jika diatur, fallback bawaan). */
+export async function renderCertificatePdf(data: CertificateData) {
+  if (data.customTemplate) {
+    try {
+      return await renderCustomCertificatePdf(data);
+    } catch {
+      // Fallback ke templat bawaan jika berkas templat kustom gagal dibaca.
+    }
+  }
+  const pdf = await PDFDocument.create();
+  pdf.setTitle(`Sertifikat ${data.number}`);
+  pdf.setAuthor(data.issuer);
+  const page = pdf.addPage([A4_WIDTH, A4_HEIGHT]);
   const { width, height } = page.getSize();
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);

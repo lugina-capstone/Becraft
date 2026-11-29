@@ -477,7 +477,7 @@ export default async function TasksPage({
             page={page}
             pageSize={PAGE_SIZE}
             total={filtered.length}
-            noun="pengumpulan"
+            noun={tab === "belum" ? "peserta" : "pengumpulan"}
             perPageNote={`${PAGE_SIZE} data per halaman`}
             labeledButtons
             hrefFor={(p) => hrefWith(PATH, sp, { page: p })}
@@ -486,8 +486,9 @@ export default async function TasksPage({
       </SectionCard>
       <p className="flex items-start gap-2 text-caption text-muted-foreground">
         <InfoIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-        Diurutkan dari pengumpulan yang paling lama menunggu. Revisi masuk
-        dibuka lewat Periksa ulang; acara tim membuka Penilaian Kelompok.
+        {tab === "belum"
+          ? "Menampilkan peserta yang belum mengumpulkan tugas pada milestone terkait. Klik Ingatkan untuk mengirim pengingat."
+          : "Diurutkan dari pengumpulan yang paling lama menunggu. Revisi masuk dibuka lewat Periksa ulang; acara tim membuka Penilaian Kelompok."}
       </p>
     </div>
   );

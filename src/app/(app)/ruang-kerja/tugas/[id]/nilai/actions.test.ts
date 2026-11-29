@@ -4,9 +4,20 @@ const mocks = vi.hoisted(() => ({
   db: {
     milestone: { findFirst: vi.fn() },
     enrollment: { findUnique: vi.fn() },
-    submission: { count: vi.fn() },
+    submission: {
+      count: vi.fn(),
+      findUnique: vi.fn(),
+      update: vi.fn(),
+    },
+    grade: { create: vi.fn() },
+    gradeDraft: {
+      upsert: vi.fn(),
+      deleteMany: vi.fn(),
+    },
+    $transaction: vi.fn(),
   },
   requireAssessableEvent: vi.fn(),
+  issueCertificateIfEligible: vi.fn(),
   notify: vi.fn(),
 }));
 
@@ -14,11 +25,13 @@ vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("@/lib/db", () => ({ db: mocks.db }));
 vi.mock("@/lib/assessment", () => ({
   requireAssessableEvent: mocks.requireAssessableEvent,
-  issueCertificateIfEligible: vi.fn(),
+  issueCertificateIfEligible: mocks.issueCertificateIfEligible,
 }));
 vi.mock("@/lib/notifications", () => ({ notify: mocks.notify }));
 
 import {
+  gradeSubmissionAction,
+  saveGradeDraftAction,
   sendSurveyReminderAction,
   sendTaskReminderAction,
 } from "@/app/(app)/ruang-kerja/tugas/[id]/nilai/actions";
@@ -30,6 +43,7 @@ beforeEach(() => {
     organizationId: "org-1",
     event: { id: "ev-1", title: "Desain Kantin" },
   });
+  mocks.db.$transaction.mockResolvedValue([]);
 });
 
 describe("sendTaskReminderAction", () => {
@@ -143,5 +157,92 @@ describe("sendSurveyReminderAction", () => {
     expect(res.ok).toBeUndefined();
     expect(res.error).toMatch(/sudah mengisi survei/);
     expect(mocks.notify).not.toHaveBeenCalled();
+  });
+});
+
+describe("saveGradeDraftAction & gradeSubmissionAction", () => {
+  const pendingSub = {
+    id: "sub-1",
+    milestoneId: "m-1",
+    userId: "u-1",
+    version: 1,
+    status: "SUBMITTED",
+    user: { name: "Aisyah" },
+    revisionRequest: null,
+    milestone: {
+      id: "m-1",
+      order: 1,
+      title: "Riset Pengguna",
+      eventId: "ev-1",
+      event: { id: "ev-1", title: "Desain Kantin" },
+      rubric: { criteria: [{ id: "c-1" }, { id: "c-2" }] },
+    },
+  };
+
+  it("menyimpan draf skor parsial & umpan balik di grade_drafts tanpa menyentuh grades", async () => {
+    mocks.db.submission.findUnique.mockResolvedValue(pendingSub);
+    mocks.db.submission.count.mockResolvedValue(0);
+    const savedAt = new Date("2026-11-29T08:00:00Z");
+    mocks.db.gradeDraft.upsert.mockResolvedValue({ updatedAt: savedAt });
+
+    const res = await saveGradeDraftAction("sub-1", {
+      scores: [
+        { criterionId: "c-1", score: 4 },
+        { criterionId: "unknown", score: 5 },
+      ],
+      feedback: "Struktur riset cukup baik, tinggal diperdalam.",
+    });
+
+    expect(res.ok).toBe(true);
+    expect(res.savedAt).toBe(savedAt.toISOString());
+    expect(mocks.db.gradeDraft.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { submissionId: "sub-1" },
+        create: expect.objectContaining({
+          scores: { "c-1": 4 },
+          feedback: "Struktur riset cukup baik, tinggal diperdalam.",
+        }),
+      }),
+    );
+    expect(mocks.db.grade.create).not.toHaveBeenCalled();
+  });
+
+  it("menghapus draf bila skor dan umpan balik kosong", async () => {
+    mocks.db.submission.findUnique.mockResolvedValue(pendingSub);
+    mocks.db.submission.count.mockResolvedValue(0);
+
+    const res = await saveGradeDraftAction("sub-1", {
+      scores: [],
+      feedback: "   ",
+    });
+
+    expect(res.ok).toBe(true);
+    expect(mocks.db.gradeDraft.deleteMany).toHaveBeenCalledWith({
+      where: { submissionId: "sub-1" },
+    });
+    expect(mocks.db.gradeDraft.upsert).not.toHaveBeenCalled();
+  });
+
+  it("menghapus gradeDraft secara atomik saat nilai resmi dikirim", async () => {
+    mocks.db.submission.findUnique.mockResolvedValue(pendingSub);
+    mocks.db.submission.count.mockResolvedValue(0);
+
+    const res = await gradeSubmissionAction("sub-1", {
+      scores: [
+        { criterionId: "c-1", score: 5 },
+        { criterionId: "c-2", score: 4 },
+      ],
+      feedback: "Sangat baik!",
+    });
+
+    expect(res.ok).toBe(true);
+    expect(mocks.db.gradeDraft.deleteMany).toHaveBeenCalledWith({
+      where: { submissionId: "sub-1" },
+    });
+    expect(mocks.db.$transaction).toHaveBeenCalledTimes(1);
+    expect(mocks.issueCertificateIfEligible).toHaveBeenCalledWith(
+      "ev-1",
+      "u-1",
+    );
   });
 });

@@ -85,7 +85,10 @@ model User {
   submissionDrafts        SubmissionDraft[]
   revisionRequests        RevisionRequest[]
   grades                  Grade[]
+  gradeDrafts             GradeDraft[]
   surveyResponses         SurveyResponse[]
+  participantReviews      ParticipantMilestoneReview[] @relation("ParticipantReviewSubject")
+  authoredParticipantReviews ParticipantMilestoneReview[] @relation("ParticipantReviewAuthor")
   materials               Material[]
   materialEnrollments     MaterialEnrollment[]
   notifications           Notification[]
@@ -234,6 +237,8 @@ model Event {
   certificateSigner     String?
   publishedAt           DateTime?
   closedAt              DateTime?
+  /// Alasan penutupan acara lebih awal oleh pembuat (#43).
+  closeReason           String?
   archivedAt            DateTime?
   createdAt             DateTime             @default(now())
   updatedAt             DateTime             @updatedAt
@@ -271,9 +276,10 @@ model Milestone {
   event        Event                 @relation(fields: [eventId], references: [id], onDelete: Cascade)
   rubric       Rubric?               @relation(fields: [rubricId], references: [id], onDelete: Restrict)
   attachments  MilestoneAttachment[]
-  survey           Survey?
-  submissions      Submission[]
-  submissionDrafts SubmissionDraft[]
+  survey             Survey?
+  submissions        Submission[]
+  submissionDrafts   SubmissionDraft[]
+  participantReviews ParticipantMilestoneReview[]
 
   @@unique([eventId, order])
   @@index([rubricId])
@@ -439,6 +445,7 @@ model Submission {
   files           SubmissionFile[]
   revisionRequest RevisionRequest?
   grade           Grade?
+  gradeDraft      GradeDraft?
 
   @@unique([milestoneId, userId, version])
   @@index([userId])
@@ -538,6 +545,44 @@ model GradeScore {
   @@map("grade_scores")
 }
 
+/// Draf penilaian guru sebelum diterbitkan; terpisah total dari `grades` agar tidak pernah
+/// terbaca oleh Peserta, perhitungan nilai akhir, penerbitan sertifikat, atau `/api/v1`.
+model GradeDraft {
+  id           String     @id @default(cuid())
+  submissionId String     @unique
+  graderId     String
+  /// Peta `{ [criterionId]: 1..5 }` untuk skor sementara.
+  scores       Json       @default("{}")
+  feedback     String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  grader       User       @relation(fields: [graderId], references: [id], onDelete: Cascade)
+
+  @@index([graderId])
+  @@map("grade_drafts")
+}
+
+/// Peninjauan dan catatan internal guru per peserta × milestone (#37).
+/// Terpisah total dari `survey_responses` agar aman bagi integrasi survei (FOMO) dan privasi.
+model ParticipantMilestoneReview {
+  id           String    @id @default(cuid())
+  milestoneId  String
+  userId       String
+  reviewedAt   DateTime?
+  reviewedById String?
+  internalNote String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  milestone    Milestone @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
+  user         User      @relation("ParticipantReviewSubject", fields: [userId], references: [id], onDelete: Cascade)
+  reviewedBy   User?     @relation("ParticipantReviewAuthor", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@unique([milestoneId, userId])
+  @@index([userId])
+  @@map("participant_milestone_reviews")
+}
+
 enum SurveyQuestionType {
   /// Skala 1–5.
   RATING
@@ -605,11 +650,16 @@ model CertificateTemplate {
   id             String        @id @default(cuid())
   organizationId String?
   name           String
-  /// Kunci layout yang dirender aplikasi.
+  /// Kunci layout yang dirender aplikasi ("classic", "custom", dst.).
   layout         String
+  /// Berkas desain templat kustom A4 lanskap (PDF/JPG/PNG, maks. 5 MB) untuk layout "custom".
+  fileId         String?       @unique
+  /// Konfigurasi pemetaan 4 penanda (koordinat X/Y, ukuran teks, perataan, warna) untuk layout "custom".
+  layoutConfig   Json?
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
   organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  file           File?         @relation("CertificateTemplateFile", fields: [fileId], references: [id], onDelete: SetNull)
   events         Event[]
   certificates   Certificate[]
 
@@ -880,6 +930,7 @@ model File {
   submissionAttachment SubmissionFile?      @relation("SubmissionAttachment")
   submissionDraftFile  SubmissionDraftFile? @relation("SubmissionDraftAttachment")
   materialSection      MaterialSection?     @relation("MaterialSectionFile")
+  certificateTemplate  CertificateTemplate? @relation("CertificateTemplateFile")
 
   @@index([ownerId])
   @@map("files")

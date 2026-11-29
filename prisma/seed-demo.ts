@@ -85,6 +85,69 @@ export async function seedDemo(
           "Hierarki judul sudah diperjelas dengan ukuran kontras dan satu alternatif palet warna hijau-biru telah ditambahkan.",
       },
     });
+    const ayuRev = await db.revisionRequest.findFirst({
+      where: {
+        submission: {
+          version: 1,
+          user: { email: "ayu@becraft.test" },
+        },
+      },
+      select: { id: true, focusPoints: true },
+    });
+    if (
+      ayuRev &&
+      (!Array.isArray(ayuRev.focusPoints) || ayuRev.focusPoints.length === 0)
+    ) {
+      await db.revisionRequest.update({
+        where: { id: ayuRev.id },
+        data: {
+          focusPoints: [
+            {
+              title: "Perjelas hierarki judul utama",
+              detail:
+                "Gunakan ukuran kontras agar pesan utama langsung terbaca.",
+            },
+            {
+              title: "Tambahkan satu alternatif palet warna",
+              detail: "Bandingkan keterbacaan teks pada kedua variasi.",
+            },
+          ],
+          dueAt: daysFromNow(5),
+        },
+      });
+    }
+    // Normalisasi tipe notifikasi seed lama (snake_case → dot-separated) secara idempoten.
+    const legacyTypes: [string, string][] = [
+      ["trainer_request_rejected", "trainer-request.rejected"],
+      ["trainer_request_created", "trainer-request.submitted"],
+      ["revision_requested", "revision.requested"],
+      ["certificate_issued", "certificate.issued"],
+      ["team_invite", "team.invited"],
+    ];
+    for (const [oldType, newType] of legacyTypes) {
+      await db.notification.updateMany({
+        where: { type: oldType },
+        data: { type: newType },
+      });
+    }
+    const rinaRejected = await db.notification.findFirst({
+      where: {
+        type: "trainer-request.rejected",
+        user: { email: "asesor@becraft.test" },
+      },
+      select: { id: true, payload: true },
+    });
+    if (rinaRejected) {
+      const payload = (rinaRejected.payload ?? {}) as Record<string, unknown>;
+      if (!payload.actorName) {
+        await db.notification.update({
+          where: { id: rinaRejected.id },
+          data: {
+            payload: { ...payload, actorName: "Siti Rahmawati" },
+          },
+        });
+      }
+    }
     console.log("Data demo sudah ada (backfill Tahap 2 selesai).");
     return;
   }

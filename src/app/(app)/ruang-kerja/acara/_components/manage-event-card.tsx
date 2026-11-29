@@ -135,10 +135,12 @@ function ManageEventCard({
             id={event.id}
             title={event.title}
             status={event.status}
+            phase={phase}
             participantCount={event.participantCount}
             draftStep={event.draftStep}
             milestoneCount={event.milestoneCount}
             updatedAtLabel={formatDate(event.updatedAt)}
+            endsAtLabel={event.endsAt ? formatDate(event.endsAt) : undefined}
           />
         </div>
       </div>

@@ -126,6 +126,15 @@ export async function readObjectHead(key: string, length: number) {
   return (bytes ?? new Uint8Array()).subarray(0, length);
 }
 
+/** Baca seluruh byte objek privat dari storage (mis. templat sertifikat kustom). */
+export async function readObjectBytes(key: string) {
+  const object = await s3.send(
+    new GetObjectCommand({ Bucket: env.S3_BUCKET, Key: key }),
+  );
+  const bytes = await object.Body?.transformToByteArray();
+  return bytes ?? new Uint8Array();
+}
+
 /** Salin objek di dalam bucket. Dipakai untuk memindahkan unggahan ke key yang tidak punya URL upload. */
 export async function copyObject(fromKey: string, toKey: string) {
   await s3.send(

@@ -100,6 +100,28 @@ export function awaitsReview(
   );
 }
 
+/** Parsing aman untuk peta skor draf penilaian guru (`GradeDraft.scores`). */
+export function parseGradeDraftScores(
+  raw: unknown,
+  validCriterionIds?: Iterable<string>,
+): Record<string, number> {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const allowed = validCriterionIds ? new Set(validCriterionIds) : null;
+  const result: Record<string, number> = {};
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (allowed && !allowed.has(key)) continue;
+    if (
+      typeof value === "number" &&
+      Number.isInteger(value) &&
+      value >= 1 &&
+      value <= 5
+    ) {
+      result[key] = value;
+    }
+  }
+  return result;
+}
+
 /**
  * Memisahkan paragraf pengantar dan butir daftar ("- ", "• ", "* ", atau "1. ")
  * pada instruksi milestone agar UI dapat menampilkan kotak cek "Yang perlu ada pada hasil tugas".

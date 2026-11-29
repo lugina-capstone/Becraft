@@ -56,6 +56,16 @@ export async function GET(
           OR: [{ enrollments: { some: { userId: user.id } } }, isOrgMember],
         },
       },
+    })) > 0 ||
+    (await db.certificateTemplate.count({
+      where: {
+        fileId: id,
+        OR: [
+          isOrgMember,
+          { events: { some: { enrollments: { some: { userId: user.id } } } } },
+          { certificates: { some: { enrollment: { userId: user.id } } } },
+        ],
+      },
     })) > 0;
   if (!canRead) return apiError(404, "not_found", "File tidak ditemukan");
 

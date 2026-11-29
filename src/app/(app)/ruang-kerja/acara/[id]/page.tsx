@@ -12,6 +12,7 @@ import { redirect } from "next/navigation";
 
 import { SectionCard } from "@/app/(app)/_components/section-card";
 import { PhaseBadge } from "@/app/(app)/jelajah/_components/phase-badge";
+import { Alert } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
 import { MilestoneCard } from "@/components/ui/milestone-card";
 import { StatCard } from "@/components/ui/stat-card";
@@ -115,6 +116,11 @@ export default async function EventDetailPage({
           </Link>
         </div>
       </div>
+      {event.status === "CLOSED" && event.closeReason && (
+        <Alert tone="warning" title="Acara ditutup lebih awal">
+          Alasan penutupan: {event.closeReason}
+        </Alert>
+      )}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard
           icon={UsersIcon}

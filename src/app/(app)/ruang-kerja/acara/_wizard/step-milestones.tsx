@@ -20,7 +20,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { UploadItem } from "@/components/ui/upload-item";
-import { formatDateTime, parseWibInput } from "@/lib/format";
+import { formatDateTime, isValidDate, parseWibInput } from "@/lib/format";
 import {
   INVALID_FILE_MESSAGE,
   uploadFileWithReason,
@@ -146,6 +146,9 @@ function StepMilestones({
             const hasError = Object.keys(errors).some((k) =>
               k.startsWith(`${i}.`),
             );
+            const dueDate = milestone.dueAt
+              ? parseWibInput(milestone.dueAt)
+              : null;
             return (
               <li key={milestone.id ?? `new-${i}`}>
                 <button
@@ -172,8 +175,8 @@ function StepMilestones({
                         aria-hidden="true"
                         className="size-3.5"
                       />
-                      {milestone.dueAt
-                        ? `Tenggat ${formatDateTime(parseWibInput(milestone.dueAt))}`
+                      {dueDate && isValidDate(dueDate)
+                        ? `Tenggat ${formatDateTime(dueDate)}`
                         : "Tenggat belum diatur"}
                     </span>
                   </span>
@@ -256,11 +259,14 @@ function StepMilestones({
         <FormField
           id="ms-formats"
           label="Format pengumpulan"
+          labelAs="span"
           required
           error={err("formats")}
         >
           <div
             id="ms-formats"
+            role="group"
+            aria-labelledby="ms-formats-label"
             className="grid grid-cols-2 gap-2 sm:grid-cols-4"
           >
             {submissionFormats.map((format) => (
@@ -338,6 +344,7 @@ function StepMilestones({
             )}
             <input
               ref={inputRef}
+              id="ms-files"
               type="file"
               className="sr-only"
               tabIndex={-1}

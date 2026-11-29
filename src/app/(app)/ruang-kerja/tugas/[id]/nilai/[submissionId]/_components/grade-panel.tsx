@@ -1,12 +1,19 @@
 "use client";
 
-import { PlusIcon, RotateCcwIcon, SendIcon, Trash2Icon } from "lucide-react";
+import {
+  PlusIcon,
+  RotateCcwIcon,
+  SaveIcon,
+  SendIcon,
+  Trash2Icon,
+} from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
 
 import {
   gradeSubmissionAction,
   requestRevisionAction,
+  saveGradeDraftAction,
 } from "@/app/(app)/ruang-kerja/tugas/[id]/nilai/actions";
 import {
   AlertDialog,
@@ -18,6 +25,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -49,6 +57,7 @@ export function GradePanel({
   kkm,
   canRequestRevision,
   maxRevisionDueAt,
+  initialDraft,
 }: {
   canRequestRevision: boolean;
   /** Akhir acara sebagai nilai `datetime-local` WIB; batas revisi tidak boleh melewatinya. */
@@ -59,9 +68,21 @@ export function GradePanel({
   heading?: string;
   criteria: Criterion[];
   kkm: number;
+  initialDraft?: {
+    scores: Record<string, number>;
+    feedback: string;
+    savedAtLabel: string;
+  } | null;
 }) {
-  const [scores, setScores] = React.useState<Record<string, number>>({});
-  const [feedback, setFeedback] = React.useState("");
+  const [scores, setScores] = React.useState<Record<string, number>>(
+    () => initialDraft?.scores ?? {},
+  );
+  const [feedback, setFeedback] = React.useState(
+    () => initialDraft?.feedback ?? "",
+  );
+  const [draftLabel, setDraftLabel] = React.useState<string | null>(
+    () => initialDraft?.savedAtLabel ?? null,
+  );
   const [confirm, setConfirm] = React.useState(false);
   const [revisionOpen, setRevisionOpen] = React.useState(false);
   const [note, setNote] = React.useState("");
@@ -86,6 +107,29 @@ export function GradePanel({
       setConfirm(false);
       if (res.ok) toast.success(`Nilai ${participantName} terkirim.`);
       else toast.error(res.error ?? "Nilai gagal dikirim.");
+    });
+  }
+
+  function saveDraft() {
+    startTransition(async () => {
+      const filledScores = criteria.flatMap((c) =>
+        scores[c.id] ? [{ criterionId: c.id, score: scores[c.id]! }] : [],
+      );
+      const res = await saveGradeDraftAction(submissionId, {
+        scores: filledScores,
+        feedback: feedback.trim() || undefined,
+      });
+      if (!res.ok) {
+        toast.error(res.error ?? "Draf penilaian gagal disimpan.");
+        return;
+      }
+      if (res.savedAt) {
+        setDraftLabel("Baru saja");
+        toast.success("Draf penilaian tersimpan. Belum terlihat oleh peserta.");
+      } else {
+        setDraftLabel(null);
+        toast.success("Draf penilaian dikosongkan.");
+      }
     });
   }
 
@@ -126,7 +170,14 @@ export function GradePanel({
   return (
     <section className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-5 sm:p-6">
       <div className="flex flex-col gap-1">
-        <h2 className="text-h2 text-foreground">{heading}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-h2 text-foreground">{heading}</h2>
+          {draftLabel && (
+            <Badge tone="neutral" size="sm">
+              Draf · {draftLabel}
+            </Badge>
+          )}
+        </div>
         <p className="text-small text-muted-foreground">
           Setiap kriteria dinilai 1–5. {filled} dari {criteria.length} kriteria
           terisi.
@@ -219,25 +270,39 @@ export function GradePanel({
         />
       </div>
 
-      <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-        {canRequestRevision && (
+      <div className="flex flex-col gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button
             type="button"
             variant="secondary"
             disabled={pending}
-            onClick={() => {
-              setError("");
-              setRevisionOpen(true);
-            }}
+            onClick={saveDraft}
+            className="flex-1"
           >
-            <RotateCcwIcon aria-hidden="true" />
-            Minta revisi
+            <SaveIcon aria-hidden="true" />
+            Simpan draf
           </Button>
-        )}
+          {canRequestRevision && (
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={pending}
+              onClick={() => {
+                setError("");
+                setRevisionOpen(true);
+              }}
+              className="flex-1"
+            >
+              <RotateCcwIcon aria-hidden="true" />
+              Minta revisi
+            </Button>
+          )}
+        </div>
         <Button
           type="button"
           disabled={pending || filled < criteria.length}
           onClick={() => setConfirm(true)}
+          className="w-full"
         >
           Kirim nilai &amp; umpan balik
           <SendIcon aria-hidden="true" />
@@ -253,8 +318,8 @@ export function GradePanel({
               {milestoneLabel ? ` · ${milestoneLabel}` : ""}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <dl className="grid grid-cols-1 gap-2 rounded-xl border border-border bg-muted/50 p-4 text-small sm:grid-cols-3">
-            <div className="flex flex-col gap-0.5">
+          <dl className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-muted/50 p-4 text-small sm:grid-cols-3">
+            <div className="flex flex-col justify-between gap-1">
               <dt className="text-caption text-muted-foreground">
                 Skor rubrik
               </dt>
@@ -262,15 +327,15 @@ export function GradePanel({
                 {result.total} / {result.max}
               </dd>
             </div>
-            <div className="flex flex-col gap-0.5">
+            <div className="flex flex-col justify-between gap-1">
               <dt className="text-caption text-muted-foreground">
-                Nilai milestone (0–100)
+                Nilai (0–100)
               </dt>
               <dd className="text-body-strong text-primary-600">
                 {result.score}
               </dd>
             </div>
-            <div className="flex flex-col gap-0.5">
+            <div className="flex flex-col justify-between gap-1">
               <dt className="text-caption text-muted-foreground">
                 Umpan balik
               </dt>

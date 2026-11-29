@@ -23,6 +23,7 @@ export const notificationTypes = [
   "certificate.issued",
   "milestone.unlocked",
   "event.updated",
+  "event.closed",
   "task.reminder",
   "survey.reminder",
   "team.invited",
@@ -309,6 +310,17 @@ export function describeNotification(
       return {
         title: "Acara diperbarui",
         body: `${payload.eventTitle ?? "Acara"} · ${payload.change ?? "Ada perubahan jadwal"}`,
+        href: `/acara/${payload.eventId}`,
+        icon: "calendar",
+        tone: "warning",
+        actionLabel: "Lihat acara",
+      };
+    case "event.closed":
+      return {
+        title: "Acara ditutup lebih awal",
+        body: payload.reason
+          ? `${payload.eventTitle ?? "Acara"} ditutup lebih awal: ${payload.reason}`
+          : `${payload.eventTitle ?? "Acara"} ditutup lebih awal oleh penyelenggara.`,
         href: `/acara/${payload.eventId}`,
         icon: "calendar",
         tone: "warning",

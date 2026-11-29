@@ -75,6 +75,13 @@ export default async function CertificatePage({
           signer: data.signer,
           finalScoreLabel: formatScore(data.finalScore),
           pdfHref: `/api/sertifikat/${encodeURIComponent(data.number)}/pdf`,
+          customTemplate: data.customTemplate
+            ? {
+                fileId: data.customTemplate.fileId,
+                contentType: data.customTemplate.contentType,
+                layoutConfig: data.customTemplate.layoutConfig,
+              }
+            : null,
         }}
       />
 

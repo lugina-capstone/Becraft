@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 function FormField({
   id,
   label,
+  labelAs = "label",
   description,
   error,
   action,
@@ -14,6 +15,8 @@ function FormField({
 }: {
   id: string;
   label: React.ReactNode;
+  /** Gunakan `"span"` untuk grup kontrol non-input (chip, segmented control, checkbox group) agar `<label htmlFor>` tetap valid secara aksesibilitas. */
+  labelAs?: "label" | "span";
   description?: React.ReactNode;
   error?: React.ReactNode;
   /** Elemen di kanan label, mis. tautan "Lupa kata sandi?". */
@@ -28,14 +31,25 @@ function FormField({
       className={cn("flex w-full flex-col gap-1.5", className)}
     >
       <div className="flex items-center justify-between gap-2">
-        <label htmlFor={id} className="text-small-strong text-label">
-          {label}
-          {required && (
-            <span aria-hidden="true" className="ml-0.5 text-danger-500">
-              *
-            </span>
-          )}
-        </label>
+        {labelAs === "span" ? (
+          <span id={`${id}-label`} className="text-small-strong text-label">
+            {label}
+            {required && (
+              <span aria-hidden="true" className="ml-0.5 text-danger-500">
+                *
+              </span>
+            )}
+          </span>
+        ) : (
+          <label htmlFor={id} className="text-small-strong text-label">
+            {label}
+            {required && (
+              <span aria-hidden="true" className="ml-0.5 text-danger-500">
+                *
+              </span>
+            )}
+          </label>
+        )}
         {action && (
           <div className="text-small-medium text-primary-500">{action}</div>
         )}

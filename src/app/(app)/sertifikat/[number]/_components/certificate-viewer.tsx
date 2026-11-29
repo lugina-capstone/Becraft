@@ -1,13 +1,26 @@
+/* eslint-disable @next/next/no-img-element -- latar templat sertifikat kustom memakai endpoint file terautentikasi. */
 "use client";
 
 import { DownloadIcon, FileTextIcon, MinusIcon, PlusIcon } from "lucide-react";
 import * as React from "react";
 
 import { buttonVariants } from "@/components/ui/button";
+import {
+  CERTIFICATE_FIELD_META,
+  type CertificateFieldKey,
+  type CertificateLayoutConfig,
+} from "@/lib/certificate-layout";
 
 const MIN_ZOOM = 50;
 const MAX_ZOOM = 150;
 const ZOOM_STEP = 25;
+const A4_WIDTH_PT = 841.89;
+
+export type CertificateCustomTemplateView = {
+  fileId: string;
+  contentType: string;
+  layoutConfig: CertificateLayoutConfig;
+};
 
 export type CertificateViewerData = {
   number: string;
@@ -19,7 +32,101 @@ export type CertificateViewerData = {
   signer: string;
   finalScoreLabel: string;
   pdfHref: string;
+  customTemplate?: CertificateCustomTemplateView | null;
 };
+
+/** Pratinjau sertifikat A4 lanskap berbasis templat kustom (gambar + overlay atau PDF terender). */
+export function CustomCertificateCanvas({
+  template,
+  recipient,
+  eventTitle,
+  issuedDateLabel,
+  finalScoreLabel,
+  pdfHref,
+}: {
+  template: CertificateCustomTemplateView;
+  recipient: string;
+  eventTitle: string;
+  issuedDateLabel: string;
+  finalScoreLabel: string;
+  pdfHref: string;
+}) {
+  const containerRef = React.useRef<HTMLDivElement>(null);
+  const [width, setWidth] = React.useState(680);
+
+  React.useEffect(() => {
+    const node = containerRef.current;
+    if (!node) return;
+    const measure = () => {
+      const w = node.getBoundingClientRect().width;
+      if (w > 0) setWidth(w);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  if (template.contentType === "application/pdf") {
+    return (
+      <article
+        aria-label="Sertifikat kustom PDF"
+        className="relative aspect-[1.414] w-full overflow-hidden border border-border bg-card shadow-sm"
+      >
+        <iframe
+          src={`${pdfHref}?pratinjau=1#toolbar=0&navpanes=0`}
+          title={`Pratinjau sertifikat ${recipient}`}
+          className="size-full border-0"
+        />
+      </article>
+    );
+  }
+
+  const values: Record<CertificateFieldKey, string> = {
+    recipientName: recipient,
+    eventTitle,
+    issuedDate: issuedDateLabel,
+    finalScore: `Nilai akhir: ${finalScoreLabel}`,
+  };
+  const scale = width / A4_WIDTH_PT;
+
+  return (
+    <article
+      ref={containerRef}
+      aria-label="Sertifikat"
+      className="relative aspect-[1.414] w-full overflow-hidden border border-border bg-card shadow-sm select-none"
+    >
+      <img
+        src={`/api/files/${template.fileId}`}
+        alt={`Templat sertifikat ${eventTitle}`}
+        className="size-full object-fill"
+      />
+      <div className="pointer-events-none absolute inset-0">
+        {CERTIFICATE_FIELD_META.map((field) => {
+          const p = template.layoutConfig[field.key];
+          const translateX =
+            p.align === "left" ? "0%" : p.align === "right" ? "-100%" : "-50%";
+          return (
+            <span
+              key={field.key}
+              style={{
+                left: `${p.x}%`,
+                top: `${p.y}%`,
+                transform: `translate(${translateX}, -50%)`,
+                fontSize: `${Math.max(8, p.fontSize * scale)}px`,
+                color: p.color,
+                textAlign: p.align,
+              }}
+              className={`absolute leading-tight whitespace-nowrap ${field.bold ? "font-bold" : "font-normal"}`}
+            >
+              {values[field.key]}
+            </span>
+          );
+        })}
+      </div>
+    </article>
+  );
+}
 
 /** Penampil pratinjau sertifikat A4 lanskap dengan kontrol zoom 50%–150% dan tombol unduh PDF. */
 export function CertificateViewer({ data }: { data: CertificateViewerData }) {
@@ -78,63 +185,78 @@ export function CertificateViewer({ data }: { data: CertificateViewerData }) {
             maxWidth: `${Math.round((768 * zoom) / 100)}px`,
           }}
         >
-          <article
-            aria-label="Sertifikat"
-            className="flex min-h-64 w-full flex-col items-center justify-between gap-3 overflow-hidden border-t-8 border-primary-500 bg-card px-4 py-5 text-center shadow-sm sm:aspect-[1.414] sm:min-h-0 sm:gap-0 sm:px-10 sm:py-8"
-          >
-            <div className="flex flex-col items-center gap-0.5">
-              <span className="text-caption-strong text-primary-600 uppercase sm:text-small-strong">
-                {data.issuer}
-              </span>
-              <span className="text-caption-s font-normal text-muted-foreground sm:text-caption">
-                No. {data.number}
-              </span>
-            </div>
-            <div className="flex flex-col items-center gap-0.5 sm:gap-1">
-              <span className="text-h2 tracking-wide text-foreground sm:text-display">
-                SERTIFIKAT
-              </span>
-              <span className="text-caption-s text-label uppercase sm:text-small-strong">
-                {data.title}
-              </span>
-            </div>
-            <div className="flex flex-col items-center gap-0.5 sm:gap-1">
-              <span className="text-caption-s font-normal text-muted-foreground sm:text-small">
-                Diberikan kepada
-              </span>
-              <span className="text-h3 text-primary-600 sm:text-display">
-                {data.recipient}
-              </span>
-              <span className="text-caption-s font-normal text-muted-foreground sm:text-small">
-                Telah menyelesaikan seluruh milestone pembelajaran pada acara
-              </span>
-              <span className="text-small-strong text-foreground sm:text-h2">
-                {data.eventTitle}
-              </span>
-            </div>
-            <div className="grid w-full grid-cols-3 items-end gap-2 text-caption-s font-normal sm:text-small">
-              <div className="flex flex-col">
-                <span className="font-semibold text-muted-foreground uppercase">
-                  Tanggal terbit
+          {data.customTemplate ? (
+            <CustomCertificateCanvas
+              template={data.customTemplate}
+              recipient={data.recipient}
+              eventTitle={data.eventTitle}
+              issuedDateLabel={data.issuedDateLabel}
+              finalScoreLabel={data.finalScoreLabel}
+              pdfHref={data.pdfHref}
+            />
+          ) : (
+            <article
+              aria-label="Sertifikat"
+              className="flex min-h-64 w-full flex-col items-center justify-between gap-3 overflow-hidden border-t-8 border-primary-500 bg-card px-4 py-5 text-center shadow-sm sm:aspect-[1.414] sm:min-h-0 sm:gap-0 sm:px-10 sm:py-8"
+            >
+              <div className="flex flex-col items-center gap-0.5">
+                <span className="text-caption-strong text-primary-600 uppercase sm:text-small-strong">
+                  {data.issuer}
                 </span>
-                <span className="text-foreground">{data.issuedDateLabel}</span>
-              </div>
-              <div className="flex flex-col">
-                <span className="font-semibold text-foreground">
-                  {data.signer}
-                </span>
-                <span className="text-muted-foreground">Penanggung jawab</span>
-              </div>
-              <div className="flex flex-col">
-                <span className="font-semibold text-muted-foreground uppercase">
-                  Hasil pencapaian
-                </span>
-                <span className="text-foreground">
-                  Nilai akhir: {data.finalScoreLabel}
+                <span className="text-caption-s font-normal text-muted-foreground sm:text-caption">
+                  No. {data.number}
                 </span>
               </div>
-            </div>
-          </article>
+              <div className="flex flex-col items-center gap-0.5 sm:gap-1">
+                <span className="text-h2 tracking-wide text-foreground sm:text-display">
+                  SERTIFIKAT
+                </span>
+                <span className="text-caption-s text-label uppercase sm:text-small-strong">
+                  {data.title}
+                </span>
+              </div>
+              <div className="flex flex-col items-center gap-0.5 sm:gap-1">
+                <span className="text-caption-s font-normal text-muted-foreground sm:text-small">
+                  Diberikan kepada
+                </span>
+                <span className="text-h3 text-primary-600 sm:text-display">
+                  {data.recipient}
+                </span>
+                <span className="text-caption-s font-normal text-muted-foreground sm:text-small">
+                  Telah menyelesaikan seluruh milestone pembelajaran pada acara
+                </span>
+                <span className="text-small-strong text-foreground sm:text-h2">
+                  {data.eventTitle}
+                </span>
+              </div>
+              <div className="grid w-full grid-cols-3 items-end gap-2 text-caption-s font-normal sm:text-small">
+                <div className="flex flex-col">
+                  <span className="font-semibold text-muted-foreground uppercase">
+                    Tanggal terbit
+                  </span>
+                  <span className="text-foreground">
+                    {data.issuedDateLabel}
+                  </span>
+                </div>
+                <div className="flex flex-col">
+                  <span className="font-semibold text-foreground">
+                    {data.signer}
+                  </span>
+                  <span className="text-muted-foreground">
+                    Penanggung jawab
+                  </span>
+                </div>
+                <div className="flex flex-col">
+                  <span className="font-semibold text-muted-foreground uppercase">
+                    Hasil pencapaian
+                  </span>
+                  <span className="text-foreground">
+                    Nilai akhir: {data.finalScoreLabel}
+                  </span>
+                </div>
+              </div>
+            </article>
+          )}
         </div>
       </div>
 

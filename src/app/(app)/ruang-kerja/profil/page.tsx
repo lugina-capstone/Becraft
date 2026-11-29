@@ -256,6 +256,7 @@ export default async function TeacherProfilePage({
             ) : (
               <TrainerRequestCard
                 organizationName={membership.organization.name}
+                roleLabel={role}
                 request={request}
               />
             )}

@@ -111,7 +111,13 @@ export function SubmissionPreview({
 
   const activeFile =
     latest.files.find((f) => f.id === selectedId) ?? latest.files[0] ?? null;
-  const focusPoints = previous?.revisionRequest?.focusPoints ?? [];
+  const structuredFocusPoints = previous?.revisionRequest?.focusPoints ?? [];
+  const focusPoints: RevisionFocusPoint[] =
+    structuredFocusPoints.length > 0
+      ? structuredFocusPoints
+      : previous?.revisionRequest?.note
+        ? [{ title: previous.revisionRequest.note }]
+        : [];
 
   return (
     <div className="flex flex-col gap-5">

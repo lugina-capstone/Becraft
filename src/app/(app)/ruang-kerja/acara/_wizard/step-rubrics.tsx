@@ -10,6 +10,7 @@ import type {
   WizardRubric,
 } from "@/app/(app)/ruang-kerja/acara/_wizard/load";
 import { RubricDialog } from "@/app/(app)/ruang-kerja/rubrik/_components/rubric-dialog";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ChoiceChip, ChoiceChipGroup } from "@/components/ui/choice-chip";
@@ -46,6 +47,7 @@ function StepRubrics({
 }) {
   const ids = new Set(milestones.map((m) => m.rubricId));
   const [same, setSame] = React.useState(ids.size <= 1);
+  const assignedId = same ? (milestones[0]?.rubricId ?? null) : null;
   const [query, setQuery] = React.useState("");
   const [field, setField] = React.useState("");
   const [dialog, setDialog] = React.useState(false);
@@ -59,7 +61,10 @@ function StepRubrics({
       (!field || r.fieldId === field) &&
       r.title.toLowerCase().includes(query.trim().toLowerCase()),
   );
-  const items = rubrics.map((r) => ({ value: r.id, label: r.title }));
+  const items = rubrics.map((r) => ({
+    value: r.id,
+    label: r.version > 1 ? `${r.title} (v${r.version})` : r.title,
+  }));
 
   function pick(rubricId: string) {
     setPreviewId(rubricId);
@@ -109,41 +114,55 @@ function StepRubrics({
             aria-label="Rubrik"
             className="flex flex-col gap-2"
           >
-            {filtered.map((rubric) => (
-              <button
-                key={rubric.id}
-                type="button"
-                role="radio"
-                aria-checked={rubric.id === previewId}
-                onClick={() => pick(rubric.id)}
-                className={cn(
-                  "flex flex-col gap-1 rounded-xl border p-3.5 text-left transition-colors outline-none hover:bg-muted focus-visible:shadow-focus-ring",
-                  rubric.id === previewId
-                    ? "border-primary-500 bg-primary-50"
-                    : "border-border bg-card",
-                )}
-              >
-                <span className="flex flex-wrap items-center gap-2">
-                  <span className="text-small-strong text-foreground">
-                    {rubric.title}
+            {filtered.map((rubric) => {
+              const isChecked = same
+                ? rubric.id === assignedId
+                : rubric.id === previewId;
+              const isPreviewOnly =
+                same && rubric.id === previewId && rubric.id !== assignedId;
+              return (
+                <button
+                  key={rubric.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={isChecked}
+                  onClick={() => pick(rubric.id)}
+                  className={cn(
+                    "flex flex-col gap-1 rounded-xl border p-3.5 text-left transition-colors outline-none hover:bg-muted focus-visible:shadow-focus-ring",
+                    isChecked
+                      ? "border-primary-500 bg-primary-50"
+                      : isPreviewOnly
+                        ? "border-border bg-muted/40"
+                        : "border-border bg-card",
+                  )}
+                >
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="text-small-strong text-foreground">
+                      {rubric.title}
+                    </span>
+                    {rubric.version > 1 && (
+                      <span className="text-caption text-muted-foreground">
+                        v{rubric.version}
+                      </span>
+                    )}
+                    {same && rubric.id === assignedId && (
+                      <Badge size="sm" tone="primary">
+                        Dipakai
+                      </Badge>
+                    )}
                   </span>
-                  {rubric.version > 1 && (
-                    <span className="text-caption text-muted-foreground">
-                      v{rubric.version}
+                  {rubric.description && (
+                    <span className="line-clamp-2 text-caption text-muted-foreground">
+                      {rubric.description}
                     </span>
                   )}
-                </span>
-                {rubric.description && (
-                  <span className="line-clamp-2 text-caption text-muted-foreground">
-                    {rubric.description}
+                  <span className="text-caption text-subtle">
+                    {rubric.fieldName} · {rubric.criteria.length} kriteria ·
+                    Skor 1–5
                   </span>
-                )}
-                <span className="text-caption text-subtle">
-                  {rubric.fieldName} · {rubric.criteria.length} kriteria · Skor
-                  1–5
-                </span>
-              </button>
-            ))}
+                </button>
+              );
+            })}
           </div>
         )}
       </SectionCard>
@@ -158,14 +177,24 @@ function StepRubrics({
               checked={same}
               onCheckedChange={(checked) => {
                 setSame(checked);
-                if (checked && previewId)
+                const targetId =
+                  milestones.find((m) => m.rubricId)?.rubricId ?? previewId;
+                if (checked && targetId) {
+                  setPreviewId(targetId);
                   onChange(
-                    milestones.map((m) => ({ ...m, rubricId: previewId })),
+                    milestones.map((m) => ({ ...m, rubricId: targetId })),
                   );
+                }
               }}
             />
             Gunakan rubrik yang sama untuk semua milestone
           </label>
+          {same && !assignedId && (
+            <p className="text-caption text-muted-foreground">
+              Pilih salah satu rubrik di sebelah kiri untuk menerapkannya ke
+              semua milestone.
+            </p>
+          )}
           <ol className="flex flex-col gap-3">
             {milestones.map((milestone, index) => (
               <li key={milestone.id ?? index} className="flex flex-col gap-1.5">

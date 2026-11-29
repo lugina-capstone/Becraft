@@ -1,15 +1,23 @@
 import {
   ArrowRightIcon,
   ChartColumnIcon,
-  DownloadIcon,
+  FileSpreadsheetIcon,
+  FileTextIcon,
   InfoIcon,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { param } from "@/app/(app)/_components/href";
-import { SearchParamSelect } from "@/app/(app)/_components/list-controls";
+import { PAGE_SIZE, pageOf, param } from "@/app/(app)/_components/href";
+import { ListFooter } from "@/app/(app)/_components/list-footer";
 import { Badge } from "@/components/ui/badge";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
@@ -22,9 +30,17 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { assessableEvents, loadEventResults } from "@/lib/event-results";
-import { formatDate, formatScore } from "@/lib/format";
+import { formatDate, formatDateTime, formatScore } from "@/lib/format";
+import {
+  applyReportFilters,
+  parseReportFilters,
+  reportFilterQuery,
+  summarizeReportFilters,
+} from "@/lib/report-filter";
 import { requirePermission } from "@/lib/session";
 import { cn } from "@/lib/utils";
+
+import { ReportFilterBar } from "./_components/report-filter-bar";
 
 export const metadata: Metadata = { title: "Laporan acara" };
 
@@ -54,36 +70,72 @@ export default async function ReportPage({
   }
 
   const { milestones, rows } = await loadEventResults(event.id, event.kkm);
-  const tasks = rows.length * milestones.length;
-  const done = rows.reduce(
-    (sum, r) =>
-      sum +
-      r.cells.filter((c) => c.latest && (!c.hasSurvey || c.response)).length,
-    0,
+  const filters = parseReportFilters(sp);
+  const { visibleMilestones, filteredRows, summary } = applyReportFilters(
+    milestones,
+    rows,
+    filters,
   );
-  const finals = rows.flatMap((r) => (r.final === null ? [] : [r.final]));
-  const average =
-    finals.length === 0
-      ? null
-      : finals.reduce((a, b) => a + b, 0) / finals.length;
-  const passed = rows.filter((r) => r.kkmStatus === "lulus").length;
-  const below = rows.filter((r) => r.kkmStatus === "bawah").length;
-  const pending = rows.length - passed - below;
-  const pct = (n: number) => (rows.length === 0 ? 0 : (n / rows.length) * 100);
+  const { summaryText, hasActiveFilters, activeCount } = summarizeReportFilters(
+    filters,
+    rows,
+    milestones,
+  );
+
+  const pageCount = Math.max(1, Math.ceil(filteredRows.length / PAGE_SIZE));
+  const page = Math.min(pageOf(sp), pageCount);
+  const visibleRows = filteredRows.slice(
+    (page - 1) * PAGE_SIZE,
+    page * PAGE_SIZE,
+  );
+
+  const filterQuery = reportFilterQuery(event.id, filters);
+  const exportQuery = new URLSearchParams(filterQuery);
+  exportQuery.delete("acara");
+  const exportSuffix = exportQuery.toString()
+    ? `?${exportQuery.toString()}`
+    : "";
+
+  const generatedAt = new Date();
+  const pct = (n: number) =>
+    summary.participantCount === 0 ? 0 : (n / summary.participantCount) * 100;
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        title="Laporan acara"
-        description="Ringkasan progres, hasil penilaian, dan sertifikat dari acara terpilih."
-      />
-      <div className="rounded-2xl border border-border bg-card p-4 sm:p-5">
-        <SearchParamSelect
-          name="acara"
-          label="Pilih acara"
-          options={events.map((e) => ({ value: e.id, label: e.title }))}
+      <div className="flex flex-col gap-2">
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <span>Laporan</span>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>
+              <BreadcrumbPage>Laporan acara</BreadcrumbPage>
+            </BreadcrumbItem>
+          </BreadcrumbList>
+        </Breadcrumb>
+        <PageHeader
+          title="Laporan acara"
+          description="Ringkasan progres, hasil penilaian, dan sertifikat dari acara terpilih."
         />
       </div>
+
+      <ReportFilterBar
+        key={`${event.id}:${filterQuery}`}
+        basePath="/ruang-kerja/laporan"
+        eventId={event.id}
+        events={events.map((e) => ({ id: e.id, title: e.title }))}
+        participants={rows.map((r) => ({ userId: r.userId, name: r.name }))}
+        milestones={milestones.map((m) => ({
+          id: m.id,
+          order: m.order,
+          title: m.title,
+        }))}
+        initialFilters={filters}
+        summaryText={summaryText}
+        activeCount={activeCount}
+      />
+
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-1">
           <h2 className="text-h2 text-foreground">{event.title}</h2>
@@ -91,41 +143,59 @@ export default async function ReportPage({
             {event.startsAt && event.endsAt
               ? `${formatDate(event.startsAt)} – ${formatDate(event.endsAt)} · `
               : ""}
-            Dibuat {formatDate(event.createdAt)}
+            Dibuat {formatDateTime(generatedAt)} WIB
           </p>
         </div>
-        <a
-          href={`/api/acara/${event.id}/rekap`}
-          className={buttonVariants({
-            variant: "secondary",
-            className: "w-fit",
-          })}
-        >
-          <DownloadIcon aria-hidden="true" />
-          Unduh CSV
-        </a>
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href={`/api/acara/${event.id}/laporan/pdf${exportSuffix}`}
+            className={buttonVariants({
+              variant: "secondary",
+              className: "w-fit",
+            })}
+          >
+            <FileTextIcon aria-hidden="true" />
+            Unduh PDF
+          </a>
+          <a
+            href={`/api/acara/${event.id}/laporan/excel${exportSuffix}`}
+            className={buttonVariants({
+              variant: "secondary",
+              className: "w-fit",
+            })}
+          >
+            <FileSpreadsheetIcon aria-hidden="true" />
+            Unduh Excel
+          </a>
+        </div>
       </div>
+
       <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[
           {
             label: "Peserta",
-            value: rows.length,
-            note: "Seluruh peserta acara",
+            value: summary.participantCount,
+            note: hasActiveFilters
+              ? `Dari ${rows.length} peserta acara`
+              : "Seluruh peserta acara",
           },
           {
             label: "Pekerjaan selesai",
-            value: `${done} / ${tasks}`,
+            value: `${summary.completedTasks} / ${summary.totalTasks}`,
             note: "Milestone dan survei selesai",
           },
           {
             label: "Rata-rata progres",
-            value: `${tasks === 0 ? 0 : Math.round((done / tasks) * 100)}%`,
-            note: `Berdasarkan ${milestones.length} milestone per peserta`,
+            value: `${summary.avgProgressPct}%`,
+            note: `Berdasarkan ${visibleMilestones.length} milestone terpilih`,
           },
           {
             label: "Rata-rata nilai akhir",
-            value: average === null ? "—" : formatScore(average),
-            note: `Dari ${finals.length} peserta dengan nilai lengkap`,
+            value:
+              summary.avgFinalScore === null
+                ? "—"
+                : formatScore(summary.avgFinalScore),
+            note: `Dari ${summary.completeFinalCount} peserta dengan nilai lengkap`,
             highlight: true,
           },
         ].map((s) => (
@@ -144,6 +214,7 @@ export default async function ReportPage({
           </div>
         ))}
       </dl>
+
       <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 lg:flex-row lg:items-center">
         <div className="flex flex-col gap-1 lg:w-72">
           <h2 className="text-h3 text-foreground">Status KKM peserta</h2>
@@ -156,45 +227,49 @@ export default async function ReportPage({
           <div
             className="flex h-3 overflow-hidden rounded-full bg-muted"
             role="img"
-            aria-label={`${passed} lulus, ${below} di bawah KKM, ${pending} belum lengkap`}
+            aria-label={`${summary.passedCount} lulus, ${summary.belowCount} di bawah KKM, ${summary.pendingCount} belum lengkap`}
           >
             <span
               className="bg-primary-500"
-              style={{ width: `${pct(passed)}%` }}
+              style={{ width: `${pct(summary.passedCount)}%` }}
             />
             <span
               className="bg-warning-500"
-              style={{ width: `${pct(below)}%` }}
+              style={{ width: `${pct(summary.belowCount)}%` }}
             />
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-caption">
-            <span className="text-primary-600">{passed} peserta lulus KKM</span>
+            <span className="text-primary-600">
+              {summary.passedCount} peserta lulus KKM
+            </span>
             <span className="text-warning-700">
-              {below} peserta di bawah KKM
+              {summary.belowCount} peserta di bawah KKM
             </span>
             <span className="text-muted-foreground">
-              {pending} belum lengkap
+              {summary.pendingCount} belum lengkap
             </span>
           </div>
         </div>
       </section>
+
       <section className="flex flex-col gap-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex flex-col gap-1">
             <h2 className="text-h2 text-foreground">Ringkasan peserta</h2>
             <p className="text-small text-muted-foreground">
-              Nilai akhir dan kondisi sertifikat setiap peserta.
+              Nilai akhir dan kondisi sertifikat setiap peserta sesuai cakupan
+              filter.
             </p>
           </div>
           <Link
-            href={`/ruang-kerja/tugas/${event.id}/rekap`}
+            href={`/ruang-kerja/laporan/detail?${filterQuery}`}
             className={buttonVariants({ className: "w-fit" })}
           >
             Lihat detail lengkap
             <ArrowRightIcon aria-hidden="true" />
           </Link>
         </div>
-        <div className="overflow-x-auto rounded-2xl border border-border bg-card">
+        <div className="overflow-hidden rounded-2xl border border-border bg-card">
           <Table>
             <TableHeader>
               <TableRow>
@@ -206,67 +281,107 @@ export default async function ReportPage({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rows.length === 0 && (
+              {visibleRows.length === 0 && (
                 <TableRow>
                   <TableCell
                     colSpan={5}
                     className="py-10 text-center text-small text-muted-foreground"
                   >
-                    Belum ada peserta.
+                    {hasActiveFilters
+                      ? "Tidak ada peserta yang sesuai dengan filter saat ini."
+                      : "Belum ada peserta."}
                   </TableCell>
                 </TableRow>
               )}
-              {rows.map((r) => (
-                <TableRow key={r.userId}>
-                  <TableCell className="text-small-strong">{r.name}</TableCell>
-                  <TableCell className="text-small">
-                    {r.submitted} dari {milestones.length}
-                  </TableCell>
-                  <TableCell>
-                    <Badge
-                      size="sm"
-                      tone={
-                        r.graded === milestones.length ? "primary" : "neutral"
-                      }
-                    >
-                      {r.graded === milestones.length
-                        ? "Sudah dinilai"
-                        : `${r.graded}/${milestones.length} dinilai`}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-body-strong">
-                    {r.final === null ? "—" : formatScore(r.final)}
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-col gap-0.5">
+              {visibleRows.map((entry) => {
+                const { row } = entry;
+                const totalCols = visibleMilestones.length;
+                return (
+                  <TableRow key={row.userId}>
+                    <TableCell>
+                      <div className="flex flex-col">
+                        <span className="text-small-strong text-foreground">
+                          {row.name}
+                        </span>
+                        {row.team && (
+                          <span className="text-caption text-muted-foreground">
+                            {row.team}
+                          </span>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-small">
+                      <div className="flex flex-col">
+                        <span>
+                          {entry.scopedDone} dari {totalCols} selesai
+                        </span>
+                        <span className="text-caption text-muted-foreground">
+                          {entry.scopedProgressPct}%
+                        </span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
                       <Badge
                         size="sm"
-                        className="w-fit"
                         tone={
-                          r.kkmStatus === "lulus"
-                            ? "success"
-                            : r.kkmStatus === "bawah"
-                              ? "danger"
-                              : "neutral"
+                          totalCols > 0 && entry.scopedGraded === totalCols
+                            ? "primary"
+                            : "neutral"
                         }
                       >
-                        {r.kkmStatus === "lulus"
-                          ? "KKM lulus"
-                          : r.kkmStatus === "bawah"
-                            ? "Di bawah KKM"
-                            : "Belum lengkap"}
+                        {totalCols > 0 && entry.scopedGraded === totalCols
+                          ? "Sudah dinilai"
+                          : `${entry.scopedGraded}/${totalCols} dinilai`}
                       </Badge>
-                      <span className="text-caption text-muted-foreground">
-                        {r.certificate ? "Terbit otomatis" : "Belum terbit"}
-                      </span>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
+                    </TableCell>
+                    <TableCell className="text-body-strong">
+                      {row.final === null ? "—" : formatScore(row.final)}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-col gap-0.5">
+                        <Badge
+                          size="sm"
+                          className="w-fit"
+                          tone={
+                            row.kkmStatus === "lulus"
+                              ? "success"
+                              : row.kkmStatus === "bawah"
+                                ? "danger"
+                                : "neutral"
+                          }
+                        >
+                          {row.kkmStatus === "lulus"
+                            ? "KKM lulus"
+                            : row.kkmStatus === "bawah"
+                              ? "Di bawah KKM"
+                              : "Belum lengkap"}
+                        </Badge>
+                        <span className="text-caption text-muted-foreground">
+                          {row.certificate ? "Terbit otomatis" : "Belum terbit"}
+                        </span>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
+          <ListFooter
+            page={page}
+            pageSize={PAGE_SIZE}
+            total={filteredRows.length}
+            noun="peserta"
+            labeledButtons
+            showPageSummary
+            hrefFor={(p) =>
+              `/ruang-kerja/laporan?${reportFilterQuery(event.id, filters, {
+                page: p > 1 ? p : null,
+              })}`
+            }
+          />
         </div>
       </section>
+
       <p className="flex items-start gap-2 text-caption text-muted-foreground">
         <InfoIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
         Rata-rata nilai akhir dihitung dari peserta dengan seluruh nilai

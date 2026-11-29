@@ -35,6 +35,7 @@ import {
   awaitsReview,
   filesOfSubmission,
   isRevisionOverdue,
+  parseGradeDraftScores,
   parseRevisionFocusPoints,
 } from "@/lib/submission-helpers";
 import { cn } from "@/lib/utils";
@@ -129,6 +130,9 @@ export default async function TeamGradingPage({
             grader: { select: { name: true } },
             scores: { include: { criterion: true } },
           },
+        },
+        gradeDraft: {
+          select: { scores: true, feedback: true, updatedAt: true },
         },
       },
     }),
@@ -534,6 +538,18 @@ export default async function TeamGradingPage({
                 }
                 maxRevisionDueAt={
                   event.endsAt ? toWibInput(event.endsAt) : undefined
+                }
+                initialDraft={
+                  latest.gradeDraft
+                    ? {
+                        scores: parseGradeDraftScores(
+                          latest.gradeDraft.scores,
+                          milestone.rubric!.criteria.map((c) => c.id),
+                        ),
+                        feedback: latest.gradeDraft.feedback ?? "",
+                        savedAtLabel: `${formatDateTime(latest.gradeDraft.updatedAt)} WIB`,
+                      }
+                    : null
                 }
                 criteria={milestone.rubric!.criteria.map((c) => ({
                   id: c.id,

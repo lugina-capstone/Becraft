@@ -9,6 +9,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { CustomCertificateCanvas } from "@/app/(app)/sertifikat/[number]/_components/certificate-viewer";
 import { buttonVariants } from "@/components/ui/button";
 import { loadCertificate } from "@/lib/certificate";
 import { formatDate, formatDateTime, formatScore } from "@/lib/format";
@@ -93,70 +94,86 @@ export default async function CertificateIssuedPage({
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         <section className="flex flex-col gap-4.5 rounded-xl border border-border bg-card p-5 lg:col-span-7">
           <div className="px-0 py-1 sm:px-4">
-            <article
-              aria-label="Pratinjau sertifikat"
-              className="mx-auto flex min-h-64 w-full flex-col items-center justify-between gap-3 overflow-hidden rounded-sm border border-t-8 border-border border-t-primary-500 bg-card px-4 py-5 text-center sm:aspect-[1.414] sm:min-h-0 sm:gap-0 sm:px-8 sm:py-6"
-            >
-              <div className="flex flex-col items-center gap-0.5">
-                <span className="text-caption-strong text-primary-600 uppercase">
-                  {data.issuer}
-                </span>
-                <span className="text-caption-s font-normal text-muted-foreground">
-                  No. {data.number}
-                </span>
-              </div>
-
-              <div className="flex flex-col items-center gap-0.5">
-                <span className="text-h2 tracking-wide text-foreground sm:text-display">
-                  SERTIFIKAT
-                </span>
-                <span className="text-caption-s text-label uppercase sm:text-caption-strong">
-                  {data.title}
-                </span>
-              </div>
-
-              <div className="flex flex-col items-center gap-0.5 sm:gap-1">
-                <span className="text-caption-s font-normal text-muted-foreground sm:text-caption">
-                  Diberikan kepada
-                </span>
-                <span className="text-h2 text-primary-600 sm:text-display">
-                  {data.recipient}
-                </span>
-                <span className="text-caption-s font-normal text-muted-foreground sm:text-caption">
-                  Telah menyelesaikan seluruh milestone pembelajaran pada acara
-                </span>
-                <span className="text-small-strong text-foreground sm:text-h3">
-                  {data.eventTitle}
-                </span>
-              </div>
-
-              <div className="grid w-full grid-cols-3 items-end gap-2 text-caption-s font-normal sm:text-caption">
-                <div className="flex flex-col">
-                  <span className="font-semibold text-muted-foreground uppercase">
-                    Tanggal terbit
+            {data.customTemplate ? (
+              <CustomCertificateCanvas
+                template={{
+                  fileId: data.customTemplate.fileId,
+                  contentType: data.customTemplate.contentType,
+                  layoutConfig: data.customTemplate.layoutConfig,
+                }}
+                recipient={data.recipient}
+                eventTitle={data.eventTitle}
+                issuedDateLabel={formatDate(data.issuedAt)}
+                finalScoreLabel={formatScore(data.finalScore)}
+                pdfHref={pdfHref}
+              />
+            ) : (
+              <article
+                aria-label="Pratinjau sertifikat"
+                className="mx-auto flex min-h-64 w-full flex-col items-center justify-between gap-3 overflow-hidden rounded-sm border border-t-8 border-border border-t-primary-500 bg-card px-4 py-5 text-center sm:aspect-[1.414] sm:min-h-0 sm:gap-0 sm:px-8 sm:py-6"
+              >
+                <div className="flex flex-col items-center gap-0.5">
+                  <span className="text-caption-strong text-primary-600 uppercase">
+                    {data.issuer}
                   </span>
-                  <span className="text-foreground">
-                    {formatDate(data.issuedAt)}
+                  <span className="text-caption-s font-normal text-muted-foreground">
+                    No. {data.number}
                   </span>
                 </div>
-                <div className="flex flex-col">
-                  <span className="font-semibold text-foreground">
-                    {data.signer}
+
+                <div className="flex flex-col items-center gap-0.5">
+                  <span className="text-h2 tracking-wide text-foreground sm:text-display">
+                    SERTIFIKAT
                   </span>
-                  <span className="text-muted-foreground">
-                    Penanggung jawab
-                  </span>
-                </div>
-                <div className="flex flex-col">
-                  <span className="font-semibold text-muted-foreground uppercase">
-                    Hasil pencapaian
-                  </span>
-                  <span className="text-foreground">
-                    Nilai akhir: {formatScore(data.finalScore)}
+                  <span className="text-caption-s text-label uppercase sm:text-caption-strong">
+                    {data.title}
                   </span>
                 </div>
-              </div>
-            </article>
+
+                <div className="flex flex-col items-center gap-0.5 sm:gap-1">
+                  <span className="text-caption-s font-normal text-muted-foreground sm:text-caption">
+                    Diberikan kepada
+                  </span>
+                  <span className="text-h2 text-primary-600 sm:text-display">
+                    {data.recipient}
+                  </span>
+                  <span className="text-caption-s font-normal text-muted-foreground sm:text-caption">
+                    Telah menyelesaikan seluruh milestone pembelajaran pada
+                    acara
+                  </span>
+                  <span className="text-small-strong text-foreground sm:text-h3">
+                    {data.eventTitle}
+                  </span>
+                </div>
+
+                <div className="grid w-full grid-cols-3 items-end gap-2 text-caption-s font-normal sm:text-caption">
+                  <div className="flex flex-col">
+                    <span className="font-semibold text-muted-foreground uppercase">
+                      Tanggal terbit
+                    </span>
+                    <span className="text-foreground">
+                      {formatDate(data.issuedAt)}
+                    </span>
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="font-semibold text-foreground">
+                      {data.signer}
+                    </span>
+                    <span className="text-muted-foreground">
+                      Penanggung jawab
+                    </span>
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="font-semibold text-muted-foreground uppercase">
+                      Hasil pencapaian
+                    </span>
+                    <span className="text-foreground">
+                      Nilai akhir: {formatScore(data.finalScore)}
+                    </span>
+                  </div>
+                </div>
+              </article>
+            )}
           </div>
 
           <div className="flex items-center gap-3 rounded-xl bg-muted px-4 py-3">

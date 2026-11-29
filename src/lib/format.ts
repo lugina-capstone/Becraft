@@ -21,23 +21,34 @@ const longDateFormat = new Intl.DateTimeFormat("id-ID", {
   timeZone: TIME_ZONE,
 });
 
+const WIB_INPUT_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?$/;
+
+/** Pastikan objek Date memiliki timestamp valid (bukan Invalid Date). */
+export function isValidDate(date: Date): boolean {
+  return !Number.isNaN(date.getTime());
+}
+
 /** "5 Jan 2025" */
 export function formatDate(date: Date) {
+  if (!isValidDate(date)) return "—";
   return dateFormat.format(date);
 }
 
 /** "21.40 WIB" */
 export function formatTime(date: Date) {
+  if (!isValidDate(date)) return "—";
   return `${timeFormat.format(date)} WIB`;
 }
 
 /** "5 Jan 2025, 21.40" */
 export function formatDateTime(date: Date) {
+  if (!isValidDate(date)) return "—";
   return `${dateFormat.format(date)}, ${timeFormat.format(date)}`;
 }
 
 /** "Senin, 6 Januari 2025" */
 export function formatLongDate(date: Date) {
+  if (!isValidDate(date)) return "—";
   return longDateFormat.format(date);
 }
 
@@ -95,11 +106,14 @@ export function formatFileSize(bytes: number) {
 
 /** Date dari nilai `datetime-local` yang diisi dalam WIB. */
 export function parseWibInput(value: string) {
-  return new Date(`${value}:00+07:00`);
+  if (!WIB_INPUT_RE.test(value)) return new Date(NaN);
+  const normalized = value.length === 16 ? `${value}:00` : value;
+  return new Date(`${normalized}+07:00`);
 }
 
 /** Nilai `datetime-local` dalam WIB dari sebuah Date; kebalikan `parseWibInput`. */
 export function toWibInput(date: Date) {
+  if (!isValidDate(date)) return "";
   return new Date(date.getTime() + 7 * 60 * 60 * 1000)
     .toISOString()
     .slice(0, 16);

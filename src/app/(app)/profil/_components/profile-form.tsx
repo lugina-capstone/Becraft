@@ -196,6 +196,7 @@ export function ProfileForm({
                 <InputWithIcon
                   id="email"
                   icon={MailIcon}
+                  autoComplete="email"
                   value={email}
                   readOnly
                   disabled
@@ -242,6 +243,7 @@ export function ProfileForm({
               <InputWithIcon
                 id="role"
                 icon={ShieldIcon}
+                autoComplete="off"
                 value={roleLabel}
                 readOnly
                 disabled

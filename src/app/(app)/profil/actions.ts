@@ -65,6 +65,7 @@ export async function updateProfileAction(
           submissionAttachment: { select: { submissionId: true } },
           submissionDraftFile: { select: { draftId: true } },
           materialSection: { select: { id: true } },
+          certificateTemplate: { select: { id: true } },
         },
       });
       const unused =
@@ -75,7 +76,8 @@ export async function updateProfileAction(
         !file.submission &&
         !file.submissionAttachment &&
         !file.submissionDraftFile &&
-        !file.materialSection;
+        !file.materialSection &&
+        !file.certificateTemplate;
       const valid =
         unused &&
         file.size <= MAX_AVATAR_SIZE &&

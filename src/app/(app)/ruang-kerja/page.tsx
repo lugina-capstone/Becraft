@@ -114,10 +114,7 @@ export default async function RuangKerjaPage() {
         </div>
         {[
           {
-            value:
-              published > 0 && published < 10
-                ? String(published).padStart(2, "0")
-                : String(published),
+            value: String(published),
             label: "Acara terbit",
             sub:
               ongoingEvents.length > 0
