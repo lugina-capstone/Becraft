@@ -3,6 +3,7 @@ import "server-only";
 import { parseCertificateLayoutConfig } from "@/lib/certificate-layout";
 import { db } from "@/lib/db";
 import type { CurrentUser } from "@/lib/session";
+import { getObjectInfo } from "@/lib/storage";
 
 const TEMPLATE_SELECT = {
   layout: true,
@@ -90,3 +91,19 @@ export async function loadCertificate(number: string, user: CurrentUser) {
 export type CertificateData = NonNullable<
   Awaited<ReturnType<typeof loadCertificate>>
 >;
+
+/**
+ * Templat kustom untuk pratinjau di halaman, atau `null` jika berkasnya tidak ada di storage.
+ * Dengan `null`, pratinjau memakai tampilan bawaan, sama seperti fallback PDF.
+ */
+export async function previewCustomTemplate(data: CertificateData) {
+  const custom = data.customTemplate;
+  if (!custom) return null;
+  const info = await getObjectInfo(custom.fileKey).catch(() => null);
+  if (!info) return null;
+  return {
+    fileId: custom.fileId,
+    contentType: custom.contentType,
+    layoutConfig: custom.layoutConfig,
+  };
+}

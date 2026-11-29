@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 
 import { CertificateViewer } from "@/app/(app)/sertifikat/[number]/_components/certificate-viewer";
 import { buttonVariants } from "@/components/ui/button";
-import { loadCertificate } from "@/lib/certificate";
+import { loadCertificate, previewCustomTemplate } from "@/lib/certificate";
 import { formatDate, formatDateTime, formatScore } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 
@@ -18,6 +18,7 @@ export default async function CertificatePage({
   const { number } = await params;
   const data = await loadCertificate(decodeURIComponent(number), user);
   if (!data) notFound();
+  const customTemplate = await previewCustomTemplate(data);
   const backHref = data.isOwner
     ? `/portofolio/${data.eventId}`
     : `/ruang-kerja/tugas/${data.eventId}`;
@@ -75,13 +76,7 @@ export default async function CertificatePage({
           signer: data.signer,
           finalScoreLabel: formatScore(data.finalScore),
           pdfHref: `/api/sertifikat/${encodeURIComponent(data.number)}/pdf`,
-          customTemplate: data.customTemplate
-            ? {
-                fileId: data.customTemplate.fileId,
-                contentType: data.customTemplate.contentType,
-                layoutConfig: data.customTemplate.layoutConfig,
-              }
-            : null,
+          customTemplate,
         }}
       />
 
