@@ -10,7 +10,8 @@ const mocks = vi.hoisted(() => ({
       update: vi.fn(),
     },
     grade: { create: vi.fn() },
-    notification: { findFirst: vi.fn() },
+    notification: { findFirst: vi.fn(), create: vi.fn() },
+    $queryRaw: vi.fn(),
     gradeDraft: {
       upsert: vi.fn(),
       deleteMany: vi.fn(),
@@ -44,7 +45,9 @@ beforeEach(() => {
     organizationId: "org-1",
     event: { id: "ev-1", title: "Desain Kantin" },
   });
-  mocks.db.$transaction.mockResolvedValue([]);
+  mocks.db.$transaction.mockImplementation((arg: unknown) =>
+    typeof arg === "function" ? arg(mocks.db) : Promise.resolve([]),
+  );
   mocks.db.notification.findFirst.mockResolvedValue(null);
 });
 
@@ -66,15 +69,18 @@ describe("sendTaskReminderAction", () => {
     });
 
     expect(res.ok).toBe(true);
-    expect(mocks.notify).toHaveBeenCalledWith(
-      ["u-1"],
-      "task.reminder",
-      expect.objectContaining({
-        eventId: "ev-1",
-        milestoneId: "m-3",
-        milestoneOrder: "3",
-      }),
-    );
+    expect(mocks.db.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(mocks.db.notification.create).toHaveBeenCalledWith({
+      data: {
+        userId: "u-1",
+        type: "task.reminder",
+        payload: expect.objectContaining({
+          eventId: "ev-1",
+          milestoneId: "m-3",
+          milestoneOrder: "3",
+        }),
+      },
+    });
   });
 
   it("menolak bila peserta sudah mengumpulkan tugas", async () => {
@@ -95,7 +101,7 @@ describe("sendTaskReminderAction", () => {
 
     expect(res.ok).toBeUndefined();
     expect(res.error).toMatch(/sudah mengumpulkan/);
-    expect(mocks.notify).not.toHaveBeenCalled();
+    expect(mocks.db.notification.create).not.toHaveBeenCalled();
   });
 
   it("menolak pengingat tugas kedua dalam 24 jam untuk peserta dan milestone yang sama", async () => {
@@ -128,7 +134,7 @@ describe("sendTaskReminderAction", () => {
         }),
       }),
     );
-    expect(mocks.notify).not.toHaveBeenCalled();
+    expect(mocks.db.notification.create).not.toHaveBeenCalled();
   });
 
   it("menolak pesan pengingat yang terlalu pendek", async () => {
@@ -162,15 +168,18 @@ describe("sendSurveyReminderAction", () => {
     });
 
     expect(res.ok).toBe(true);
-    expect(mocks.notify).toHaveBeenCalledWith(
-      ["u-1"],
-      "survey.reminder",
-      expect.objectContaining({
-        eventId: "ev-1",
-        milestoneId: "m-2",
-        milestoneOrder: "2",
-      }),
-    );
+    expect(mocks.db.$queryRaw).toHaveBeenCalledTimes(1);
+    expect(mocks.db.notification.create).toHaveBeenCalledWith({
+      data: {
+        userId: "u-1",
+        type: "survey.reminder",
+        payload: expect.objectContaining({
+          eventId: "ev-1",
+          milestoneId: "m-2",
+          milestoneOrder: "2",
+        }),
+      },
+    });
   });
 
   it("menolak bila peserta sudah mengisi survei", async () => {
@@ -191,7 +200,7 @@ describe("sendSurveyReminderAction", () => {
 
     expect(res.ok).toBeUndefined();
     expect(res.error).toMatch(/sudah mengisi survei/);
-    expect(mocks.notify).not.toHaveBeenCalled();
+    expect(mocks.db.notification.create).not.toHaveBeenCalled();
   });
 
   it("menolak pengingat survei kedua dalam 24 jam untuk peserta dan milestone yang sama", async () => {
@@ -220,7 +229,7 @@ describe("sendSurveyReminderAction", () => {
         where: expect.objectContaining({ type: "survey.reminder" }),
       }),
     );
-    expect(mocks.notify).not.toHaveBeenCalled();
+    expect(mocks.db.notification.create).not.toHaveBeenCalled();
   });
 });
 

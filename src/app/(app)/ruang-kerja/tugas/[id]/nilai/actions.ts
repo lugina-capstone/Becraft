@@ -10,6 +10,7 @@ import {
 import { db } from "@/lib/db";
 import { eventPhase, milestoneScore } from "@/lib/event-rules";
 import { formatDateTime } from "@/lib/format";
+import type { NotificationPayload } from "@/lib/notification-format";
 import { notify } from "@/lib/notifications";
 import { isRevisionOverdue, revisionDueError } from "@/lib/submission-helpers";
 import {
@@ -235,25 +236,38 @@ const reminderSchema = z.object({
 
 const REMINDER_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 
-/** Pesan penolakan jika peserta sudah diberi pengingat sejenis untuk milestone ini dalam 24 jam terakhir. */
-async function reminderCooldownError(
+type ReminderType = "task.reminder" | "survey.reminder";
+
+/**
+ * Kirim pengingat paling banyak sekali per 24 jam untuk peserta, jenis, dan milestone yang sama.
+ * Kunci advisory membuat dua permintaan bersamaan diperiksa bergantian, jadi tidak lolos keduanya.
+ * Mengembalikan pesan penolakan, atau `null` jika pengingat terkirim.
+ */
+async function sendReminderOnce(
   userId: string,
-  type: "task.reminder" | "survey.reminder",
-  milestoneId: string,
+  type: ReminderType,
+  payload: NotificationPayload & { milestoneId: string },
 ) {
-  const last = await db.notification.findFirst({
-    where: {
-      userId,
-      type,
-      createdAt: { gt: new Date(Date.now() - REMINDER_COOLDOWN_MS) },
-      payload: { path: ["milestoneId"], equals: milestoneId },
-    },
-    orderBy: { createdAt: "desc" },
-    select: { createdAt: true },
+  const lockKey = `${type}:${userId}:${payload.milestoneId}`;
+  return db.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))::text`;
+    const last = await tx.notification.findFirst({
+      where: {
+        userId,
+        type,
+        createdAt: { gt: new Date(Date.now() - REMINDER_COOLDOWN_MS) },
+        payload: { path: ["milestoneId"], equals: payload.milestoneId },
+      },
+      orderBy: { createdAt: "desc" },
+      select: { createdAt: true },
+    });
+    if (last) {
+      const next = new Date(last.createdAt.getTime() + REMINDER_COOLDOWN_MS);
+      return `Pengingat untuk peserta ini sudah dikirim dalam 24 jam terakhir. Kirim lagi setelah ${formatDateTime(next)} WIB.`;
+    }
+    await tx.notification.create({ data: { userId, type, payload } });
+    return null;
   });
-  if (!last) return null;
-  const next = new Date(last.createdAt.getTime() + REMINDER_COOLDOWN_MS);
-  return `Pengingat untuk peserta ini sudah dikirim dalam 24 jam terakhir. Kirim lagi setelah ${formatDateTime(next)} WIB.`;
 }
 
 /** Kirim pengingat tugas ke peserta yang belum mengumpulkan milestone (#23). */
@@ -279,14 +293,7 @@ export async function sendTaskReminderAction(
     return { error: "Peserta atau milestone tidak ditemukan." };
   if (existing > 0)
     return { error: "Peserta sudah mengumpulkan tugas untuk milestone ini." };
-  const cooldown = await reminderCooldownError(
-    userId,
-    "task.reminder",
-    milestoneId,
-  );
-  if (cooldown) return { error: cooldown };
-
-  await notify([userId], "task.reminder", {
+  const cooldown = await sendReminderOnce(userId, "task.reminder", {
     eventId: event.id,
     eventTitle: event.title,
     milestoneId: milestone.id,
@@ -294,6 +301,7 @@ export async function sendTaskReminderAction(
     milestoneOrder: String(milestone.order),
     message,
   });
+  if (cooldown) return { error: cooldown };
   refresh();
   return { ok: true };
 }
@@ -330,14 +338,7 @@ export async function sendSurveyReminderAction(
     return { error: "Survei atau peserta tidak ditemukan." };
   if (milestone.survey.responses.length > 0)
     return { error: "Peserta sudah mengisi survei milestone ini." };
-  const cooldown = await reminderCooldownError(
-    userId,
-    "survey.reminder",
-    milestoneId,
-  );
-  if (cooldown) return { error: cooldown };
-
-  await notify([userId], "survey.reminder", {
+  const cooldown = await sendReminderOnce(userId, "survey.reminder", {
     eventId: event.id,
     eventTitle: event.title,
     milestoneId: milestone.id,
@@ -345,6 +346,7 @@ export async function sendSurveyReminderAction(
     milestoneOrder: String(milestone.order),
     message,
   });
+  if (cooldown) return { error: cooldown };
   refresh();
   return { ok: true };
 }
