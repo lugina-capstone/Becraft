@@ -114,6 +114,14 @@ describe("submissionSchema dan revisionSchema (Tahap 2)", () => {
     expect(legacy.focusPoints).toEqual([]);
     expect(legacy.dueAt).toBeNull();
 
+    for (const empty of [null, ""]) {
+      const blank = revisionSchema.parse({
+        note: "Perbaiki ringkasan hasil wawancara agar lebih fokus.",
+        dueAt: empty,
+      });
+      expect(blank.dueAt).toBeNull();
+    }
+
     const full = revisionSchema.parse({
       note: "Perbaiki ringkasan hasil wawancara agar lebih fokus.",
       focusPoints: [

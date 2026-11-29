@@ -209,8 +209,9 @@ export const revisionSchema = z.object({
     .max(3, { error: "Maksimal 3 fokus perbaikan" })
     .optional()
     .default([]),
+  // Nilai kosong dicek lebih dulu: `z.coerce.date()` mengubah `null` menjadi 1 Januari 1970.
   dueAt: z
-    .union([date("Batas revisi"), z.literal(""), z.null()])
+    .union([z.null(), z.literal(""), date("Batas revisi")])
     .optional()
     .transform((value) => (value instanceof Date ? value : null)),
 });
