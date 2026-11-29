@@ -576,15 +576,40 @@ export async function deleteEventAction(
     where: { eventId },
     select: { materialId: true },
   });
+  const customTemplate = event.certificateTemplateId
+    ? await db.certificateTemplate.findFirst({
+        where: {
+          id: event.certificateTemplateId,
+          layout: "custom",
+          events: { every: { id: eventId } },
+          certificates: { none: {} },
+        },
+        select: { id: true, file: { select: { id: true, key: true } } },
+      })
+    : null;
   // Syarat "tanpa peserta" ikut dicek saat menghapus, supaya pendaftaran yang masuk bersamaan tidak ikut terhapus.
-  const deleted = await db.event.deleteMany({
-    where: { id: eventId, enrollments: { none: {} } },
+  const deleted = await db.$transaction(async (tx) => {
+    const { count } = await tx.event.deleteMany({
+      where: { id: eventId, enrollments: { none: {} } },
+    });
+    if (count === 0 || !customTemplate) return count;
+    // Templat unggahan hanya milik acara ini; tanpa acaranya, templat dan berkasnya tidak terpakai lagi.
+    await tx.certificateTemplate.deleteMany({
+      where: { id: customTemplate.id },
+    });
+    if (customTemplate.file) {
+      await tx.file.deleteMany({ where: { id: customTemplate.file.id } });
+    }
+    return count;
   });
-  if (deleted.count === 0) {
+  if (deleted === 0) {
     return {
       error:
         "Acara baru saja diikuti peserta dan tidak bisa dihapus. Arsipkan saja.",
     };
+  }
+  if (customTemplate?.file) {
+    await deleteObject(customTemplate.file.key).catch(() => undefined);
   }
   await notifyUnreachableMaterials(
     attached.map((m) => m.materialId),
