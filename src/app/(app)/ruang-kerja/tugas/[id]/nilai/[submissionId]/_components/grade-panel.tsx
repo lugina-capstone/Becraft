@@ -46,8 +46,11 @@ export function GradePanel({
   criteria,
   kkm,
   canRequestRevision,
+  maxRevisionDueAt,
 }: {
   canRequestRevision: boolean;
+  /** Akhir acara sebagai nilai `datetime-local` WIB; batas revisi tidak boleh melewatinya. */
+  maxRevisionDueAt?: string;
   submissionId: string;
   participantName: string;
   criteria: Criterion[];
@@ -383,6 +386,7 @@ export function GradePanel({
                 id="revision-due-input"
                 type="datetime-local"
                 value={dueAtInput}
+                max={maxRevisionDueAt}
                 onChange={(e) => setDueAtInput(e.target.value)}
               />
               <p className="text-caption text-muted-foreground">

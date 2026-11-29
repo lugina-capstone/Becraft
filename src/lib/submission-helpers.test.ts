@@ -7,6 +7,7 @@ import {
   MAX_SUBMISSION_FILES,
   parseMilestoneInstructions,
   parseRevisionFocusPoints,
+  revisionDueError,
 } from "./submission-helpers";
 import { revisionSchema, submissionSchema } from "./validations/event";
 
@@ -170,5 +171,34 @@ describe("awaitsReview", () => {
       ),
     ).toBe(false);
     expect(awaitsReview({ status: "GRADED" }, now)).toBe(false);
+  });
+});
+
+describe("revisionDueError", () => {
+  const now = new Date("2026-11-29T00:00:00Z");
+  const endsAt = new Date("2026-12-05T00:00:00Z");
+
+  it("menerima batas kosong atau di antara sekarang dan akhir acara", () => {
+    expect(revisionDueError(null, endsAt, now)).toBeNull();
+    expect(
+      revisionDueError(new Date("2026-12-01T00:00:00Z"), endsAt, now),
+    ).toBeNull();
+    expect(revisionDueError(endsAt, endsAt, now)).toBeNull();
+  });
+
+  it("menolak batas yang sudah lewat", () => {
+    expect(revisionDueError(now, endsAt, now)).toMatch(/setelah waktu/);
+  });
+
+  it("menolak batas setelah akhir acara", () => {
+    expect(
+      revisionDueError(new Date("2026-12-05T00:00:01Z"), endsAt, now),
+    ).toMatch(/akhir acara/);
+  });
+
+  it("tidak membatasi bila acara tanpa tanggal akhir", () => {
+    expect(
+      revisionDueError(new Date("2027-01-01T00:00:00Z"), null, now),
+    ).toBeNull();
   });
 });

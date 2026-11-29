@@ -98,6 +98,13 @@ export function parseWibInput(value: string) {
   return new Date(`${value}:00+07:00`);
 }
 
+/** Nilai `datetime-local` dalam WIB dari sebuah Date; kebalikan `parseWibInput`. */
+export function toWibInput(date: Date) {
+  return new Date(date.getTime() + 7 * 60 * 60 * 1000)
+    .toISOString()
+    .slice(0, 16);
+}
+
 /** Nilai 0–100 dibulatkan 2 desimal (mis. 55.00000000000001 → "55"). */
 export function formatScore(value: number) {
   return String(Math.round(value * 100) / 100);

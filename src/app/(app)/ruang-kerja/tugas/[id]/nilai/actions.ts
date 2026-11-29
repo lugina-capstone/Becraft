@@ -9,7 +9,7 @@ import {
 import { db } from "@/lib/db";
 import { eventPhase, milestoneScore } from "@/lib/event-rules";
 import { notify } from "@/lib/notifications";
-import { isRevisionOverdue } from "@/lib/submission-helpers";
+import { isRevisionOverdue, revisionDueError } from "@/lib/submission-helpers";
 import { gradeSchema, revisionSchema } from "@/lib/validations/event";
 
 export type GradeActionState = { ok?: boolean; error?: string };
@@ -125,9 +125,8 @@ export async function requestRevisionAction(
   }
   const parsed = revisionSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0]!.message };
-  if (parsed.data.dueAt && parsed.data.dueAt <= new Date()) {
-    return { error: "Batas pengiriman revisi harus setelah waktu saat ini." };
-  }
+  const dueError = revisionDueError(parsed.data.dueAt, event.endsAt);
+  if (dueError) return { error: dueError };
   const focusPoints = parsed.data.focusPoints.map((fp) =>
     fp.detail ? { title: fp.title, detail: fp.detail } : { title: fp.title },
   );

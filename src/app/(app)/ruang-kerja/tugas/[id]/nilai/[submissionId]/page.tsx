@@ -15,7 +15,12 @@ import { FileItem } from "@/components/ui/file-item";
 import { requireAssessableEvent } from "@/lib/assessment";
 import { eventPhase } from "@/lib/event-rules";
 import { db } from "@/lib/db";
-import { formatDateTime, formatFileSize, formatScore } from "@/lib/format";
+import {
+  formatDateTime,
+  formatFileSize,
+  formatScore,
+  toWibInput,
+} from "@/lib/format";
 import {
   filesOfSubmission,
   isRevisionOverdue,
@@ -332,6 +337,9 @@ export default async function GradePage({
               kkm={event.kkm}
               canRequestRevision={
                 latest.status === "SUBMITTED" && eventPhase(event) === "ongoing"
+              }
+              maxRevisionDueAt={
+                event.endsAt ? toWibInput(event.endsAt) : undefined
               }
               criteria={milestone.rubric!.criteria.map((c) => ({
                 id: c.id,

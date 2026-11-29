@@ -66,6 +66,23 @@ export function isRevisionOverdue(
 }
 
 /**
+ * Pesan galat untuk batas pengiriman revisi, atau null bila sah. Pengumpulan ditutup saat
+ * acara berakhir, jadi batas setelah itu tidak akan pernah bisa dipenuhi peserta.
+ */
+export function revisionDueError(
+  dueAt: Date | null,
+  eventEndsAt: Date | null,
+  now = new Date(),
+): string | null {
+  if (!dueAt) return null;
+  if (dueAt <= now)
+    return "Batas pengiriman revisi harus setelah waktu saat ini.";
+  if (eventEndsAt && dueAt > eventEndsAt)
+    return "Batas pengiriman revisi tidak boleh melewati akhir acara.";
+  return null;
+}
+
+/**
  * Apakah versi terbaru pengumpulan menunggu penilai: sudah dikumpulkan, atau revisinya
  * tidak dikirim ulang sampai batas waktu. Hanya berlaku untuk versi terbaru peserta.
  */
