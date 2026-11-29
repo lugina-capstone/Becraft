@@ -73,8 +73,8 @@ function PaginationPrevious({
       className={cn(children && "w-auto gap-1.5 px-3", className)}
       {...props}
     >
-      {children}
       <ChevronLeftIcon aria-hidden="true" />
+      {children}
     </PaginationLink>
   );
 }
