@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
       update: vi.fn(),
     },
     grade: { create: vi.fn() },
+    notification: { findFirst: vi.fn() },
     gradeDraft: {
       upsert: vi.fn(),
       deleteMany: vi.fn(),
@@ -44,6 +45,7 @@ beforeEach(() => {
     event: { id: "ev-1", title: "Desain Kantin" },
   });
   mocks.db.$transaction.mockResolvedValue([]);
+  mocks.db.notification.findFirst.mockResolvedValue(null);
 });
 
 describe("sendTaskReminderAction", () => {
@@ -93,6 +95,39 @@ describe("sendTaskReminderAction", () => {
 
     expect(res.ok).toBeUndefined();
     expect(res.error).toMatch(/sudah mengumpulkan/);
+    expect(mocks.notify).not.toHaveBeenCalled();
+  });
+
+  it("menolak pengingat tugas kedua dalam 24 jam untuk peserta dan milestone yang sama", async () => {
+    mocks.db.milestone.findFirst.mockResolvedValue({
+      id: "m-3",
+      order: 3,
+      title: "Desain Antarmuka",
+    });
+    mocks.db.enrollment.findUnique.mockResolvedValue({ id: "en-1" });
+    mocks.db.submission.count.mockResolvedValue(0);
+    mocks.db.notification.findFirst.mockResolvedValue({
+      createdAt: new Date(Date.now() - 60 * 60 * 1000),
+    });
+
+    const res = await sendTaskReminderAction({
+      eventId: "ev-1",
+      milestoneId: "m-3",
+      userId: "u-1",
+      message: "Halo Aisyah, silakan kirim tugas Milestone 3 sebelum tenggat.",
+    });
+
+    expect(res.ok).toBeUndefined();
+    expect(res.error).toMatch(/24 jam terakhir/);
+    expect(mocks.db.notification.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          userId: "u-1",
+          type: "task.reminder",
+          payload: { path: ["milestoneId"], equals: "m-3" },
+        }),
+      }),
+    );
     expect(mocks.notify).not.toHaveBeenCalled();
   });
 
@@ -156,6 +191,35 @@ describe("sendSurveyReminderAction", () => {
 
     expect(res.ok).toBeUndefined();
     expect(res.error).toMatch(/sudah mengisi survei/);
+    expect(mocks.notify).not.toHaveBeenCalled();
+  });
+
+  it("menolak pengingat survei kedua dalam 24 jam untuk peserta dan milestone yang sama", async () => {
+    mocks.db.milestone.findFirst.mockResolvedValue({
+      id: "m-2",
+      order: 2,
+      title: "Alur Desain",
+      survey: { id: "s-2", responses: [] },
+    });
+    mocks.db.enrollment.findUnique.mockResolvedValue({ id: "en-1" });
+    mocks.db.notification.findFirst.mockResolvedValue({
+      createdAt: new Date(Date.now() - 60 * 60 * 1000),
+    });
+
+    const res = await sendSurveyReminderAction({
+      eventId: "ev-1",
+      milestoneId: "m-2",
+      userId: "u-1",
+      message: "Halo Dimas, silakan lengkapi survei milestone 2.",
+    });
+
+    expect(res.ok).toBeUndefined();
+    expect(res.error).toMatch(/24 jam terakhir/);
+    expect(mocks.db.notification.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ type: "survey.reminder" }),
+      }),
+    );
     expect(mocks.notify).not.toHaveBeenCalled();
   });
 });
