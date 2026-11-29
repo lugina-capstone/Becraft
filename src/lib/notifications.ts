@@ -159,12 +159,13 @@ export async function notificationsFor(userId: string, take = 8) {
 
   // Pastikan setiap undangan tim PENDING yang masih aktif selalu tampil di panel notifikasi
   // meski notifikasinya sudah tergeser oleh notifikasi lain atau berasal dari seed lama.
+  // Tidak punya baris notifikasi, jadi tidak bisa ditandai dibaca dan tidak dihitung belum dibaca.
   const virtualInvites: NotificationItem[] = pendingInvites
     .filter((inv) => !usedInviteIds.has(inv.id))
     .map((inv) => ({
       id: `invite:${inv.id}`,
       createdAt: inv.createdAt,
-      read: false,
+      read: true,
       ...describeNotification("team.invited", {
         userName: inv.team.leader.name,
         teamName: inv.team.name,
@@ -177,6 +178,6 @@ export async function notificationsFor(userId: string, take = 8) {
 
   return {
     items: [...virtualInvites, ...dbItems],
-    unread: unread + virtualInvites.length,
+    unread,
   };
 }
