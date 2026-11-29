@@ -23,6 +23,8 @@ export const notificationTypes = [
   "certificate.issued",
   "milestone.unlocked",
   "event.updated",
+  "task.reminder",
+  "survey.reminder",
   "team.invited",
   "team.invite-accepted",
   "team.invite-rejected",
@@ -156,16 +158,18 @@ export function describeNotification(
       };
     case "member.admin-granted":
       return {
-        title: "Anda menjadi admin",
-        body: `Anda kini Admin Organisasi ${org}.`,
+        title: "Anda dijadikan Admin Organisasi",
+        body: payload.actorName
+          ? `${payload.actorName} memberi Anda akses mengelola anggota, kode, dan profil organisasi.`
+          : `Anda kini Admin Organisasi ${org}.`,
         href: "/organisasi",
         icon: "shield",
         tone: "primary",
       };
     case "member.admin-revoked":
       return {
-        title: "Status admin dicabut",
-        body: `Anda bukan lagi Admin Organisasi ${org}.`,
+        title: "Peran Anda diturunkan",
+        body: `Anda kini anggota ${org}.`,
         href: "/ruang-kerja",
         icon: "shield",
         tone: "warning",
@@ -186,14 +190,22 @@ export function describeNotification(
         icon: "check",
         tone: "success",
       };
-    case "trainer-request.rejected":
+    case "trainer-request.rejected": {
+      const prefix = payload.actorName ? `${payload.actorName}: ` : "";
+      const detail = payload.reason
+        ? `${prefix}${payload.reason}`
+        : "Pengajuan akses Trainer Anda ditolak.";
+      const body = detail.includes("mengajukan lagi")
+        ? detail
+        : `${detail.replace(/\.$/, "")}. Anda dapat mengajukan lagi.`;
       return {
-        title: "Pengajuan Trainer ditolak",
-        body: payload.reason ?? "Pengajuan Trainer Anda ditolak.",
+        title: "Pengajuan akses Trainer ditolak",
+        body,
         href: "/ruang-kerja/profil",
         icon: "x",
         tone: "danger",
       };
+    }
     case "event.transferred":
       return {
         title: "Acara dialihkan ke Anda",
@@ -310,6 +322,32 @@ export function describeNotification(
         icon: "calendar",
         tone: "primary",
         actionLabel: "Lihat acara",
+      };
+    case "task.reminder":
+      return {
+        title:
+          `Pengingat tugas milestone ${payload.milestoneOrder ?? ""}`.trim(),
+        body:
+          payload.message ??
+          `${payload.milestoneTitle ?? "Tugas"} · ${payload.eventTitle ?? ""} belum dikumpulkan.`,
+        href: `/acara/${payload.eventId}?m=${payload.milestoneOrder ?? 1}`,
+        icon: "calendar",
+        tone: "warning",
+        actionLabel: "Kerjakan tugas",
+      };
+    case "survey.reminder":
+      return {
+        title:
+          `Pengingat survei milestone ${payload.milestoneOrder ?? ""}`.trim(),
+        body:
+          payload.message ??
+          `Silakan isi survei ${payload.milestoneTitle ?? "milestone"} untuk membuka milestone berikutnya.`,
+        href: payload.milestoneId
+          ? `/acara/${payload.eventId}/survei/${payload.milestoneId}`
+          : `/acara/${payload.eventId}?m=${payload.milestoneOrder ?? 1}`,
+        icon: "file",
+        tone: "warning",
+        actionLabel: "Isi survei",
       };
     case "team.invited":
       return {

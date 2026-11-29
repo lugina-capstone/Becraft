@@ -1,6 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { z } from "zod";
 
 import {
   issueCertificateIfEligible,
@@ -155,6 +156,98 @@ export async function requestRevisionAction(
     eventTitle: milestone.event.title,
     milestoneTitle: milestone.title,
     milestoneOrder: String(milestone.order),
+  });
+  refresh();
+  return { ok: true };
+}
+
+const reminderSchema = z.object({
+  eventId: z.string().min(1),
+  milestoneId: z.string().min(1),
+  userId: z.string().min(1),
+  message: z
+    .string()
+    .trim()
+    .min(10, "Pesan pengingat minimal 10 karakter.")
+    .max(1000, "Pesan pengingat maksimal 1000 karakter."),
+});
+
+/** Kirim pengingat tugas ke peserta yang belum mengumpulkan milestone (#23). */
+export async function sendTaskReminderAction(
+  input: unknown,
+): Promise<GradeActionState> {
+  const parsed = reminderSchema.safeParse(input);
+  if (!parsed.success) return { error: parsed.error.issues[0]!.message };
+  const { eventId, milestoneId, userId, message } = parsed.data;
+  const { event } = await requireAssessableEvent(eventId);
+  const [milestone, enrollment, existing] = await Promise.all([
+    db.milestone.findFirst({
+      where: { id: milestoneId, eventId },
+      select: { id: true, order: true, title: true },
+    }),
+    db.enrollment.findUnique({
+      where: { eventId_userId: { eventId, userId } },
+      select: { id: true },
+    }),
+    db.submission.count({ where: { milestoneId, userId } }),
+  ]);
+  if (!milestone || !enrollment)
+    return { error: "Peserta atau milestone tidak ditemukan." };
+  if (existing > 0)
+    return { error: "Peserta sudah mengumpulkan tugas untuk milestone ini." };
+
+  await notify([userId], "task.reminder", {
+    eventId: event.id,
+    eventTitle: event.title,
+    milestoneId: milestone.id,
+    milestoneTitle: milestone.title,
+    milestoneOrder: String(milestone.order),
+    message,
+  });
+  refresh();
+  return { ok: true };
+}
+
+/** Kirim pengingat survei ke peserta yang sudah kumpul tugas tetapi belum mengisi survei (#24). */
+export async function sendSurveyReminderAction(
+  input: unknown,
+): Promise<GradeActionState> {
+  const parsed = reminderSchema.safeParse(input);
+  if (!parsed.success) return { error: parsed.error.issues[0]!.message };
+  const { eventId, milestoneId, userId, message } = parsed.data;
+  const { event } = await requireAssessableEvent(eventId);
+  const [milestone, enrollment] = await Promise.all([
+    db.milestone.findFirst({
+      where: { id: milestoneId, eventId },
+      select: {
+        id: true,
+        order: true,
+        title: true,
+        survey: {
+          select: {
+            id: true,
+            responses: { where: { userId }, select: { id: true } },
+          },
+        },
+      },
+    }),
+    db.enrollment.findUnique({
+      where: { eventId_userId: { eventId, userId } },
+      select: { id: true },
+    }),
+  ]);
+  if (!milestone || !enrollment || !milestone.survey)
+    return { error: "Survei atau peserta tidak ditemukan." };
+  if (milestone.survey.responses.length > 0)
+    return { error: "Peserta sudah mengisi survei milestone ini." };
+
+  await notify([userId], "survey.reminder", {
+    eventId: event.id,
+    eventTitle: event.title,
+    milestoneId: milestone.id,
+    milestoneTitle: milestone.title,
+    milestoneOrder: String(milestone.order),
+    message,
   });
   refresh();
   return { ok: true };

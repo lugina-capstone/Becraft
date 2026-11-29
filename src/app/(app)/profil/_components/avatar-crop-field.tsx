@@ -248,7 +248,7 @@ export function AvatarCropField({
     <div className="flex flex-col gap-4 border-b border-border pb-5 sm:flex-row sm:items-center">
       <Avatar className="size-18 shrink-0">
         {previewUrl && <AvatarImage src={previewUrl} alt={name || "Profil"} />}
-        <AvatarFallback className="text-h1 bg-primary-500 text-inverse">
+        <AvatarFallback className="bg-primary-500 text-h2 text-inverse">
           {initialsOf(name || "P")}
         </AvatarFallback>
       </Avatar>

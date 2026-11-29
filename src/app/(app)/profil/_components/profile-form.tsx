@@ -13,10 +13,12 @@ import Link from "next/link";
 import * as React from "react";
 
 import { Alert } from "@/components/ui/alert";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { FormField, fieldDescribedBy } from "@/components/ui/form-field";
 import { InputWithIcon } from "@/components/ui/input";
+import { initialsOf } from "@/components/ui/org-logo";
 import {
   formatPhone,
   normalizePhone,
@@ -29,11 +31,14 @@ import { CertificatePreview } from "./certificate-preview";
 
 const FORM_ID = "form-edit-profil";
 
-/** Form "Edit informasi profil": foto profil, nama lengkap, dan nomor HP, dengan pratinjau e-sertifikat. */
+/** Form "Edit informasi profil": foto profil, nama lengkap, dan nomor HP. */
 export function ProfileForm({
   initial,
   email,
   emailNote,
+  cancelHref = "/profil",
+  roleLabel = "Peserta",
+  variant = "participant",
 }: {
   initial: {
     name: string;
@@ -43,6 +48,9 @@ export function ProfileForm({
   };
   email: string;
   emailNote: string;
+  cancelHref?: string;
+  roleLabel?: string;
+  variant?: "participant" | "teacher";
 }) {
   const [values, setValues] = React.useState({
     name: initial.name,
@@ -128,8 +136,9 @@ export function ProfileForm({
           )}
         </div>
         <p className="text-body text-muted-foreground">
-          Perbarui foto, nama lengkap, atau nomor HP Anda. Pratinjau
-          e-sertifikat diperbarui langsung.
+          {variant === "teacher"
+            ? "Perbarui foto, nama lengkap, atau nomor HP Anda. Pratinjau tampilan di acara dan umpan balik diperbarui langsung."
+            : "Perbarui foto, nama lengkap, atau nomor HP Anda. Pratinjau e-sertifikat diperbarui langsung."}
         </p>
       </header>
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
@@ -228,26 +237,28 @@ export function ProfileForm({
             <FormField
               id="role"
               label="Peran"
-              description="Akun Anda terdaftar sebagai Peserta."
+              description={`Akun Anda terdaftar sebagai ${roleLabel}.`}
             >
               <InputWithIcon
                 id="role"
                 icon={ShieldIcon}
-                value="Peserta"
+                value={roleLabel}
                 readOnly
                 disabled
                 aria-describedby="role-description"
               />
             </FormField>
-            <Alert title="Informasi E-Sertifikat & Data Peserta">
-              Nama profil ini otomatis dicantumkan pada e-sertifikat kelulusan
-              acara mendatang dan tidak memperbarui sertifikat yang sudah
-              diterbitkan.
-            </Alert>
+            {variant === "participant" && (
+              <Alert title="Informasi E-Sertifikat & Data Peserta">
+                Nama profil ini otomatis dicantumkan pada e-sertifikat kelulusan
+                acara mendatang dan tidak memperbarui sertifikat yang sudah
+                diterbitkan.
+              </Alert>
+            )}
           </form>
           <div className="flex flex-col gap-3 border-t border-border pt-5 sm:flex-row sm:items-center">
             <Link
-              href="/profil"
+              href={cancelHref}
               className={buttonVariants({ variant: "secondary", size: "lg" })}
             >
               <ArrowLeftIcon aria-hidden="true" />
@@ -271,7 +282,36 @@ export function ProfileForm({
           </div>
         </div>
         <aside className="flex flex-col gap-6">
-          <CertificatePreview title="Pratinjau nama terbaru" name={name} />
+          {variant === "teacher" ? (
+            <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5">
+              <h2 className="text-h3 text-foreground">
+                Tampilan di acara &amp; umpan balik
+              </h2>
+              <div className="flex items-center gap-3 rounded-xl border border-border bg-muted/40 p-3.5">
+                <Avatar className="size-11 shrink-0">
+                  {avatar.previewUrl && (
+                    <AvatarImage
+                      src={avatar.previewUrl}
+                      alt={name || initial.name}
+                    />
+                  )}
+                  <AvatarFallback className="bg-primary-500 text-small-strong text-inverse">
+                    {initialsOf(name || initial.name)}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="flex min-w-0 flex-col">
+                  <span className="truncate text-small-strong text-foreground">
+                    {name || initial.name}
+                  </span>
+                  <span className="text-caption text-muted-foreground">
+                    {roleLabel} · Umpan balik penilaian
+                  </span>
+                </div>
+              </div>
+            </section>
+          ) : (
+            <CertificatePreview title="Pratinjau nama terbaru" name={name} />
+          )}
           <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5">
             <h2 className="text-h3 text-foreground">
               Perubahan yang akan disimpan

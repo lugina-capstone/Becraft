@@ -86,7 +86,7 @@ export default async function ReportPage({
       </div>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex flex-col gap-1">
-          <h2 className="text-h1 text-foreground">{event.title}</h2>
+          <h2 className="text-h2 text-foreground">{event.title}</h2>
           <p className="text-small text-muted-foreground">
             {event.startsAt && event.endsAt
               ? `${formatDate(event.startsAt)} – ${formatDate(event.endsAt)} · `
@@ -139,7 +139,7 @@ export default async function ReportPage({
             )}
           >
             <dt className="text-small text-label">{s.label}</dt>
-            <dd className="text-h1 text-foreground">{s.value}</dd>
+            <dd className="text-stat text-foreground">{s.value}</dd>
             <dd className="text-caption text-muted-foreground">{s.note}</dd>
           </div>
         ))}

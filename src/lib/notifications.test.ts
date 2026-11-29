@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db", () => ({ db: mocks.db }));
 
+import { describeNotification } from "@/lib/notification-format";
 import { notificationsFor } from "@/lib/notifications";
 
 const invite = {
@@ -61,5 +62,38 @@ describe("notificationsFor", () => {
       read: false,
       teamInvite: { inviteId: "inv-1" },
     });
+  });
+});
+
+describe("describeNotification (Guru / Asesor Tahap 1)", () => {
+  it("memformat pengingat tugas dan pengingat survei dengan tautan yang tepat", () => {
+    const task = describeNotification("task.reminder", {
+      eventId: "ev-1",
+      milestoneOrder: "3",
+      message: "Segera kumpulkan tugas M3.",
+    });
+    expect(task.title).toBe("Pengingat tugas milestone 3");
+    expect(task.href).toBe("/acara/ev-1?m=3");
+
+    const survey = describeNotification("survey.reminder", {
+      eventId: "ev-1",
+      milestoneId: "m-2",
+      milestoneOrder: "2",
+      message: "Isi survei M2.",
+    });
+    expect(survey.title).toBe("Pengingat survei milestone 2");
+    expect(survey.href).toBe("/acara/ev-1/survei/m-2");
+  });
+
+  it("memformat penolakan pengajuan Trainer beserta ajakan mengajukan lagi", () => {
+    const rejected = describeNotification("trainer-request.rejected", {
+      actorName: "Hendra Wijaya",
+      reason: "materi belum sesuai kurikulum",
+    });
+    expect(rejected.title).toBe("Pengajuan akses Trainer ditolak");
+    expect(rejected.body).toContain(
+      "Hendra Wijaya: materi belum sesuai kurikulum",
+    );
+    expect(rejected.body).toContain("Anda dapat mengajukan lagi.");
   });
 });

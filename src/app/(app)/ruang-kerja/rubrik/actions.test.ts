@@ -107,4 +107,38 @@ describe("rubrik yang dipakai acara terbit", () => {
     expect(mocks.db.rubric.update).not.toHaveBeenCalled();
     expect(mocks.db.$transaction).not.toHaveBeenCalled();
   });
+
+  it("melaporkan daftar bagian yang berubah saat rubrik belum terkunci diperbarui", async () => {
+    mocks.user = { id: "guru-a", membership: { isAdmin: false } };
+    mocks.db.rubric.findFirst.mockResolvedValue({
+      id: "r1",
+      creatorId: "guru-a",
+      title: "Rubrik desain",
+      description: "Lama",
+      fieldId: "bidang",
+      version: 1,
+      criteria: [
+        {
+          name: "Kerapian",
+          description: null,
+          level1: "lama",
+          level2: "bb",
+          level3: "cc",
+          level4: "dd",
+          level5: "ee",
+        },
+      ],
+    });
+    mocks.db.subjectField.findFirst.mockResolvedValue({ id: "bidang" });
+    mocks.db.rubric.count.mockResolvedValue(0);
+    mocks.db.$transaction.mockResolvedValue([]);
+
+    const result = await updateRubricAction("r1", {
+      ...input,
+      description: "Deskripsi baru",
+    });
+
+    expect(result.ok).toBe(true);
+    expect(result.changedKeys).toEqual(["desc", "c1"]);
+  });
 });

@@ -33,11 +33,11 @@ function fieldErrorsOf(error: z.ZodError): ProfileFormState {
   return { fieldErrors };
 }
 
-/** Simpan foto profil, nama lengkap, dan nomor HP Peserta, lalu kembali ke Profil. */
+/** Simpan foto profil, nama lengkap, dan nomor HP, lalu kembali ke halaman Profil. */
 export async function updateProfileAction(
   input: unknown,
 ): Promise<ProfileFormState> {
-  const user = await requireHomeRole(["PESERTA"]);
+  const user = await requireHomeRole(["PESERTA", "GURU", "ASESOR", "TRAINER"]);
   const parsed = profileSchema.safeParse(input);
   if (!parsed.success) return fieldErrorsOf(parsed.error);
 
@@ -111,7 +111,11 @@ export async function updateProfileAction(
     await deleteObject(previousAvatar.key).catch(() => undefined);
   }
 
-  redirect("/profil?tersimpan=1");
+  redirect(
+    user.role === "PESERTA"
+      ? "/profil?tersimpan=1"
+      : "/ruang-kerja/profil?tersimpan=1",
+  );
 }
 
 const LOCKED_MESSAGE =
@@ -137,7 +141,7 @@ async function recordFailedPassword(userId: string) {
 export async function changePasswordAction(
   input: unknown,
 ): Promise<ProfileFormState> {
-  const user = await requireHomeRole(["PESERTA"]);
+  const user = await requireHomeRole(["PESERTA", "GURU", "ASESOR", "TRAINER"]);
   const parsed = changePasswordSchema.safeParse(input);
   if (!parsed.success) return fieldErrorsOf(parsed.error);
   const { lockedUntil } = await db.user.findUniqueOrThrow({

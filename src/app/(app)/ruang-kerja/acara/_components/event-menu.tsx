@@ -50,6 +50,8 @@ export type EventMenuProps = {
   status: EventStatus;
   participantCount: number;
   draftStep: number;
+  milestoneCount?: number;
+  updatedAtLabel?: string;
 };
 
 /** Menu kelola acara di Acara Saya + dialog konfirmasi. */
@@ -59,6 +61,8 @@ function EventMenu({
   status,
   participantCount,
   draftStep,
+  milestoneCount,
+  updatedAtLabel,
 }: EventMenuProps) {
   const router = useRouter();
   const [dialog, setDialog] = React.useState<Kind>(null);
@@ -133,18 +137,24 @@ function EventMenu({
     archive: {
       icon: ArchiveIcon,
       tone: "neutral",
-      title: "Arsipkan acara?",
-      description: `${title} disembunyikan dari Jelajah dan daftar acara aktif.`,
+      title: `Arsipkan ${title}?`,
+      description:
+        "Acara yang sudah selesai dapat diarsipkan agar daftar acara tetap rapi.",
       items: [
-        {
-          icon: CircleCheckIcon,
-          tone: "success",
-          text: "Nilai, sertifikat, dan karya peserta tetap tersimpan.",
-        },
         {
           icon: LockIcon,
           tone: "warning",
-          text: "Acara yang diarsipkan menjadi hanya-baca.",
+          text: "Acara disembunyikan dari Jelajah dan daftar aktif.",
+        },
+        {
+          icon: CircleCheckIcon,
+          tone: "success",
+          text: "Nilai, karya, dan sertifikat peserta tetap tersimpan di portofolio.",
+        },
+        {
+          icon: ArchiveIcon,
+          tone: "info",
+          text: "Acara yang sudah memiliki peserta tidak dapat dihapus, hanya diarsipkan.",
         },
       ],
       confirm: "Arsipkan",
@@ -155,7 +165,9 @@ function EventMenu({
       icon: Trash2Icon,
       tone: "danger",
       title: isDraft ? "Hapus draf acara?" : "Hapus acara?",
-      description: `${title} akan dihapus permanen beserta milestone dan pengaturannya.`,
+      description: isDraft
+        ? `Draf ${title} beserta seluruh pengaturan milestone yang tersimpan akan dihapus secara permanen.`
+        : `${title} akan dihapus permanen beserta milestone dan pengaturannya.`,
       items: [
         {
           icon: Trash2Icon,
@@ -163,7 +175,7 @@ function EventMenu({
           text: "Tindakan ini tidak dapat dibatalkan.",
         },
       ],
-      confirm: "Hapus",
+      confirm: isDraft ? "Ya, hapus draf" : "Hapus",
       danger: true,
       onConfirm: () =>
         run(
@@ -215,16 +227,23 @@ function EventMenu({
               <MenuItem
                 icon={status === "ARCHIVED" ? EyeIcon : UsersIcon}
                 label={
-                  status === "ARCHIVED" ? "Lihat rincian" : "Pantau progres"
+                  status === "ARCHIVED" ? "Lihat rincian" : "Lihat peserta"
                 }
                 onClick={() =>
                   router.push(
                     status === "ARCHIVED"
                       ? `/ruang-kerja/acara/${id}`
-                      : `/ruang-kerja/tugas/${id}`,
+                      : `/ruang-kerja/peserta?acara=${id}`,
                   )
                 }
               />
+              {status !== "ARCHIVED" && (
+                <MenuItem
+                  icon={EyeIcon}
+                  label="Pantau progres"
+                  onClick={() => router.push(`/ruang-kerja/tugas/${id}`)}
+                />
+              )}
               {status !== "ARCHIVED" && <DropdownMenuSeparator />}
               {status === "PUBLISHED" && (
                 <MenuItem
@@ -267,7 +286,19 @@ function EventMenu({
               <DialogTitle>{active.title}</DialogTitle>
               <DialogDescription>{active.description}</DialogDescription>
             </DialogHeader>
-            <ConsequenceList items={[...active.items]} />
+            {dialog === "delete" && isDraft ? (
+              <div className="flex flex-col gap-1 rounded-xl border border-border bg-muted/50 p-3.5">
+                <span className="text-small-strong text-foreground">
+                  {title}
+                </span>
+                <span className="text-caption text-muted-foreground">
+                  {milestoneCount ?? 0} milestone tersimpan
+                  {updatedAtLabel ? ` · Diperbarui ${updatedAtLabel}` : ""}
+                </span>
+              </div>
+            ) : (
+              <ConsequenceList items={[...active.items]} />
+            )}
             <DialogFooter className="grid grid-cols-2 gap-3">
               <Button variant="secondary" onClick={() => setDialog(null)}>
                 Batal

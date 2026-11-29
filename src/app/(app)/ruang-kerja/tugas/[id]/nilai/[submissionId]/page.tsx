@@ -1,33 +1,48 @@
-import { WebLink } from "@/components/ui/web-link";
 import {
+  AlertCircleIcon,
   ArrowLeftIcon,
+  ArrowRightIcon,
   CheckCircle2Icon,
-  ExternalLinkIcon,
+  HistoryIcon,
+  InfoIcon,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { ReminderForm } from "@/app/(app)/ruang-kerja/tugas/[id]/_components/reminder-form";
+import {
+  SubmissionPreview,
+  type PreviewVersion,
+} from "@/app/(app)/ruang-kerja/tugas/[id]/_components/submission-preview";
 import { GradePanel } from "@/app/(app)/ruang-kerja/tugas/[id]/nilai/[submissionId]/_components/grade-panel";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { FileItem } from "@/components/ui/file-item";
+import { buttonVariants } from "@/components/ui/button";
 import { requireAssessableEvent } from "@/lib/assessment";
-import { eventPhase } from "@/lib/event-rules";
 import { db } from "@/lib/db";
+import { eventPhase } from "@/lib/event-rules";
 import {
+  formatDate,
   formatDateTime,
-  formatFileSize,
   formatScore,
   toWibInput,
 } from "@/lib/format";
 import {
+  awaitsReview,
   filesOfSubmission,
   isRevisionOverdue,
   parseRevisionFocusPoints,
 } from "@/lib/submission-helpers";
 
 export const metadata: Metadata = { title: "Penilaian peserta" };
+
+function initials(name: string) {
+  return name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase())
+    .join("");
+}
 
 export default async function GradePage({
   params,
@@ -54,53 +69,182 @@ export default async function GradePage({
   });
   if (!submission) notFound();
   const { milestone } = submission;
-  const versions = await db.submission.findMany({
-    where: { milestoneId: milestone.id, userId: submission.userId },
-    orderBy: { version: "desc" },
-    include: {
-      file: { select: { id: true, name: true, size: true, contentType: true } },
-      files: {
-        orderBy: { position: "asc" },
+
+  const [versions, survey, enrollment, peerEnrollments, nextMilestone] =
+    await Promise.all([
+      db.submission.findMany({
+        where: { milestoneId: milestone.id, userId: submission.userId },
+        orderBy: { version: "desc" },
         include: {
           file: {
             select: { id: true, name: true, size: true, contentType: true },
           },
+          files: {
+            orderBy: { position: "asc" },
+            include: {
+              file: {
+                select: { id: true, name: true, size: true, contentType: true },
+              },
+            },
+          },
+          revisionRequest: {
+            include: { requestedBy: { select: { name: true } } },
+          },
+          grade: {
+            include: {
+              grader: { select: { name: true } },
+              scores: { include: { criterion: true } },
+            },
+          },
         },
-      },
-      revisionRequest: { include: { requestedBy: { select: { name: true } } } },
-      grade: {
-        include: {
-          grader: { select: { name: true } },
-          scores: { include: { criterion: true } },
+      }),
+      milestone.survey
+        ? db.surveyResponse.findUnique({
+            where: {
+              surveyId_userId: {
+                surveyId: milestone.survey.id,
+                userId: submission.userId,
+              },
+            },
+            include: { answers: true },
+          })
+        : Promise.resolve(null),
+      db.enrollment.findUnique({
+        where: { eventId_userId: { eventId: id, userId: submission.userId } },
+        select: { team: { select: { name: true } } },
+      }),
+      db.enrollment.findMany({
+        where: { eventId: id },
+        orderBy: { user: { name: "asc" } },
+        select: {
+          userId: true,
+          user: {
+            select: {
+              submissions: {
+                where: { milestoneId: milestone.id },
+                orderBy: { version: "desc" },
+                take: 1,
+                select: {
+                  id: true,
+                  status: true,
+                  revisionRequest: { select: { dueAt: true } },
+                },
+              },
+            },
+          },
         },
-      },
-    },
-  });
+      }),
+      db.milestone.findFirst({
+        where: { eventId: id, order: milestone.order + 1 },
+        select: { order: true, title: true },
+      }),
+    ]);
+
   const latest = versions[0]!;
+  const previous = versions[1] ?? null;
   const revisionOverdue =
     latest.status === "REVISION_REQUESTED" &&
     isRevisionOverdue(latest.revisionRequest?.dueAt);
   const latestRevisionFocuses = latest.revisionRequest
     ? parseRevisionFocusPoints(latest.revisionRequest.focusPoints)
     : [];
-  const survey = milestone.survey
-    ? await db.surveyResponse.findUnique({
-        where: {
-          surveyId_userId: {
-            surveyId: milestone.survey.id,
-            userId: submission.userId,
-          },
-        },
-        include: { answers: true },
-      })
-    : null;
-  const enrollment = await db.enrollment.findUnique({
-    where: { eventId_userId: { eventId: id, userId: submission.userId } },
-    select: { team: { select: { name: true } } },
-  });
+  const prevRevisionRequest = previous?.revisionRequest ?? null;
+  const prevRevisionFocuses = prevRevisionRequest
+    ? parseRevisionFocusPoints(prevRevisionRequest.focusPoints)
+    : [];
   const canGrade =
     (latest.status === "SUBMITTED" || revisionOverdue) &&
     Boolean(milestone.rubric);
+  const surveyPending = Boolean(milestone.survey && !survey);
+  const isRevisedIncoming = latest.version > 1 && latest.status === "SUBMITTED";
+  const isRevisedGraded = latest.version > 1 && latest.status === "GRADED";
+  const firstName =
+    submission.user.name.split(/\s+/)[0] ?? submission.user.name;
+
+  // Peserta berikutnya: prioritaskan peserta lain yang perlu dinilai di milestone sama,
+  // jika tidak ada lanjut ke peserta berikutnya sesuai urutan abjad.
+  const peers = peerEnrollments.filter((p) => p.userId !== submission.userId);
+  const nextNeedReview = peers.find((p) => {
+    const sub = p.user.submissions[0];
+    return sub && awaitsReview(sub);
+  });
+  const currentIdx = peerEnrollments.findIndex(
+    (p) => p.userId === submission.userId,
+  );
+  const nextAlphabetical =
+    peerEnrollments.length > 1 && currentIdx >= 0
+      ? peerEnrollments[(currentIdx + 1) % peerEnrollments.length]
+      : null;
+  const nextTarget = nextNeedReview ?? nextAlphabetical;
+  const nextHref = nextTarget
+    ? nextTarget.user.submissions[0]
+      ? `/ruang-kerja/tugas/${id}/nilai/${nextTarget.user.submissions[0].id}`
+      : `/ruang-kerja/tugas/${id}/belum/${milestone.id}/${nextTarget.userId}`
+    : null;
+
+  function toPreview(v: (typeof versions)[number]): PreviewVersion {
+    return {
+      id: v.id,
+      version: v.version,
+      submittedAtLabel: formatDateTime(v.submittedAt),
+      files: filesOfSubmission(v),
+      link: v.link,
+      text: v.text,
+      revisionNote: v.revisionNote,
+      revisionRequest: v.revisionRequest
+        ? {
+            requestedByName: v.revisionRequest.requestedBy.name,
+            note: v.revisionRequest.note,
+            dueAtLabel: v.revisionRequest.dueAt
+              ? formatDateTime(v.revisionRequest.dueAt)
+              : null,
+            createdAtLabel: formatDate(v.revisionRequest.createdAt),
+            focusPoints: parseRevisionFocusPoints(
+              v.revisionRequest.focusPoints,
+            ),
+          }
+        : null,
+      grade: v.grade
+        ? {
+            scoreLabel: formatScore(v.grade.score),
+            graderName: v.grade.grader.name,
+            feedback: v.grade.feedback,
+            scores: [...v.grade.scores]
+              .sort((a, b) => a.criterion.order - b.criterion.order)
+              .map((s) => ({
+                criterionName: s.criterion.name,
+                score: s.score,
+              })),
+          }
+        : null,
+    };
+  }
+
+  const pageTitle =
+    latest.status === "REVISION_REQUESTED"
+      ? "Permintaan revisi terkirim"
+      : isRevisedIncoming
+        ? `Periksa ulang revisi versi ${latest.version}`
+        : isRevisedGraded
+          ? "Hasil pemeriksaan ulang"
+          : latest.status === "GRADED"
+            ? "Hasil penilaian peserta"
+            : "Penilaian peserta";
+
+  const pageDescription =
+    latest.status === "REVISION_REQUESTED"
+      ? "Pantau unggahan ulang peserta dan lihat kembali arahan perbaikan."
+      : isRevisedIncoming
+        ? "Cocokkan perbaikan dengan catatan guru, lalu tentukan nilai terbaru."
+        : isRevisedGraded
+          ? `Nilai versi ${latest.version} telah diterbitkan. Versi sebelumnya tetap tersedia sebagai riwayat.`
+          : latest.status === "GRADED"
+            ? "Tinjau nilai yang telah diterbitkan, bukti pekerjaan, dan umpan balik guru."
+            : surveyPending
+              ? "Tugas sudah dikumpulkan. Penilaian tetap dapat dilakukan saat survei belum diisi."
+              : "Tinjau hasil pekerjaan, pilih skor rubrik, lalu sampaikan umpan balik.";
+
+  const surveyReminderMessage = `Halo ${firstName}, silakan isi survei milestone ${milestone.order}${nextMilestone ? ` untuk membuka milestone ${nextMilestone.order}` : ""}. Tugas Anda sudah dikumpulkan.`;
 
   return (
     <div className="flex flex-col gap-6">
@@ -117,38 +261,96 @@ export default async function GradePage({
         </Link>{" "}
         / Penilaian
       </nav>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-display text-foreground">
-          {latest.status === "REVISION_REQUESTED"
-            ? "Permintaan revisi terkirim"
-            : "Penilaian peserta"}
-        </h1>
-        <p className="text-small text-muted-foreground">
-          Tinjau hasil pekerjaan, pilih skor rubrik, lalu kirimkan nilai atau
-          revisi.
-        </p>
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-display text-foreground">{pageTitle}</h1>
+          <p className="text-small text-muted-foreground">{pageDescription}</p>
+        </div>
+        {nextHref && (
+          <Link
+            href={nextHref}
+            className={buttonVariants({
+              variant: "secondary",
+              size: "sm",
+              className: "w-fit shrink-0",
+            })}
+          >
+            Peserta berikutnya
+            <ArrowRightIcon aria-hidden="true" />
+          </Link>
+        )}
       </div>
 
-      <section className="flex flex-col gap-3 rounded-2xl bg-primary-50 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-        <div className="flex flex-col gap-1">
-          <h2 className="text-h2 text-foreground">{submission.user.name}</h2>
-          <p className="text-small text-label">
-            {enrollment?.team ? `${enrollment.team.name} · ` : "Peserta · "}
-            Milestone {milestone.order} · {milestone.title}
-          </p>
+      <section className="flex flex-col gap-4 rounded-2xl bg-primary-50 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div className="flex items-center gap-3.5">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary-500 text-body-strong text-inverse">
+            {initials(submission.user.name)}
+          </span>
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <h2 className="text-h2 text-foreground">{submission.user.name}</h2>
+            <p className="text-small text-label">
+              {enrollment?.team ? `${enrollment.team.name} · ` : "Peserta · "}
+              {event.title}
+            </p>
+            <p className="text-caption text-muted-foreground">
+              Milestone {milestone.order} · {milestone.title}
+            </p>
+          </div>
         </div>
-        <p className="flex items-center gap-1.5 text-small text-label">
-          <CheckCircle2Icon
-            aria-hidden="true"
-            className="size-4 text-success-500"
-          />
-          Versi {latest.version} dikumpulkan{" "}
-          {formatDateTime(latest.submittedAt)}
-        </p>
+        <div className="flex flex-col gap-1 sm:items-end">
+          <p className="flex items-center gap-1.5 text-small text-label">
+            <CheckCircle2Icon
+              aria-hidden="true"
+              className="size-4 text-success-500"
+            />
+            Versi {latest.version} dikumpulkan{" "}
+            {formatDateTime(latest.submittedAt)} WIB
+          </p>
+          {latest.grade ? (
+            <span className="text-caption text-success-700">
+              {isRevisedGraded ? "Dinilai ulang" : "Dinilai"}{" "}
+              {formatDate(latest.grade.gradedAt)}
+            </span>
+          ) : prevRevisionRequest?.dueAt && isRevisedIncoming ? (
+            <span className="text-caption text-muted-foreground">
+              Batas revisi {formatDateTime(prevRevisionRequest.dueAt)} WIB
+            </span>
+          ) : milestone.dueAt ? (
+            <span className="text-caption text-muted-foreground">
+              Tenggat {formatDateTime(milestone.dueAt)} WIB
+            </span>
+          ) : null}
+        </div>
       </section>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="flex min-w-0 flex-col gap-6">
+          {isRevisedIncoming && (
+            <section className="flex flex-col gap-1.5 rounded-2xl border border-primary-200 bg-primary-50 p-5">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge tone="primary" size="sm">
+                  Revisi versi {latest.version} diterima
+                </Badge>
+                {prevRevisionRequest?.dueAt && (
+                  <span className="text-caption text-primary-700">
+                    {latest.submittedAt <= prevRevisionRequest.dueAt
+                      ? "Sebelum batas revisi"
+                      : "Setelah batas revisi"}
+                  </span>
+                )}
+              </div>
+              <h2 className="text-h3 text-foreground">
+                {firstName} telah mengirim perbaikan
+              </h2>
+              <p className="text-small text-label">
+                Versi {latest.version} · {formatDateTime(latest.submittedAt)}{" "}
+                WIB. Tinjau pembaruan di bawah, cocokkan dengan arahan revisi,
+                lalu tentukan nilai terbaru.
+              </p>
+            </section>
+          )}
+
           {latest.status === "REVISION_REQUESTED" && (
             <section className="flex flex-col gap-3 rounded-2xl border border-warning-200 bg-warning-50 p-5 sm:p-6">
               <div className="flex flex-wrap items-center gap-2">
@@ -196,144 +398,57 @@ export default async function GradePage({
               )}
             </section>
           )}
-          {versions.map((v) => {
-            const subFiles = filesOfSubmission(v);
-            const revFocuses = v.revisionRequest
-              ? parseRevisionFocusPoints(v.revisionRequest.focusPoints)
-              : [];
-            return (
-              <section
-                key={v.id}
-                className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 sm:p-6"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-h3 text-foreground">Bukti pekerjaan</h2>
-                  <span className="text-caption text-muted-foreground">
-                    Versi {v.version} · {formatDateTime(v.submittedAt)} WIB
-                  </span>
-                </div>
-                {subFiles.map((file) => (
-                  <div key={file.id} className="flex flex-col gap-2">
-                    <FileItem
-                      name={file.name}
-                      meta={formatFileSize(file.size)}
-                      kind={
-                        file.contentType.startsWith("image/") ? "image" : "file"
-                      }
-                      action={
-                        <Button
-                          size="icon-sm"
-                          variant="ghost"
-                          aria-label={`Buka ${file.name}`}
-                          nativeButton={false}
-                          render={
-                            <a
-                              href={`/api/files/${file.id}`}
-                              target="_blank"
-                              rel="noreferrer"
-                            />
-                          }
-                        >
-                          <ExternalLinkIcon aria-hidden="true" />
-                        </Button>
-                      }
-                    />
-                    {file.contentType.startsWith("image/") && (
-                      <figure className="flex flex-col gap-2 rounded-lg border border-border bg-muted p-3">
-                        <figcaption className="text-caption text-muted-foreground">
-                          Pratinjau {file.name}
-                        </figcaption>
-                        {/* eslint-disable-next-line @next/next/no-img-element -- URL sementara dari storage privat */}
-                        <img
-                          src={`/api/files/${file.id}`}
-                          alt={`Pratinjau ${file.name}`}
-                          loading="lazy"
-                          className="max-h-128 w-full rounded-md object-contain"
-                        />
-                      </figure>
-                    )}
-                  </div>
-                ))}
-                {v.link && (
-                  <WebLink
-                    href={v.link}
-                    className="truncate text-small text-primary-600 underline"
-                  />
-                )}
-                {v.text && (
-                  <p className="text-small whitespace-pre-line text-label">
-                    {v.text}
+
+          <SubmissionPreview
+            key={latest.id}
+            latest={toPreview(latest)}
+            previous={previous ? toPreview(previous) : null}
+          />
+
+          {surveyPending && (
+            <section className="flex flex-col gap-4 rounded-2xl border border-warning-200 bg-warning-50/70 p-5 sm:p-6">
+              <div className="flex items-start gap-3">
+                <AlertCircleIcon
+                  aria-hidden="true"
+                  className="mt-0.5 size-5 shrink-0 text-warning-700"
+                />
+                <div className="flex flex-col gap-1">
+                  <h2 className="text-h3 text-foreground">
+                    Survei milestone {milestone.order} belum diisi
+                  </h2>
+                  <p className="text-small text-label">
+                    Tugas sudah diterima dan dapat dinilai.{" "}
+                    {nextMilestone
+                      ? `Milestone ${nextMilestone.order} terbuka setelah ${firstName} mengirim survei milestone ${milestone.order}.`
+                      : `Sertifikat baru dapat terbit setelah ${firstName} melengkapi survei milestone ${milestone.order}.`}
                   </p>
-                )}
-                {v.revisionNote && (
-                  <div className="flex flex-col gap-1 rounded-lg border border-primary-100 bg-primary-50/70 p-3 text-small">
-                    <span className="text-caption-strong text-primary-700">
-                      Catatan revisi peserta
-                    </span>
-                    <p className="whitespace-pre-line text-label">
-                      {v.revisionNote}
-                    </p>
-                  </div>
-                )}
-                {v.revisionRequest && (
-                  <div className="flex flex-col gap-1.5 rounded-lg bg-warning-50 p-3 text-caption text-warning-700">
-                    <p>
-                      Revisi diminta oleh {v.revisionRequest.requestedBy.name}:{" "}
-                      {v.revisionRequest.note}
-                    </p>
-                    {v.revisionRequest.dueAt && (
-                      <p>
-                        Batas revisi: {formatDateTime(v.revisionRequest.dueAt)}{" "}
-                        WIB
-                      </p>
-                    )}
-                    {revFocuses.length > 0 && (
-                      <ol className="flex flex-col gap-0.5 pl-4">
-                        {revFocuses.map((fp, idx) => (
-                          <li key={idx} className="list-decimal">
-                            {fp.title}
-                            {fp.detail ? ` — ${fp.detail}` : ""}
-                          </li>
-                        ))}
-                      </ol>
-                    )}
-                  </div>
-                )}
-                {v.grade && (
-                  <div className="flex flex-col gap-2 rounded-lg bg-muted p-3 text-small">
-                    <p className="text-small-strong text-foreground">
-                      Nilai {formatScore(v.grade.score)} · dinilai{" "}
-                      {v.grade.grader.name}
-                    </p>
-                    <ul className="flex flex-col gap-1 text-label">
-                      {[...v.grade.scores]
-                        .sort((a, b) => a.criterion.order - b.criterion.order)
-                        .map((s) => (
-                          <li
-                            key={s.criterionId}
-                            className="flex justify-between"
-                          >
-                            <span>{s.criterion.name}</span>
-                            <span>{s.score} / 5</span>
-                          </li>
-                        ))}
-                    </ul>
-                    {v.grade.feedback && (
-                      <p className="whitespace-pre-line text-label">
-                        {v.grade.feedback}
-                      </p>
-                    )}
-                  </div>
-                )}
-              </section>
-            );
-          })}
+                </div>
+              </div>
+              <ReminderForm
+                kind="survey"
+                eventId={id}
+                milestoneId={milestone.id}
+                milestoneOrder={milestone.order}
+                userId={submission.userId}
+                participantFirstName={firstName}
+                defaultMessage={surveyReminderMessage}
+                compact
+              />
+            </section>
+          )}
         </div>
+
         <aside className="flex flex-col gap-4">
           {canGrade ? (
             <GradePanel
               submissionId={latest.id}
               participantName={submission.user.name}
+              milestoneLabel={`Milestone ${milestone.order} · ${milestone.title}`}
+              heading={
+                isRevisedIncoming
+                  ? `Penilaian ulang versi ${latest.version}`
+                  : "Lembar penilaian"
+              }
               kkm={event.kkm}
               canRequestRevision={
                 latest.status === "SUBMITTED" && eventPhase(event) === "ongoing"
@@ -349,15 +464,81 @@ export default async function GradePage({
               }))}
             />
           ) : (
-            <section className="flex flex-col gap-1 rounded-2xl border border-border bg-card p-5">
-              <h2 className="text-h3 text-foreground">Nilai terbaru</h2>
+            <section className="flex flex-col gap-1.5 rounded-2xl border border-border bg-card p-5">
+              <h2 className="text-h3 text-foreground">
+                {latest.grade ? "Nilai diterbitkan" : "Nilai terbaru"}
+              </h2>
               <p className="text-small text-muted-foreground">
                 {latest.grade
-                  ? `Versi ${latest.version} sudah dinilai: ${formatScore(latest.grade.score)}.`
+                  ? `Versi ${latest.version} sudah dinilai: ${formatScore(latest.grade.score)} / 100.`
                   : "Nilai ditetapkan setelah peserta mengirim revisi dan diperiksa ulang."}
               </p>
             </section>
           )}
+
+          {prevRevisionRequest && (
+            <section className="flex flex-col gap-2.5 rounded-2xl border border-warning-200 bg-warning-50/70 p-5">
+              <h2 className="text-h3 text-foreground">
+                Arahan revisi sebagai pembanding
+              </h2>
+              <p className="text-caption text-muted-foreground">
+                {prevRevisionRequest.requestedBy.name} ·{" "}
+                {formatDateTime(prevRevisionRequest.createdAt)} WIB
+              </p>
+              <p className="text-small whitespace-pre-line text-label">
+                {prevRevisionRequest.note}
+              </p>
+              {prevRevisionFocuses.length > 0 && (
+                <ol className="flex flex-col gap-1 pl-4 text-caption text-label">
+                  {prevRevisionFocuses.map((fp, idx) => (
+                    <li key={idx} className="list-decimal">
+                      <span className="font-medium">{fp.title}</span>
+                      {fp.detail ? ` — ${fp.detail}` : ""}
+                    </li>
+                  ))}
+                </ol>
+              )}
+              {prevRevisionRequest.dueAt && (
+                <p className="text-caption text-warning-700">
+                  Batas revisi: {formatDateTime(prevRevisionRequest.dueAt)} WIB
+                </p>
+              )}
+            </section>
+          )}
+
+          {versions.length > 1 && (
+            <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5">
+              <div className="flex items-center gap-2">
+                <HistoryIcon
+                  aria-hidden="true"
+                  className="size-4 text-muted-foreground"
+                />
+                <h2 className="text-h3 text-foreground">Riwayat pengumpulan</h2>
+              </div>
+              <ol className="flex flex-col divide-y divide-border">
+                {versions.map((v, idx) => (
+                  <li
+                    key={v.id}
+                    className="flex flex-col gap-0.5 py-2.5 first:pt-0 last:pb-0"
+                  >
+                    <span className="text-small-strong text-foreground">
+                      Versi {v.version} · {formatDateTime(v.submittedAt)} WIB
+                    </span>
+                    <span className="text-caption text-muted-foreground">
+                      {idx === 0
+                        ? v.grade
+                          ? `Nilai ${formatScore(v.grade.score)} · Pengiriman terbaru`
+                          : "Pengiriman terbaru"
+                        : v.grade
+                          ? `Nilai ${formatScore(v.grade.score)} · Riwayat versi sebelumnya`
+                          : "Revisi · Riwayat versi sebelumnya"}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+
           {milestone.survey && (
             <section className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-5">
               <h2 className="text-h3 text-foreground">
@@ -377,20 +558,32 @@ export default async function GradePage({
                 </dl>
               ) : (
                 <p className="text-small text-muted-foreground">
-                  Peserta belum mengisi survei.
+                  Peserta belum mengisi survei. Gunakan formulir pengingat di
+                  kiri jika diperlukan.
                 </p>
               )}
             </section>
           )}
         </aside>
       </div>
-      <Link
-        href={`/ruang-kerja/tugas/${id}`}
-        className={buttonVariants({ variant: "secondary", className: "w-fit" })}
-      >
-        <ArrowLeftIcon aria-hidden="true" />
-        Kembali ke Pantau Progres
-      </Link>
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <Link
+          href={`/ruang-kerja/tugas/${id}`}
+          className={buttonVariants({
+            variant: "secondary",
+            className: "w-fit",
+          })}
+        >
+          <ArrowLeftIcon aria-hidden="true" />
+          Kembali ke Pantau Progres
+        </Link>
+        <p className="flex items-center gap-1.5 text-caption text-muted-foreground">
+          <InfoIcon aria-hidden="true" className="size-3.5 shrink-0" />
+          Setiap kriteria berbobot sama. Penilaian guru tidak menghambat
+          pembukaan milestone berikutnya.
+        </p>
+      </div>
     </div>
   );
 }

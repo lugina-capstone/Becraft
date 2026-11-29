@@ -46,7 +46,9 @@ export function TrainerRequestCard({
       if (res.ok) {
         setOpen(false);
         setMaterial("");
-        toast.success("Pengajuan Trainer terkirim.");
+        toast.success("Pengajuan akses Trainer terkirim", {
+          description: "Admin Organisasi akan meninjau pengajuan Anda.",
+        });
       } else setError(res.error);
     });
   }

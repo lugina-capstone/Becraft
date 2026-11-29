@@ -43,6 +43,8 @@ type Criterion = {
 export function GradePanel({
   submissionId,
   participantName,
+  milestoneLabel,
+  heading = "Lembar penilaian",
   criteria,
   kkm,
   canRequestRevision,
@@ -53,6 +55,8 @@ export function GradePanel({
   maxRevisionDueAt?: string;
   submissionId: string;
   participantName: string;
+  milestoneLabel?: string;
+  heading?: string;
   criteria: Criterion[];
   kkm: number;
 }) {
@@ -122,7 +126,7 @@ export function GradePanel({
   return (
     <section className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-5 sm:p-6">
       <div className="flex flex-col gap-1">
-        <h2 className="text-h2 text-foreground">Lembar penilaian</h2>
+        <h2 className="text-h2 text-foreground">{heading}</h2>
         <p className="text-small text-muted-foreground">
           Setiap kriteria dinilai 1–5. {filled} dari {criteria.length} kriteria
           terisi.
@@ -241,20 +245,63 @@ export function GradePanel({
       </div>
 
       <AlertDialog open={confirm} onOpenChange={setConfirm}>
-        <AlertDialogContent>
+        <AlertDialogContent className="sm:max-w-lg">
           <AlertDialogHeader>
-            <AlertDialogTitle>Kirim nilai {result.score}?</AlertDialogTitle>
+            <AlertDialogTitle>Kirim nilai &amp; umpan balik?</AlertDialogTitle>
             <AlertDialogDescription>
-              Nilai dan umpan balik langsung terlihat oleh {participantName} dan
-              tidak dapat diubah.
+              {participantName}
+              {milestoneLabel ? ` · ${milestoneLabel}` : ""}
             </AlertDialogDescription>
           </AlertDialogHeader>
+          <dl className="grid grid-cols-1 gap-2 rounded-xl border border-border bg-muted/50 p-4 text-small sm:grid-cols-3">
+            <div className="flex flex-col gap-0.5">
+              <dt className="text-caption text-muted-foreground">
+                Skor rubrik
+              </dt>
+              <dd className="text-body-strong text-foreground">
+                {result.total} / {result.max}
+              </dd>
+            </div>
+            <div className="flex flex-col gap-0.5">
+              <dt className="text-caption text-muted-foreground">
+                Nilai milestone (0–100)
+              </dt>
+              <dd className="text-body-strong text-primary-600">
+                {result.score}
+              </dd>
+            </div>
+            <div className="flex flex-col gap-0.5">
+              <dt className="text-caption text-muted-foreground">
+                Umpan balik
+              </dt>
+              <dd className="text-small-strong text-foreground">
+                {feedback.trim() ? "Terlampir" : "Tidak diisi (opsional)"}
+              </dd>
+            </div>
+          </dl>
+          <div className="flex flex-col gap-1.5 rounded-xl border border-border bg-card p-3.5 text-caption text-muted-foreground">
+            <span className="text-caption-strong text-foreground">
+              Aturan penilaian milestone
+            </span>
+            <p>
+              <strong className="text-label">
+                Kirim nilai &amp; umpan balik:
+              </strong>{" "}
+              Nilai dan catatan terlihat peserta dan tidak dapat diubah. Peserta
+              tetap lanjut ke milestone berikutnya.
+            </p>
+            <p>
+              <strong className="text-label">KKM ({kkm}):</strong> Dihitung dari
+              nilai akhir (rata-rata semua milestone) setelah seluruh milestone
+              dinilai, bukan per milestone.
+            </p>
+          </div>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={pending}>
               Periksa lagi
             </AlertDialogCancel>
             <AlertDialogAction disabled={pending} onClick={sendGrade}>
-              {pending ? "Mengirim..." : "Ya, kirim nilai"}
+              {pending ? "Mengirim..." : "Kirim nilai & umpan balik"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -14,7 +14,10 @@ import {
   param,
 } from "@/app/(app)/_components/href";
 import { LinkTabs } from "@/app/(app)/_components/link-tabs";
-import { SearchParamInput } from "@/app/(app)/_components/list-controls";
+import {
+  SearchParamInput,
+  SearchParamSelect,
+} from "@/app/(app)/_components/list-controls";
 import { ListFooter } from "@/app/(app)/_components/list-footer";
 import { SectionCard } from "@/app/(app)/_components/section-card";
 import { PhaseBadge } from "@/app/(app)/jelajah/_components/phase-badge";
@@ -43,8 +46,16 @@ import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Pantau progres" };
 
-const TABS = [
+const TABS_INDIVIDUAL = [
   { value: "semua", label: "Semua peserta" },
+  { value: "perlu", label: "Perlu dinilai" },
+  { value: "revisi", label: "Revisi" },
+  { value: "belum", label: "Belum mengumpulkan" },
+  { value: "survei", label: "Survei belum diisi" },
+] as const;
+
+const TABS_TEAM = [
+  { value: "semua", label: "Semua kelompok" },
   { value: "perlu", label: "Perlu dinilai" },
   { value: "revisi", label: "Revisi" },
   { value: "belum", label: "Belum mengumpulkan" },
@@ -72,10 +83,13 @@ export default async function ProgressPage({
   const { event } = await requireAssessableEvent(id);
   const sp = await searchParams;
   const PATH = `/ruang-kerja/tugas/${id}`;
+  const isTeam = event.participantType === "TEAM";
+  const tabs = isTeam ? TABS_TEAM : TABS_INDIVIDUAL;
   const q = param(sp, "q").trim().toLowerCase();
-  const tab = TABS.find((t) => t.value === param(sp, "tab"))?.value ?? "semua";
+  const tab = tabs.find((t) => t.value === param(sp, "tab"))?.value ?? "semua";
+  const milestoneFilter = param(sp, "m");
 
-  const [milestones, enrollments] = await Promise.all([
+  const [milestones, enrollments, creator, teams] = await Promise.all([
     db.milestone.findMany({
       where: { eventId: id },
       orderBy: { order: "asc" },
@@ -107,6 +121,22 @@ export default async function ProgressPage({
         team: { select: { id: true, name: true, leaderId: true } },
       },
     }),
+    db.user.findUnique({
+      where: { id: event.creatorId },
+      select: { name: true },
+    }),
+    isTeam
+      ? db.team.findMany({
+          where: { eventId: id },
+          orderBy: { name: "asc" },
+          select: {
+            id: true,
+            name: true,
+            leaderId: true,
+            leader: { select: { name: true } },
+          },
+        })
+      : Promise.resolve([]),
   ]);
 
   const rows = enrollments.map((en) => {
@@ -122,7 +152,6 @@ export default async function ProgressPage({
           : latest.status === "REVISION_REQUESTED"
             ? "revision"
             : "submitted";
-      // Revisi yang lewat batas kembali ke penilai, bukan lagi menunggu peserta.
       const needsReview = Boolean(latest && awaitsReview(latest));
       return { milestone: m, latest, status, surveyPending, needsReview };
     });
@@ -134,31 +163,14 @@ export default async function ProgressPage({
     );
     const toReview = cells.find((c) => c.needsReview)?.latest;
     const anyLatest = cells.find((c) => c.latest)?.latest;
-    return { en, cells, submitted, final, toReview, anyLatest };
+    const firstEmpty = cells.find((c) => !c.latest)?.milestone ?? null;
+    return { en, cells, submitted, final, toReview, anyLatest, firstEmpty };
   });
 
-  const counts = {
-    semua: rows.length,
-    perlu: rows.filter((r) => r.cells.some((c) => c.needsReview)).length,
-    revisi: rows.filter((r) => r.cells.some(awaitsParticipant)).length,
-    belum: rows.filter((r) => r.submitted < milestones.length).length,
-    survei: rows.filter((r) => r.cells.some((c) => c.surveyPending)).length,
-  };
-  const filtered = rows.filter((r) => {
-    if (
-      q &&
-      !r.en.user.name.toLowerCase().includes(q) &&
-      !r.en.user.email.toLowerCase().includes(q)
-    )
-      return false;
-    if (tab === "perlu") return r.cells.some((c) => c.needsReview);
-    if (tab === "revisi") return r.cells.some(awaitsParticipant);
-    if (tab === "belum") return r.submitted < milestones.length;
-    if (tab === "survei") return r.cells.some((c) => c.surveyPending);
-    return true;
-  });
-  const page = pageOf(sp);
-  const visible = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const visibleMilestones = milestoneFilter
+    ? milestones.filter((m) => String(m.order) === milestoneFilter)
+    : milestones;
+
   const totalTasks = rows.length * milestones.length;
   const totalSubmitted = rows.reduce((sum, r) => sum + r.submitted, 0);
   const overall =
@@ -171,24 +183,192 @@ export default async function ProgressPage({
     (sum, r) => sum + r.cells.filter(awaitsParticipant).length,
     0,
   );
-  const isTeam = event.participantType === "TEAM";
+  const phase = eventPhase(event);
+
+  // Agregasi per kelompok untuk acara tim (#47).
+  const teamRows = isTeam
+    ? teams.map((team) => {
+        const members = rows.filter((r) => r.en.team?.id === team.id);
+        const memberCount = members.length;
+        const mCells = milestones.map((m, idx) => {
+          const memberCells = members.map((r) => r.cells[idx]!);
+          const submittedCount = memberCells.filter((c) => c.latest).length;
+          const needsReviewCount = memberCells.filter(
+            (c) => c.needsReview,
+          ).length;
+          const revisionCount = memberCells.filter(awaitsParticipant).length;
+          const surveyPendingCount = memberCells.filter(
+            (c) => c.surveyPending,
+          ).length;
+          const gradedCount = memberCells.filter(
+            (c) => c.status === "graded",
+          ).length;
+          const state:
+            "empty" | "review" | "revision" | "survey" | "graded" | "partial" =
+            submittedCount === 0
+              ? "empty"
+              : needsReviewCount > 0
+                ? "review"
+                : revisionCount > 0
+                  ? "revision"
+                  : surveyPendingCount > 0
+                    ? "survey"
+                    : gradedCount === memberCount && memberCount > 0
+                      ? "graded"
+                      : "partial";
+          return {
+            milestone: m,
+            submittedCount,
+            memberCount,
+            needsReviewCount,
+            revisionCount,
+            surveyPendingCount,
+            gradedCount,
+            state,
+          };
+        });
+        const completedMilestones = mCells.filter(
+          (mc) => mc.memberCount > 0 && mc.submittedCount === mc.memberCount,
+        ).length;
+        const memberFinals = members.flatMap((m) =>
+          m.final === null ? [] : [m.final],
+        );
+        const avgFinal =
+          memberCount > 0 && memberFinals.length === memberCount
+            ? memberFinals.reduce((a, b) => a + b, 0) / memberCount
+            : null;
+        const firstReviewMilestone =
+          mCells.find((mc) => mc.needsReviewCount > 0)?.milestone.order ??
+          mCells.find((mc) => mc.revisionCount > 0)?.milestone.order ??
+          milestones[0]?.order ??
+          1;
+        return {
+          team,
+          members,
+          memberCount,
+          mCells,
+          completedMilestones,
+          avgFinal,
+          firstReviewMilestone,
+        };
+      })
+    : [];
+
+  const cellIndexes = new Set(visibleMilestones.map((m) => m.id));
+  const counts = isTeam
+    ? {
+        semua: teamRows.length,
+        perlu: teamRows.filter((tr) =>
+          tr.mCells.some(
+            (c) => cellIndexes.has(c.milestone.id) && c.needsReviewCount > 0,
+          ),
+        ).length,
+        revisi: teamRows.filter((tr) =>
+          tr.mCells.some(
+            (c) => cellIndexes.has(c.milestone.id) && c.revisionCount > 0,
+          ),
+        ).length,
+        belum: teamRows.filter((tr) =>
+          tr.mCells.some(
+            (c) =>
+              cellIndexes.has(c.milestone.id) &&
+              c.submittedCount < c.memberCount,
+          ),
+        ).length,
+        survei: teamRows.filter((tr) =>
+          tr.mCells.some(
+            (c) => cellIndexes.has(c.milestone.id) && c.surveyPendingCount > 0,
+          ),
+        ).length,
+      }
+    : {
+        semua: rows.length,
+        perlu: rows.filter((r) =>
+          r.cells.some((c) => cellIndexes.has(c.milestone.id) && c.needsReview),
+        ).length,
+        revisi: rows.filter((r) =>
+          r.cells.some(
+            (c) => cellIndexes.has(c.milestone.id) && awaitsParticipant(c),
+          ),
+        ).length,
+        belum: rows.filter((r) =>
+          r.cells.some((c) => cellIndexes.has(c.milestone.id) && !c.latest),
+        ).length,
+        survei: rows.filter((r) =>
+          r.cells.some(
+            (c) => cellIndexes.has(c.milestone.id) && c.surveyPending,
+          ),
+        ).length,
+      };
+
+  const filteredTeams = teamRows.filter((tr) => {
+    if (
+      q &&
+      !tr.team.name.toLowerCase().includes(q) &&
+      !tr.members.some(
+        (m) =>
+          m.en.user.name.toLowerCase().includes(q) ||
+          m.en.user.email.toLowerCase().includes(q),
+      )
+    )
+      return false;
+    const scoped = tr.mCells.filter((c) => cellIndexes.has(c.milestone.id));
+    if (tab === "perlu") return scoped.some((c) => c.needsReviewCount > 0);
+    if (tab === "revisi") return scoped.some((c) => c.revisionCount > 0);
+    if (tab === "belum")
+      return scoped.some((c) => c.submittedCount < c.memberCount);
+    if (tab === "survei") return scoped.some((c) => c.surveyPendingCount > 0);
+    return true;
+  });
+
+  const filtered = rows.filter((r) => {
+    if (
+      q &&
+      !r.en.user.name.toLowerCase().includes(q) &&
+      !r.en.user.email.toLowerCase().includes(q)
+    )
+      return false;
+    const scoped = r.cells.filter((c) => cellIndexes.has(c.milestone.id));
+    if (tab === "perlu") return scoped.some((c) => c.needsReview);
+    if (tab === "revisi") return scoped.some(awaitsParticipant);
+    if (tab === "belum") return scoped.some((c) => !c.latest);
+    if (tab === "survei") return scoped.some((c) => c.surveyPending);
+    return true;
+  });
+
+  const page = pageOf(sp);
+  const visibleRows = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const visibleTeams = filteredTeams.slice(
+    (page - 1) * PAGE_SIZE,
+    page * PAGE_SIZE,
+  );
 
   return (
     <div className="flex flex-col gap-6">
       <nav className="text-small text-muted-foreground" aria-label="Breadcrumb">
-        <Link href="/ruang-kerja/tugas" className="hover:text-foreground">
-          Tugas &amp; Penilaian
+        <Link href="/ruang-kerja/acara" className="hover:text-foreground">
+          Acara Saya
         </Link>{" "}
-        / {event.title} / Pantau progres
+        /{" "}
+        <Link
+          href={`/ruang-kerja/acara/${id}`}
+          className="hover:text-foreground"
+        >
+          {event.title}
+        </Link>{" "}
+        / Pantau Progres
       </nav>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex flex-col gap-1">
           <h1 className="text-display text-foreground">
-            Pantau progres peserta
+            {isTeam ? "Pantau progres kelompok" : "Pantau progres peserta"}
           </h1>
           <p className="text-small text-muted-foreground">
-            Lihat perkembangan tiap milestone dan buka tugas untuk menilai atau
-            memberi revisi.
+            {isTeam
+              ? "Lihat perkembangan tiap kelompok, lalu buka kelompok untuk menilai anggotanya."
+              : phase === "finished"
+                ? "Tinjau pengumpulan, nilai, dan penerbitan sertifikat untuk acara yang sudah berakhir."
+                : "Lihat perkembangan tiap milestone dan buka tugas untuk menilai atau memberi revisi."}
           </p>
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">
@@ -210,16 +390,17 @@ export default async function ProgressPage({
       <section className="flex flex-col gap-4 rounded-2xl bg-primary-50 p-5 sm:p-6 lg:flex-row lg:items-end lg:justify-between">
         <div className="flex min-w-0 flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2 text-caption text-label">
-            <PhaseBadge phase={eventPhase(event)} />
+            <PhaseBadge phase={phase} />
             {milestones.length} milestone · Berurutan
             {isTeam && " · Acara tim"}
           </div>
           <h2 className="text-h2 text-foreground">{event.title}</h2>
-          {event.startsAt && event.endsAt && (
-            <p className="text-small text-muted-foreground">
-              {formatDate(event.startsAt)} – {formatDate(event.endsAt)}
-            </p>
-          )}
+          <p className="text-small text-muted-foreground">
+            {event.startsAt && event.endsAt
+              ? `${formatDate(event.startsAt)} – ${formatDate(event.endsAt)}`
+              : "Jadwal belum diatur"}
+            {creator ? ` · Guru: ${creator.name}` : ""}
+          </p>
         </div>
         <div className="flex w-full flex-col gap-2 lg:w-72">
           <div className="flex items-center justify-between">
@@ -240,7 +421,13 @@ export default async function ProgressPage({
           icon={UsersIcon}
           label="Peserta terdaftar"
           value={rows.length}
-          delta="Total peserta dalam acara"
+          delta={
+            isTeam
+              ? `${teams.length} kelompok · maks ${event.maxTeamMembers ?? "–"} anggota`
+              : phase === "finished"
+                ? `${milestones.length} milestone untuk setiap peserta`
+                : "Total peserta dalam acara"
+          }
         />
         <StatCard
           icon={ClipboardCheckIcon}
@@ -257,18 +444,41 @@ export default async function ProgressPage({
       </div>
 
       <SectionCard
-        title="Progres per milestone"
-        description="Pilih peserta untuk membuka tugas, rubrik penilaian, dan catatan revisi."
+        title={isTeam ? "Progres per kelompok" : "Progres per milestone"}
+        description={
+          isTeam
+            ? "Pilih kelompok untuk menilai setiap anggota sesuai pengumpulannya masing-masing."
+            : "Pilih peserta untuk membuka tugas, rubrik penilaian, dan catatan revisi."
+        }
       >
         <div className="flex flex-col gap-3 px-4 pb-4 sm:px-5">
-          <SearchParamInput
-            label="Cari peserta"
-            placeholder="Cari nama atau email peserta…"
-          />
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_14rem]">
+            <SearchParamInput
+              label={isTeam ? "Cari kelompok" : "Cari peserta"}
+              placeholder={
+                isTeam
+                  ? "Cari nama kelompok atau anggota…"
+                  : "Cari nama atau email peserta…"
+              }
+            />
+            {milestones.length > 1 && (
+              <SearchParamSelect
+                name="m"
+                label="Filter milestone"
+                options={[
+                  { value: "semua", label: "Semua milestone" },
+                  ...milestones.map((m) => ({
+                    value: String(m.order),
+                    label: `Milestone ${m.order} · ${m.title}`,
+                  })),
+                ]}
+              />
+            )}
+          </div>
           <LinkTabs
-            label="Filter peserta"
+            label={isTeam ? "Filter kelompok" : "Filter peserta"}
             active={tab}
-            tabs={TABS.map((t) => ({
+            tabs={tabs.map((t) => ({
               value: t.value,
               label: t.label,
               count: counts[t.value],
@@ -279,161 +489,335 @@ export default async function ProgressPage({
             }))}
           />
         </div>
+
         <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Peserta</TableHead>
-                <TableHead>Progres</TableHead>
-                {milestones.map((m) => (
-                  <TableHead key={m.id}>
-                    <span className="block">Milestone {m.order}</span>
-                    <span className="block max-w-30 truncate font-normal">
-                      {m.title}
-                    </span>
-                  </TableHead>
-                ))}
-                <TableHead>Nilai akhir</TableHead>
-                <TableHead className="text-center">Tindakan</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {visible.length === 0 && (
+          {isTeam ? (
+            <Table>
+              <TableHeader>
                 <TableRow>
-                  <TableCell
-                    colSpan={milestones.length + 4}
-                    className="py-10 text-center text-small text-muted-foreground"
-                  >
-                    Tidak ada peserta yang cocok.
-                  </TableCell>
+                  <TableHead>Kelompok</TableHead>
+                  <TableHead>Progres</TableHead>
+                  {visibleMilestones.map((m) => (
+                    <TableHead key={m.id}>
+                      <span className="block">Milestone {m.order}</span>
+                      <span className="block max-w-30 truncate font-normal">
+                        {m.title}
+                      </span>
+                    </TableHead>
+                  ))}
+                  <TableHead>Nilai akhir</TableHead>
+                  <TableHead className="text-center">Tindakan</TableHead>
                 </TableRow>
-              )}
-              {visible.map((r, i) => {
-                const prevTeam = visible[i - 1]?.en.team?.id;
-                const target = r.toReview ?? r.anyLatest;
-                return (
-                  <TeamAwareRow
-                    key={r.en.userId}
-                    showTeam={
-                      isTeam && r.en.team && r.en.team.id !== prevTeam
-                        ? r.en.team.name
-                        : null
-                    }
-                    colSpan={milestones.length + 4}
-                  >
-                    <TableCell>
-                      <div className="flex items-center gap-2.5">
-                        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-50 text-caption-strong text-primary-600">
-                          {initials(r.en.user.name)}
-                        </span>
-                        <div className="flex min-w-0 flex-col">
-                          <span className="truncate text-small-strong text-foreground">
-                            {r.en.user.name}
+              </TableHeader>
+              <TableBody>
+                {visibleTeams.length === 0 && (
+                  <TableRow>
+                    <TableCell
+                      colSpan={visibleMilestones.length + 4}
+                      className="py-10 text-center text-small text-muted-foreground"
+                    >
+                      Tidak ada kelompok yang cocok.
+                    </TableCell>
+                  </TableRow>
+                )}
+                {visibleTeams.map((tr) => {
+                  const leaderFirst =
+                    tr.team.leader.name.split(/\s+/)[0] ?? tr.team.leader.name;
+                  const teamHasReview = tr.mCells.some(
+                    (c) => c.needsReviewCount > 0,
+                  );
+                  return (
+                    <TableRow key={tr.team.id}>
+                      <TableCell>
+                        <div className="flex items-center gap-2.5">
+                          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-50 text-caption-strong text-primary-600">
+                            {initials(tr.team.leader.name)}
                           </span>
-                          {r.en.team?.leaderId === r.en.userId ? (
-                            <span className="text-caption text-muted-foreground">
-                              Ketua tim
+                          <div className="flex min-w-0 flex-col">
+                            <span className="truncate text-small-strong text-foreground">
+                              {tr.team.name}
                             </span>
-                          ) : r.toReview ? (
-                            <Badge size="sm" className="w-fit">
-                              Baru dikumpulkan
-                            </Badge>
-                          ) : null}
+                            <span className="text-caption text-muted-foreground">
+                              {tr.memberCount} anggota · Ketua {leaderFirst}
+                            </span>
+                          </div>
                         </div>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex w-16 flex-col gap-1">
-                        <span className="text-small text-label">
-                          {r.submitted} / {milestones.length}
-                        </span>
-                        <Progress
-                          value={
-                            milestones.length === 0
-                              ? 0
-                              : (r.submitted / milestones.length) * 100
-                          }
-                        />
-                      </div>
-                    </TableCell>
-                    {r.cells.map((c) => (
-                      <TableCell key={c.milestone.id}>
-                        {c.latest ? (
-                          <Link
-                            href={`${PATH}/nilai/${c.latest.id}`}
-                            className="block rounded-md hover:bg-muted"
-                          >
-                            <MilestoneProgressCell
-                              status={c.status}
-                              overdue={c.status === "revision" && c.needsReview}
-                              value={
-                                c.status === "graded" && c.latest.grade
-                                  ? formatScore(c.latest.grade.score)
-                                  : c.status === "submitted"
-                                    ? "Dikumpulkan"
-                                    : undefined
-                              }
-                              date={
-                                c.surveyPending
-                                  ? "Survei belum diisi"
-                                  : undefined
-                              }
-                            />
-                          </Link>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex w-16 flex-col gap-1">
+                          <span className="text-small text-label">
+                            {tr.completedMilestones} / {milestones.length}
+                          </span>
+                          <Progress
+                            value={
+                              milestones.length === 0
+                                ? 0
+                                : (tr.completedMilestones / milestones.length) *
+                                  100
+                            }
+                          />
+                        </div>
+                      </TableCell>
+                      {tr.mCells
+                        .filter((c) => cellIndexes.has(c.milestone.id))
+                        .map((mc) => (
+                          <TableCell key={mc.milestone.id}>
+                            <Link
+                              href={`${PATH}/kelompok/${tr.team.id}?m=${mc.milestone.order}`}
+                              className="flex flex-col gap-1 rounded-md p-1 transition-colors hover:bg-muted"
+                            >
+                              {mc.submittedCount === 0 ? (
+                                <span className="text-subtle">—</span>
+                              ) : (
+                                <>
+                                  <span className="text-small-strong text-foreground">
+                                    {mc.submittedCount}/{mc.memberCount}
+                                  </span>
+                                  {mc.state === "review" ? (
+                                    <Badge
+                                      tone="warning"
+                                      size="sm"
+                                      className="w-fit"
+                                    >
+                                      Perlu dinilai
+                                    </Badge>
+                                  ) : mc.state === "revision" ? (
+                                    <Badge
+                                      tone="warning"
+                                      size="sm"
+                                      className="w-fit"
+                                    >
+                                      Revisi
+                                    </Badge>
+                                  ) : mc.state === "survey" ? (
+                                    <span className="text-caption text-muted-foreground">
+                                      Survei belum diisi
+                                    </span>
+                                  ) : mc.state === "graded" ? (
+                                    <Badge
+                                      tone="success"
+                                      size="sm"
+                                      className="w-fit"
+                                    >
+                                      Sudah dinilai
+                                    </Badge>
+                                  ) : (
+                                    <span className="text-caption text-muted-foreground">
+                                      Sebagian kumpul
+                                    </span>
+                                  )}
+                                </>
+                              )}
+                            </Link>
+                          </TableCell>
+                        ))}
+                      <TableCell>
+                        {tr.avgFinal === null ? (
+                          <span className="text-caption text-muted-foreground">
+                            Menunggu semua milestone
+                          </span>
                         ) : (
-                          <span className="text-subtle">—</span>
+                          <span
+                            className={cn(
+                              "text-body-strong",
+                              tr.avgFinal >= event.kkm
+                                ? "text-success-700"
+                                : "text-danger-700",
+                            )}
+                          >
+                            {formatScore(tr.avgFinal)}
+                          </span>
                         )}
                       </TableCell>
-                    ))}
-                    <TableCell>
-                      {r.final === null ? (
-                        <span className="text-caption text-muted-foreground">
-                          Menunggu semua milestone
-                        </span>
-                      ) : (
-                        <span
-                          className={cn(
-                            "text-body-strong",
-                            r.final >= event.kkm
-                              ? "text-success-700"
-                              : "text-danger-700",
-                          )}
-                        >
-                          {formatScore(r.final)}
-                        </span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-center">
-                      {target ? (
+                      <TableCell className="text-center">
                         <Link
-                          href={`${PATH}/nilai/${target.id}`}
+                          href={`${PATH}/kelompok/${tr.team.id}?m=${tr.firstReviewMilestone}`}
                           className={buttonVariants({
                             size: "sm",
-                            variant: r.toReview ? "primary" : "secondary",
+                            variant: teamHasReview ? "primary" : "secondary",
                           })}
                         >
-                          {r.toReview ? "Tinjau" : "Rincian"}
+                          Buka
                           <ArrowUpRightIcon aria-hidden="true" />
                         </Link>
-                      ) : (
-                        <span className="text-caption text-subtle">
-                          Belum ada tugas
-                        </span>
-                      )}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Peserta</TableHead>
+                  <TableHead>Progres</TableHead>
+                  {visibleMilestones.map((m) => (
+                    <TableHead key={m.id}>
+                      <span className="block">Milestone {m.order}</span>
+                      <span className="block max-w-30 truncate font-normal">
+                        {m.title}
+                      </span>
+                    </TableHead>
+                  ))}
+                  <TableHead>Nilai akhir</TableHead>
+                  <TableHead className="text-center">Tindakan</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {visibleRows.length === 0 && (
+                  <TableRow>
+                    <TableCell
+                      colSpan={visibleMilestones.length + 4}
+                      className="py-10 text-center text-small text-muted-foreground"
+                    >
+                      Tidak ada peserta yang cocok.
                     </TableCell>
-                  </TeamAwareRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+                  </TableRow>
+                )}
+                {visibleRows.map((r) => {
+                  const target = r.toReview ?? r.anyLatest;
+                  return (
+                    <TableRow key={r.en.userId}>
+                      <TableCell>
+                        <div className="flex items-center gap-2.5">
+                          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-50 text-caption-strong text-primary-600">
+                            {initials(r.en.user.name)}
+                          </span>
+                          <div className="flex min-w-0 flex-col">
+                            <span className="truncate text-small-strong text-foreground">
+                              {r.en.user.name}
+                            </span>
+                            {r.toReview && (
+                              <Badge size="sm" className="w-fit">
+                                Baru dikumpulkan
+                              </Badge>
+                            )}
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex w-16 flex-col gap-1">
+                          <span className="text-small text-label">
+                            {r.submitted} / {milestones.length}
+                          </span>
+                          <Progress
+                            value={
+                              milestones.length === 0
+                                ? 0
+                                : (r.submitted / milestones.length) * 100
+                            }
+                          />
+                        </div>
+                      </TableCell>
+                      {r.cells
+                        .filter((c) => cellIndexes.has(c.milestone.id))
+                        .map((c) => (
+                          <TableCell key={c.milestone.id}>
+                            {c.latest ? (
+                              <Link
+                                href={`${PATH}/nilai/${c.latest.id}`}
+                                className="block rounded-md hover:bg-muted"
+                              >
+                                <MilestoneProgressCell
+                                  status={c.status}
+                                  overdue={
+                                    c.status === "revision" && c.needsReview
+                                  }
+                                  value={
+                                    c.status === "graded" && c.latest.grade
+                                      ? formatScore(c.latest.grade.score)
+                                      : c.status === "submitted"
+                                        ? "Dikumpulkan"
+                                        : undefined
+                                  }
+                                  date={
+                                    c.surveyPending
+                                      ? "Survei belum diisi"
+                                      : undefined
+                                  }
+                                />
+                              </Link>
+                            ) : (
+                              <Link
+                                href={`${PATH}/belum/${c.milestone.id}/${r.en.userId}`}
+                                className="inline-flex rounded-md px-2 py-1 text-caption text-subtle hover:bg-muted hover:text-foreground"
+                                aria-label={`Lihat status belum mengumpulkan ${r.en.user.name} Milestone ${c.milestone.order}`}
+                              >
+                                —
+                              </Link>
+                            )}
+                          </TableCell>
+                        ))}
+                      <TableCell>
+                        {r.final === null ? (
+                          <span className="text-caption text-muted-foreground">
+                            Menunggu semua milestone
+                          </span>
+                        ) : (
+                          <span
+                            className={cn(
+                              "text-body-strong",
+                              r.final >= event.kkm
+                                ? "text-success-700"
+                                : "text-danger-700",
+                            )}
+                          >
+                            {formatScore(r.final)}
+                          </span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-center">
+                        {target ? (
+                          <Link
+                            href={`${PATH}/nilai/${target.id}`}
+                            className={buttonVariants({
+                              size: "sm",
+                              variant: r.toReview ? "primary" : "secondary",
+                            })}
+                          >
+                            {r.toReview ? "Tinjau" : "Rincian"}
+                            <ArrowUpRightIcon aria-hidden="true" />
+                          </Link>
+                        ) : r.firstEmpty ? (
+                          <Link
+                            href={`${PATH}/belum/${r.firstEmpty.id}/${r.en.userId}`}
+                            className={buttonVariants({
+                              size: "sm",
+                              variant: "secondary",
+                            })}
+                          >
+                            Ingatkan
+                            <ArrowUpRightIcon aria-hidden="true" />
+                          </Link>
+                        ) : (
+                          <span className="text-caption text-subtle">
+                            Belum ada tugas
+                          </span>
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          )}
         </div>
+
         <div className="flex flex-col gap-3 px-4 py-4 sm:px-5">
           <ProgressLegend />
+          {isTeam && (
+            <p className="text-caption text-muted-foreground">
+              Angka = anggota yang sudah mengumpulkan · — = belum tersedia.
+              Nilai akhir terbit setelah semua milestone dinilai.
+            </p>
+          )}
           <ListFooter
             page={page}
             pageSize={PAGE_SIZE}
-            total={filtered.length}
-            noun="peserta"
+            total={isTeam ? filteredTeams.length : filtered.length}
+            noun={isTeam ? "kelompok" : "peserta"}
+            labeledButtons
             hrefFor={(p) => hrefWith(PATH, sp, { page: p })}
           />
         </div>
@@ -443,31 +827,5 @@ export default async function ProgressPage({
         sebelumnya selesai. Penilaian guru tidak menghambat peserta.
       </p>
     </div>
-  );
-}
-
-function TeamAwareRow({
-  showTeam,
-  colSpan,
-  children,
-}: {
-  showTeam: string | null;
-  colSpan: number;
-  children: React.ReactNode;
-}) {
-  return (
-    <>
-      {showTeam && (
-        <TableRow className="bg-muted/60 hover:bg-muted/60">
-          <TableCell
-            colSpan={colSpan}
-            className="text-caption-strong text-label"
-          >
-            {showTeam}
-          </TableCell>
-        </TableRow>
-      )}
-      <TableRow>{children}</TableRow>
-    </>
   );
 }
