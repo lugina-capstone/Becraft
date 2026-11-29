@@ -445,7 +445,7 @@ model Submission {
   files           SubmissionFile[]
   revisionRequest RevisionRequest?
   grade           Grade?
-  gradeDraft      GradeDraft?
+  gradeDrafts     GradeDraft[]
 
   @@unique([milestoneId, userId, version])
   @@index([userId])
@@ -549,7 +549,7 @@ model GradeScore {
 /// terbaca oleh Peserta, perhitungan nilai akhir, penerbitan sertifikat, atau `/api/v1`.
 model GradeDraft {
   id           String     @id @default(cuid())
-  submissionId String     @unique
+  submissionId String
   graderId     String
   /// Peta `{ [criterionId]: 1..5 }` untuk skor sementara.
   scores       Json       @default("{}")
@@ -559,6 +559,7 @@ model GradeDraft {
   submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
   grader       User       @relation(fields: [graderId], references: [id], onDelete: Cascade)
 
+  @@unique([submissionId, graderId])
   @@index([graderId])
   @@map("grade_drafts")
 }

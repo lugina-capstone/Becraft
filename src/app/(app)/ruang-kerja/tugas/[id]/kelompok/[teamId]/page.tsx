@@ -56,7 +56,7 @@ export default async function TeamGradingPage({
 }: PageProps<"/ruang-kerja/tugas/[id]/kelompok/[teamId]">) {
   const { id, teamId } = await params;
   const sp = await searchParams;
-  const { event } = await requireAssessableEvent(id);
+  const { event, user } = await requireAssessableEvent(id);
 
   const [team, allTeams, milestones] = await Promise.all([
     db.team.findFirst({
@@ -131,7 +131,9 @@ export default async function TeamGradingPage({
             scores: { include: { criterion: true } },
           },
         },
-        gradeDraft: {
+        gradeDrafts: {
+          where: { graderId: user.id },
+          take: 1,
           select: { scores: true, feedback: true, updatedAt: true },
         },
       },
@@ -206,6 +208,7 @@ export default async function TeamGradingPage({
 
   const { member, versions, latest } = activeSummary;
   const previous = versions[1] ?? null;
+  const gradeDraft = latest?.gradeDrafts[0] ?? null;
   const survey = surveyByUser.get(member.userId) ?? null;
   const firstName = member.user.name.split(/\s+/)[0] ?? member.user.name;
   const revisionOverdue =
@@ -540,14 +543,14 @@ export default async function TeamGradingPage({
                   event.endsAt ? toWibInput(event.endsAt) : undefined
                 }
                 initialDraft={
-                  latest.gradeDraft
+                  gradeDraft
                     ? {
                         scores: parseGradeDraftScores(
-                          latest.gradeDraft.scores,
+                          gradeDraft.scores,
                           milestone.rubric!.criteria.map((c) => c.id),
                         ),
-                        feedback: latest.gradeDraft.feedback ?? "",
-                        savedAtLabel: `${formatDateTime(latest.gradeDraft.updatedAt)} WIB`,
+                        feedback: gradeDraft.feedback ?? "",
+                        savedAtLabel: `${formatDateTime(gradeDraft.updatedAt)} WIB`,
                       }
                     : null
                 }

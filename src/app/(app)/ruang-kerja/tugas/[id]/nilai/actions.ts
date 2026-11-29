@@ -102,6 +102,7 @@ export async function gradeSubmissionAction(
         where: { id: submissionId, status: submission.status },
         data: { status: "GRADED" },
       }),
+      // Nilai sudah final, jadi draf semua penilai untuk kiriman ini tidak terpakai lagi.
       db.gradeDraft.deleteMany({ where: { submissionId } }),
     ]);
   } catch {
@@ -120,7 +121,7 @@ export async function gradeSubmissionAction(
   return { ok: true };
 }
 
-/** Simpan draf penilaian guru sementara di `grade_drafts` tanpa terlihat oleh peserta. */
+/** Simpan draf penilaian milik penilai yang login di `grade_drafts`; tidak terlihat peserta maupun penilai lain. */
 export async function saveGradeDraftAction(
   submissionId: string,
   input: unknown,
@@ -142,12 +143,14 @@ export async function saveGradeDraftAction(
   }
   const hasScores = Object.keys(scoreMap).length > 0;
   if (!hasScores && !parsed.data.feedback) {
-    await db.gradeDraft.deleteMany({ where: { submissionId } });
+    await db.gradeDraft.deleteMany({
+      where: { submissionId, graderId: user.id },
+    });
     refresh();
     return { ok: true };
   }
   const saved = await db.gradeDraft.upsert({
-    where: { submissionId },
+    where: { submissionId_graderId: { submissionId, graderId: user.id } },
     create: {
       submissionId,
       graderId: user.id,
@@ -155,7 +158,6 @@ export async function saveGradeDraftAction(
       feedback: parsed.data.feedback,
     },
     update: {
-      graderId: user.id,
       scores: scoreMap,
       feedback: parsed.data.feedback,
     },
@@ -201,7 +203,10 @@ export async function requestRevisionAction(
         where: { id: submissionId, status: "SUBMITTED" },
         data: { status: "REVISION_REQUESTED" },
       }),
-      db.gradeDraft.deleteMany({ where: { submissionId } }),
+      // Draf penilai lain dibiarkan: revisi yang lewat batas masih bisa mereka nilai.
+      db.gradeDraft.deleteMany({
+        where: { submissionId, graderId: user.id },
+      }),
     ]);
   } catch {
     return { error: "Pengumpulan ini sudah diproses." };

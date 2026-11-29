@@ -49,7 +49,7 @@ export default async function GradePage({
   params,
 }: PageProps<"/ruang-kerja/tugas/[id]/nilai/[submissionId]">) {
   const { id, submissionId } = await params;
-  const { event } = await requireAssessableEvent(id);
+  const { event, user } = await requireAssessableEvent(id);
   const submission = await db.submission.findFirst({
     where: { id: submissionId, milestone: { eventId: id } },
     include: {
@@ -97,7 +97,9 @@ export default async function GradePage({
               scores: { include: { criterion: true } },
             },
           },
-          gradeDraft: {
+          gradeDrafts: {
+            where: { graderId: user.id },
+            take: 1,
             select: { scores: true, feedback: true, updatedAt: true },
           },
         },
@@ -145,6 +147,7 @@ export default async function GradePage({
     ]);
 
   const latest = versions[0]!;
+  const gradeDraft = latest.gradeDrafts[0] ?? null;
   const previous = versions[1] ?? null;
   const revisionOverdue =
     latest.status === "REVISION_REQUESTED" &&
@@ -461,14 +464,14 @@ export default async function GradePage({
                 event.endsAt ? toWibInput(event.endsAt) : undefined
               }
               initialDraft={
-                latest.gradeDraft
+                gradeDraft
                   ? {
                       scores: parseGradeDraftScores(
-                        latest.gradeDraft.scores,
+                        gradeDraft.scores,
                         milestone.rubric!.criteria.map((c) => c.id),
                       ),
-                      feedback: latest.gradeDraft.feedback ?? "",
-                      savedAtLabel: `${formatDateTime(latest.gradeDraft.updatedAt)} WIB`,
+                      feedback: gradeDraft.feedback ?? "",
+                      savedAtLabel: `${formatDateTime(gradeDraft.updatedAt)} WIB`,
                     }
                   : null
               }

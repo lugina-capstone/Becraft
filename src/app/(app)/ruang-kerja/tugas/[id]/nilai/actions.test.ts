@@ -261,8 +261,11 @@ describe("saveGradeDraftAction & gradeSubmissionAction", () => {
     expect(res.savedAt).toBe(savedAt.toISOString());
     expect(mocks.db.gradeDraft.upsert).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { submissionId: "sub-1" },
+        where: {
+          submissionId_graderId: { submissionId: "sub-1", graderId: "guru-1" },
+        },
         create: expect.objectContaining({
+          graderId: "guru-1",
           scores: { "c-1": 4 },
           feedback: "Struktur riset cukup baik, tinggal diperdalam.",
         }),
@@ -282,9 +285,35 @@ describe("saveGradeDraftAction & gradeSubmissionAction", () => {
 
     expect(res.ok).toBe(true);
     expect(mocks.db.gradeDraft.deleteMany).toHaveBeenCalledWith({
-      where: { submissionId: "sub-1" },
+      where: { submissionId: "sub-1", graderId: "guru-1" },
     });
     expect(mocks.db.gradeDraft.upsert).not.toHaveBeenCalled();
+  });
+
+  it("memisahkan draf tiap penilai pada kiriman yang sama", async () => {
+    mocks.db.submission.findUnique.mockResolvedValue(pendingSub);
+    mocks.db.submission.count.mockResolvedValue(0);
+    mocks.db.gradeDraft.upsert.mockResolvedValue({ updatedAt: new Date() });
+    const input = { scores: [{ criterionId: "c-1", score: 3 }], feedback: "" };
+
+    await saveGradeDraftAction("sub-1", input);
+    mocks.requireAssessableEvent.mockResolvedValue({
+      user: { id: "asesor-2" },
+      organizationId: "org-1",
+      event: { id: "ev-1", title: "Desain Kantin" },
+    });
+    await saveGradeDraftAction("sub-1", input);
+
+    const keys = mocks.db.gradeDraft.upsert.mock.calls.map(
+      ([arg]) => arg.where.submissionId_graderId,
+    );
+    expect(keys).toEqual([
+      { submissionId: "sub-1", graderId: "guru-1" },
+      { submissionId: "sub-1", graderId: "asesor-2" },
+    ]);
+    expect(
+      mocks.db.gradeDraft.upsert.mock.calls[1]![0].update,
+    ).not.toHaveProperty("graderId");
   });
 
   it("menghapus gradeDraft secara atomik saat nilai resmi dikirim", async () => {
