@@ -171,7 +171,10 @@ export default async function ProgressPage({
     const shown = cells.filter((c) => visibleIds.has(c.milestone.id));
     const toReview = shown.find((c) => c.needsReview)?.latest;
     const anyLatest = shown.find((c) => c.latest)?.latest;
-    const firstEmpty = shown.find((c) => !c.latest)?.milestone ?? null;
+    // Pengingat hanya untuk milestone kosong pertama peserta; milestone setelahnya masih terkunci.
+    const nextEmpty = cells.find((c) => !c.latest)?.milestone ?? null;
+    const firstEmpty =
+      nextEmpty && visibleIds.has(nextEmpty.id) ? nextEmpty : null;
     return { en, cells, submitted, final, toReview, anyLatest, firstEmpty };
   });
 
