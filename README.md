@@ -1,20 +1,65 @@
 # Becraft (Bojong United V2)
 
-Digital Portfolio & Assessment System untuk **SMK Lugina Rancaekek**.
+Becraft adalah LMS, portofolio digital, dan sistem asesmen berbasis proyek. Pengajar di sebuah organisasi (sekolah, kampus, lembaga pelatihan) membuat acara berisi milestone, peserta mengumpulkan karya, pengajar menilainya dengan rubrik, dan peserta yang lulus menerima sertifikat.
 
-Proyek ini dimulai ulang dari nol. Status saat ini adalah **fondasi frontend**: konfigurasi frontend, komponen UI dasar, dan halaman awal responsif yang menjelaskan bahwa sistem sedang dikembangkan. Fitur Guru–Siswa belum diimplementasikan.
+Proyek ini adalah capstone untuk **SMK Lugina Rancaekek**. Repository: [lugina-capstone/bojong-united](https://github.com/lugina-capstone/bojong-united).
 
-Repository: [lugina-capstone/bojong-united](https://github.com/lugina-capstone/bojong-united). Source proyek lama hanya menjadi arsip dan tidak digunakan di fondasi ini.
+## Daftar isi
 
-## Stack frontend
+- [Fitur](#fitur)
+- [Stack](#stack)
+- [Struktur folder](#struktur-folder)
+- [Instalasi](#instalasi)
+- [Database dan layanan lokal](#database-dan-layanan-lokal)
+- [Autentikasi dan RBAC](#autentikasi-dan-rbac)
+- [Upload file](#upload-file)
+- [API integrasi](#api-integrasi-apiv1)
+- [Development server](#development-server)
+- [Pemeriksaan dan build](#pemeriksaan-dan-build)
+- [Deployment](#deployment)
+- [Konsistensi tim](#konsistensi-tim)
+- [Komponen UI](#komponen-ui)
+- [Design token dan slicing](#design-token-dan-slicing)
+- [Batasan saat ini](#batasan-saat-ini)
+- [Lisensi](#lisensi)
+
+## Fitur
+
+Satu akun hanya bisa menjadi anggota satu organisasi. Akun tanpa keanggotaan aktif adalah Peserta.
+
+| Peran            | Yang bisa dilakukan                                                                                                                                                                                                                                                                                           |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Peserta          | Menjelajah dan mengikuti acara (individu atau tim, termasuk undangan tim), mengumpulkan tugas per milestone berupa berkas, tautan, atau teks, mengirim revisi, mengisi survei milestone, mengikuti materi, melihat portofolio dan nilai, serta mengunduh sertifikat.                                          |
+| Guru / Asesor    | Membuat acara lewat wizard (informasi, milestone, rubrik, materi pendukung, sertifikat), menerbitkan, menutup, dan mengarsipkan acara, menilai kiriman dengan rubrik, meminta revisi, memantau progres dan mengingatkan peserta, melihat galeri karya, serta mengunduh laporan (PDF, Excel) dan berita acara. |
+| Trainer          | Semua kemampuan Guru/Asesor, ditambah membuat dan menerbitkan materi (bagian berupa berkas, tautan, atau teks) yang bisa dipakai di acara organisasinya.                                                                                                                                                      |
+| Admin Organisasi | Tambahan di atas peran pengajarnya: mengelola profil organisasi, anggota, peran, kode undangan, pengalihan acara, dan pengajuan Trainer.                                                                                                                                                                      |
+| Administrator    | Menyetujui atau menolak pendaftaran organisasi, mengaktifkan atau menonaktifkan organisasi, dan mengelola pengguna.                                                                                                                                                                                           |
+
+Hal lain yang perlu diketahui:
+
+- **Penilaian:** rubrik dengan kriteria berskor 1–5 dan KKM per acara. Hanya pembuat acara yang menilai acaranya.
+- **Milestone:** berurutan dengan tenggat. Survei per milestone bisa dimatikan saat acara masih draf (`Milestone.surveyEnabled`); milestone tanpa survei tidak menahan milestone berikutnya maupun sertifikat.
+- **Sertifikat:** templat bawaan Klasik, Modern, dan Telkom University, atau templat kustom (unggah desain lalu atur posisi teks). Tersedia sebagai halaman web dan PDF.
+- **Berita acara:** PDF dari halaman Laporan, tersedia setelah acara selesai, ditutup, atau diarsipkan. Tidak tersedia untuk acara yang ditutup sebelum dimulai.
+- **Notifikasi:** notifikasi di dalam aplikasi dan email (verifikasi, reset kata sandi, organisasi).
+- **Isolasi data:** akses dibatasi menurut organisasi, kepemilikan acara, dan peran.
+
+## Stack
 
 Versi berikut berasal dari dependency yang terpasang melalui `package-lock.json`:
 
 | Teknologi                   | Versi / konfigurasi                                                  |
 | --------------------------- | -------------------------------------------------------------------- |
-| Next.js                     | 16.4.6, App Router, Turbopack                                        |
+| Next.js                     | 16.4.6, App Router, Turbopack, Cache Components                      |
 | React / React DOM           | 19.3.0                                                               |
 | TypeScript                  | 5.9.3, strict mode                                                   |
+| PostgreSQL / Prisma ORM     | PostgreSQL 17 / Prisma 7.10.1 dengan `@prisma/adapter-pg`            |
+| Better Auth                 | 1.7.27, sesi di database                                             |
+| Object storage              | S3-compatible lewat AWS SDK 3 (SeaweedFS lokal, R2 atau S3)          |
+| Zod                         | 4.6.7, validasi form, environment, dan API                           |
+| pdf-lib                     | 1.17.1, sertifikat, laporan, dan berita acara                        |
+| Nodemailer                  | Email lewat SMTP (Mailpit di lokal)                                  |
+| Vitest                      | 4.1.12, unit test                                                    |
 | Tailwind CSS                | 4.3.3, loader `@tailwindcss/turbopack` 4.3.3                         |
 | ESLint / eslint-config-next | 9.39.5 / 16.4.6                                                      |
 | shadcn/ui                   | Source komponen lokal, CLI 4.23.0                                    |
@@ -31,15 +76,31 @@ Gunakan npm dan pertahankan `package-lock.json`. Tidak perlu menginisialisasi ul
 ```text
 src/
   app/
-    globals.css          # Tailwind dan design token dari Figma
-    icon.svg             # Ikon aplikasi
-    layout.tsx           # Metadata, bahasa, dan font global
-    page.tsx             # Halaman awal
+    (auth)/              # Masuk, daftar, daftar organisasi, lupa dan reset kata sandi
+    (legal)/             # Ketentuan dan kebijakan privasi
+    (app)/               # Halaman setelah login
+      beranda/           # Beranda Peserta
+      jelajah/           # Katalog acara dan materi
+      acara/             # Halaman acara Peserta: milestone, tugas, survei
+      materi/            # Halaman belajar materi
+      portofolio/        # Portofolio dan nilai Peserta
+      sertifikat/        # Sertifikat versi web
+      profil/            # Profil Peserta
+      ruang-kerja/       # Pengajar: acara, tugas, peserta, galeri, laporan, rubrik, materi
+      organisasi/        # Admin Organisasi: profil, anggota, acara
+      admin/             # Administrator: persetujuan, organisasi, pengguna
     api/auth/[...all]/   # Endpoint Better Auth
     api/files/           # Upload dan download file
+    api/acara/           # Unduhan laporan (PDF, Excel), rekap, dan berita acara
+    api/sertifikat/      # Unduhan sertifikat PDF
     api/v1/              # API integrasi FOMO dan COMMIT (API key)
+    dev/ui/              # Galeri komponen untuk development
+    globals.css          # Tailwind dan design token dari Figma
+    layout.tsx           # Metadata, bahasa, dan font global
   components/
     ui/                  # Komponen shadcn/ui Base UI dengan preset Nova
+    layout/              # App shell, sidebar, header, notifikasi
+    brand/               # Logo
   generated/prisma/      # Prisma Client hasil generate (diabaikan git)
   lib/
     auth.ts              # Konfigurasi Better Auth (server-only)
@@ -52,24 +113,35 @@ src/
     db.ts                # Prisma Client bersama (server-only)
     env.ts               # Validasi environment variable dengan Zod
     validations/         # Skema Zod untuk form
-    utils.ts             # Ekspor helper cn
+    event-*.ts           # Aturan, query, penerbitan, dan hasil acara
+    assessment.ts        # Perhitungan nilai dan kelulusan
+    certificate*.ts      # Sertifikat: aturan, tata letak, dan PDF
+    berita-acara-pdf.ts  # PDF berita acara
+    report-*.ts          # Filter dan ekspor laporan
+    material-*.ts        # Akses, katalog, dan progres materi
+    notifications.ts     # Notifikasi in-app
+    *.test.ts            # Unit test di samping modulnya
   proxy.ts               # Redirect ke /masuk untuk pengunjung tanpa sesi
 prisma/
   schema.prisma          # Model database
   migrations/            # Migrasi SQL
-  seed.ts                # Membuat akun Administrator pertama
+  seed.ts                # Akun Administrator pertama dan data demo
+  seed-demo*.ts          # Data demo (organisasi, akun, acara, materi)
 scripts/
   api-key.ts             # Membuat, mengganti, dan mencabut API key
 docker/
   seaweedfs/s3.json      # Kredensial S3 lokal
 docs/
+  skenario-uji.md        # Akun demo dan skenario uji per peran
   frontend-verification.md
+public/images/           # Gambar statis, termasuk latar sertifikat Telkom University
 .github/
   workflows/ci.yml       # CI: prisma validate, lint, format, typecheck, test, build
   pull_request_template.md
 .husky/                  # Git hook pre-commit dan commit-msg
 AGENTS.md                # Panduan agen dari Next.js dan konvensi proyek
 CONTRIBUTING.md          # Alur branch, commit, dan PR
+LICENSE                  # Lisensi MIT
 compose.yaml             # PostgreSQL, SeaweedFS, dan Mailpit lokal
 .env.example             # Contoh environment variable
 prisma.config.ts         # Konfigurasi Prisma CLI
@@ -86,13 +158,11 @@ package-lock.json
 tsconfig.json
 ```
 
-Alias `@/*` mengarah ke `src/*`. Routing tetap mengikuti konvensi Next.js App Router.
-
-Struktur dikembangkan saat diperlukan: `components/layout` untuk layout yang digunakan bersama, `components/shared` untuk komponen lintas fitur, `hooks` untuk hook bersama, dan `types` untuk tipe bersama. Area `features/teacher`, `features/student`, serta `features/assessment` baru dibuat ketika tahap frontend fitur tersebut dimulai. Aset yang benar-benar dibutuhkan dapat ditempatkan di `public/images` atau `public/icons`, dan pengujian otomatis berikutnya di `tests`. Folder kosong serta file placeholder tidak ditambahkan.
+Alias `@/*` mengarah ke `src/*`. Routing mengikuti konvensi Next.js App Router. Komponen yang hanya dipakai satu halaman berada di folder `_components` di samping halamannya; Server Action berada di `actions.ts` di folder route yang sama.
 
 ## Instalasi
 
-Gunakan Node.js **22.22.1 atau lebih baru** yang memenuhi kebutuhan dependency proyek. Lingkungan yang diverifikasi menggunakan Node.js 24.15.0 dan npm 11.12.1.
+Prasyarat: Node.js **22.22.1 atau lebih baru** (lihat `.nvmrc`), npm, dan Docker untuk layanan lokal.
 
 ```bash
 git clone https://github.com/lugina-capstone/bojong-united.git
@@ -101,7 +171,11 @@ npm ci
 cp .env.example .env
 npm run db:up
 npm run db:migrate
+npm run db:seed
+npm run dev
 ```
+
+Sebelum `npm run db:seed`, isi `ADMIN_PASSWORD` di `.env` (akun Administrator pertama). Isi juga `DEMO_PASSWORD` bila ingin data demo; akun dan skenarionya ada di [docs/skenario-uji.md](docs/skenario-uji.md). Setelah itu buka [http://localhost:3000](http://localhost:3000).
 
 `npm ci` juga menjalankan `prisma generate`. Build awal membutuhkan koneksi internet untuk pengambilan font oleh `next/font/google`; browser menerima font dari aset aplikasi sendiri.
 
@@ -133,9 +207,9 @@ Model utama (lihat komentar di `prisma/schema.prisma` untuk detail tiap field):
 - `Membership`: peran `GURU`, `ASESOR`, atau `TRAINER`, flag `isAdmin` (Admin Organisasi), dan `status` `ACTIVE`/`REMOVED`. Satu user hanya bisa menjadi anggota satu organisasi. User tanpa membership aktif adalah Peserta. Guru dan Asesor memiliki akses yang sama, tetapi labelnya berbeda.
 - `TrainerRequest`: pengajuan Guru/Asesor menjadi Trainer, ditinjau Admin Organisasi.
 - `SubjectField`: Bidang acara dan rubrik. Pilihan bawaan (UI/UX, Basis Data, Poster, Umum) dibuat oleh migrasi; "+ Bidang lain" menyimpan bidang baru per organisasi.
-- Acara: `Event` (individu/tim, `maxTeamMembers`, `kkm`, sertifikat), `Milestone` (berurutan, format, tenggat, rubrik), `MilestoneAttachment`, `EventMaterial`, `Enrollment`, `Team`, dan `TeamInvite`.
+- Acara: `Event` (individu/tim, `maxTeamMembers`, `kkm`, sertifikat), `Milestone` (berurutan, format, tenggat, rubrik, `surveyEnabled`), `MilestoneAttachment`, `EventMaterial`, `Enrollment`, `Team`, dan `TeamInvite`.
 - Penilaian: `Rubric` dan `RubricCriterion` (deskripsi skor 1–5; perubahan rubrik yang sudah dipakai disimpan sebagai salinan lewat `sourceRubricId`), `Submission` (satu baris per versi), `RevisionRequest`, `Grade`, dan `GradeScore`.
-- Survei: `Survey` (satu per milestone), `SurveyQuestion`, `SurveyResponse`, dan `SurveyAnswer`.
+- Survei: `Survey` (satu per milestone yang surveinya aktif), `SurveyQuestion`, `SurveyResponse`, dan `SurveyAnswer`.
 - Sertifikat: `CertificateTemplate` dan `Certificate`.
 - Materi: `MaterialCategory` (bawaan dari migrasi atau kategori custom per organisasi), `Material`, `MaterialSection`, `MaterialEnrollment`, dan `MaterialSectionProgress`.
 - `Notification` (notifikasi in-app) dan `AuditLog` (disiapkan untuk log aktivitas).
@@ -186,11 +260,11 @@ File disimpan di object storage (bucket privat), bukan di PostgreSQL. Browser me
 1. `POST /api/files` dengan `{ name, contentType, size }`. Server mengecek login, tipe, dan ukuran, lalu membalas `file.id` dan `upload` (`method`, `url`, `headers`).
 2. Browser mengirim `PUT` ke `upload.url` dengan body file dan header `Content-Type` yang sama.
 3. `POST /api/files/{id}/complete`. Server menyalin unggahan ke key final baru (`files/...`, tanpa URL upload sehingga tidak bisa ditimpa), lalu mengecek ukuran, tipe, dan byte awal salinan itu; jika tidak cocok, file dihapus dan dibalas 400.
-4. `GET /api/files/{id}` mengarahkan (302) ke URL download sementara. Saat ini hanya pemilik dan Administrator yang boleh mengunduh; akses lain ditambahkan bersama fitur materi, tugas, dan sertifikat.
+4. `GET /api/files/{id}` mengarahkan (302) ke URL download sementara. Selain pemilik dan Administrator, akses mengikuti pemakaian file: lampiran milestone, kiriman tugas, materi, avatar, dan templat sertifikat masing-masing punya aturan sendiri di route tersebut. File baru yang dipakai fitur lain harus ditambahkan aturannya di sana.
 
-Tipe yang diterima: PDF, JPG, PNG, DOCX, PPTX, dan XLSX, maksimal 10 MB (`@/lib/validations/file`). Video dan file besar memakai link YouTube/Google Drive. Ekstensi nama file harus cocok dengan tipenya.
+Tipe yang diterima: PDF, JPG, PNG, DOC/DOCX, PPT/PPTX, XLSX, dan MP4, maksimal 10 MB (`@/lib/validations/file`). File yang lebih besar memakai link YouTube/Google Drive. Ekstensi nama file harus cocok dengan tipenya.
 
-Di kode server, pakai `@/lib/storage` (`createUploadUrl`, `createDownloadUrl`, `getObjectInfo`, `deleteObject`), jangan membuat klien S3 sendiri. SeaweedFS lokal sudah mengizinkan CORS; untuk R2/S3 di production, atur CORS bucket agar origin aplikasi boleh `PUT` dan `GET`. Record `PENDING` yang tidak pernah diselesaikan akan dibersihkan oleh job terjadwal di tahap berikutnya.
+Di kode server, pakai `@/lib/storage` (`createUploadUrl`, `createDownloadUrl`, `getObjectInfo`, `deleteObject`), jangan membuat klien S3 sendiri. SeaweedFS lokal sudah mengizinkan CORS; untuk R2/S3 di production, atur CORS bucket agar origin aplikasi boleh `PUT` dan `GET`. Record `PENDING` yang tidak pernah diselesaikan belum dibersihkan otomatis.
 
 ## API integrasi (`/api/v1`)
 
@@ -220,7 +294,7 @@ Endpoint baru dibuat di `src/app/api/v1/**/route.ts` dengan `withApiClient(scope
 npm run dev
 ```
 
-Buka [http://localhost:3000](http://localhost:3000).
+Buka [http://localhost:3000](http://localhost:3000). Email yang dikirim aplikasi (verifikasi, reset kata sandi) masuk ke Mailpit di [http://localhost:8025](http://localhost:8025).
 
 ## Pemeriksaan dan build
 
@@ -242,7 +316,18 @@ npm run build
 npm run start
 ```
 
-Perintah `start` menjalankan hasil build lokal; perintah ini bukan deployment.
+Perintah `start` menjalankan hasil build lokal.
+
+## Deployment
+
+Repo ini belum memuat konfigurasi deployment. Yang dibutuhkan lingkungan staging atau production:
+
+1. Node.js sesuai `.nvmrc`, PostgreSQL, bucket S3-compatible yang privat (R2 atau S3) dengan CORS untuk origin aplikasi, dan SMTP.
+2. Semua variable di `.env.example`, dengan `BETTER_AUTH_SECRET` baru (`openssl rand -base64 32`) dan `BETTER_AUTH_URL` berisi alamat publik aplikasi. Kosongkan `DEMO_PASSWORD`.
+3. `npm ci`, `npm run db:deploy`, `npm run db:seed` (membuat Administrator pertama), `npm run build`, lalu `npm run start`.
+4. Reverse proxy harus menimpa header `x-forwarded-for` dari klien, karena pembatasan percobaan login memakainya.
+
+Setiap rilis yang membawa migrasi baru perlu `npm run db:deploy` sebelum aplikasi dijalankan.
 
 Periksa kondisi keamanan dependency:
 
@@ -250,7 +335,7 @@ Periksa kondisi keamanan dependency:
 npm audit
 ```
 
-Hasil verifikasi 23 November 2026: instalasi, ESLint, TypeScript, build, dan smoke test Chromium pada desktop, tablet, serta mobile berhasil. Audit mencatat **4 kerentanan moderate** pada rantai dependency CLI shadcn, tanpa high atau critical. Tidak dilakukan perubahan versi atau perbaikan paksa. Detail lingkungan, catatan dependency, hasil browser, dan batas pengujian tersedia di [laporan verifikasi](docs/frontend-verification.md).
+Laporan verifikasi fondasi awal (23 November 2026) tersimpan di [docs/frontend-verification.md](docs/frontend-verification.md) sebagai catatan historis.
 
 ## Konsistensi tim
 
@@ -262,11 +347,9 @@ Hasil verifikasi 23 November 2026: instalasi, ESLint, TypeScript, build, dan smo
 
 ## Komponen UI
 
-Komponen yang sudah tersedia di `src/components/ui`:
+Komponen bersama ada di `src/components/ui` (primitif shadcn/ui seperti `button`, `dialog`, `select`, `table`, dan `tabs`, serta komponen proyek seperti `event-card`, `milestone-card`, `rubric`, `stat-card`, dan `page-header`). Semuanya bisa dilihat di `/dev/ui` saat development. Periksa folder itu sebelum membuat komponen baru.
 
-`badge`, `button`, `card`, `dialog`, `input`, `select`, `table`, `tabs`, dan `textarea`.
-
-Halaman awal menggunakan `Card`, `CardContent`, dan `Badge`, beserta ikon Lucide. Komponen lain dipertahankan sebagai fondasi yang sudah tersedia. Token warna dan radius dipusatkan di `globals.css`; Inter dipetakan ke token font Tailwind. Tidak ada design system tambahan atau library UI kedua.
+Token warna dan radius dipusatkan di `globals.css`; Inter dipetakan ke token font Tailwind. Tidak ada design system tambahan atau library UI kedua.
 
 ## Design token dan slicing
 
@@ -293,14 +376,15 @@ Frame Figma 1440 px adalah acuan desktop, bukan lebar tetap.
 - Input dan textarea memakai `text-base` (16 px) di mobile dan `md:text-body` di desktop, supaya iOS tidak auto-zoom.
 - Periksa setiap halaman di lebar 375, 768, 1366, 1440, dan 1920 px tanpa scroll horizontal.
 
-## Status dan tahap berikutnya
+## Batasan saat ini
 
-Halaman awal menampilkan identitas Becraft, SMK Lugina Rancaekek, deskripsi sistem, dan status pengembangan. Frontend ini belum menyediakan login, navigasi Guru–Siswa, dashboard, atau assessment. Database, layanan lokal, autentikasi (API), RBAC, upload file, dan kerangka API integrasi FOMO dan COMMIT sudah tersedia; halaman login dan daftar dibuat saat slicing UI. Endpoint data untuk FOMO dan COMMIT dibuat bersama fiturnya, dan deployment dikerjakan pada tahap berikutnya.
+- Satu akun hanya bisa menjadi anggota satu organisasi; Trainer atau Asesor lintas organisasi belum didukung.
+- Survei milestone memakai survei bawaan aplikasi; integrasi survei eksternal dan SSO belum ada.
+- API integrasi (`/api/v1`) baru menyediakan `health` dan dokumen OpenAPI.
+- PDF memakai font standar, sehingga huruf di luar Latin dasar (misalnya "ễ") tercetak sebagai "?".
+- File `PENDING` yang tidak pernah diselesaikan belum dibersihkan otomatis.
+- Hanya mode terang.
 
-Rencana frontend berikutnya, setelah kebutuhan serta cakupannya disetujui:
+## Lisensi
 
-1. Menyepakati alur, konten, dan wireframe Guru–Siswa dengan stakeholder.
-2. Menyiapkan layout bersama dan komponen lintas fitur sesuai pemakaian nyata.
-3. Mengembangkan tampilan fitur secara bertahap dengan data mock, termasuk empty, loading, dan error state.
-4. Menambah pengujian interaksi dan aksesibilitas serta validasi lintas browser sesuai halaman yang dikembangkan.
-5. Mengevaluasi pembaruan ESLint dan perbaikan dependency CLI shadcn secara terkontrol.
+Proyek ini dirilis dengan lisensi [MIT](LICENSE).
