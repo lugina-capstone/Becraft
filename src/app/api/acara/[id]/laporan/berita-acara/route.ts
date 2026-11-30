@@ -4,6 +4,7 @@ import {
   renderBeritaAcaraPdf,
 } from "@/lib/berita-acara-pdf";
 import { db } from "@/lib/db";
+import { eventEndedAt, eventPhase } from "@/lib/event-rules";
 import { hasPermission, roleLabels } from "@/lib/rbac";
 import { reportFileSlug } from "@/lib/report-export";
 import { getCurrentUser } from "@/lib/session";
@@ -30,6 +31,7 @@ export async function GET(
           select: {
             id: true,
             title: true,
+            status: true,
             startsAt: true,
             endsAt: true,
             closedAt: true,
@@ -45,6 +47,15 @@ export async function GET(
         })
       : null;
   if (!event) return apiError(404, "not_found", "Acara tidak ditemukan");
+  // Selama acara masih terbuka, data peserta masih bisa berubah.
+  const phase = eventPhase(event);
+  if (phase !== "finished" && phase !== "archived") {
+    return apiError(
+      409,
+      "event_not_finished",
+      "Berita acara tersedia setelah acara selesai atau ditutup",
+    );
+  }
 
   const bytes = await renderBeritaAcaraPdf({
     number: beritaAcaraNumber(event.id, event.startsAt ?? event.createdAt),
@@ -53,11 +64,7 @@ export async function GET(
     creatorName: user.name,
     creatorRole: roleLabels[user.membership!.role],
     startsAt: event.startsAt,
-    // Acara yang ditutup lebih awal berakhir pada tanggal penutupannya.
-    endsAt:
-      event.closedAt && (!event.endsAt || event.closedAt < event.endsAt)
-        ? event.closedAt
-        : event.endsAt,
+    endsAt: eventEndedAt(event),
     generatedAt: new Date(),
     participants: event.enrollments.map((en) => ({
       name: en.user.name,

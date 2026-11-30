@@ -20,7 +20,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import {
@@ -32,6 +32,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { assessableEvents, loadEventResults } from "@/lib/event-results";
+import { eventPhase } from "@/lib/event-rules";
 import { formatDate, formatDateTime, formatScore } from "@/lib/format";
 import {
   applyReportFilters,
@@ -106,6 +107,8 @@ export default async function ReportPage({
     : "";
 
   const generatedAt = new Date();
+  const phase = eventPhase(event, generatedAt);
+  const beritaAcaraReady = phase === "finished" || phase === "archived";
   const pct = (n: number) =>
     summary.participantCount === 0 ? 0 : (n / summary.participantCount) * 100;
 
@@ -176,16 +179,28 @@ export default async function ReportPage({
             <FileSpreadsheetIcon aria-hidden="true" />
             Unduh Excel
           </a>
-          <a
-            href={`/api/acara/${event.id}/laporan/berita-acara`}
-            className={buttonVariants({
-              variant: "secondary",
-              className: "w-fit",
-            })}
-          >
-            <FileSignatureIcon aria-hidden="true" />
-            Generate berita acara
-          </a>
+          {beritaAcaraReady ? (
+            <a
+              href={`/api/acara/${event.id}/laporan/berita-acara`}
+              className={buttonVariants({
+                variant: "secondary",
+                className: "w-fit",
+              })}
+            >
+              <FileSignatureIcon aria-hidden="true" />
+              Generate berita acara
+            </a>
+          ) : (
+            <Button
+              variant="secondary"
+              className="w-fit"
+              disabled
+              title="Tersedia setelah acara selesai atau ditutup"
+            >
+              <FileSignatureIcon aria-hidden="true" />
+              Generate berita acara
+            </Button>
+          )}
         </div>
       </div>
 
