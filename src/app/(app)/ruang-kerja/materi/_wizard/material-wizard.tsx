@@ -70,7 +70,10 @@ function MaterialWizard({ data, step }: { data: Data; step: number }) {
   const [confirm, setConfirm] = React.useState(false);
   const [pending, startTransition] = React.useTransition();
   const draft = data.status === "DRAFT";
-  const heading = HEADINGS[step - 1]!;
+  const heading =
+    step === 1 && !draft
+      ? { ...HEADINGS[0]!, title: "Edit materi" }
+      : HEADINGS[step - 1]!;
   const edited =
     <T,>(set: (value: T) => void) =>
     (value: T) => {
