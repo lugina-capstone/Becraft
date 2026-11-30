@@ -57,11 +57,12 @@ export async function discardMaterialUploadAction(fileId: string) {
     },
     select: { id: true, key: true },
   });
-  if (!file) return;
+  if (!file) return false;
   await deleteObject(file.key).catch(() => undefined);
   await db.file.deleteMany({
     where: { id: file.id, materialSection: null },
   });
+  return true;
 }
 
 function fieldErrorsOf(issues: { path: PropertyKey[]; message: string }[]) {

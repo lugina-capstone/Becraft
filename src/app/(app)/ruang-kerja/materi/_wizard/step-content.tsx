@@ -109,6 +109,21 @@ function StepContent({
     if (fileId) void discardMaterialUploadAction(fileId);
   }
 
+  // Saat jenis isi berganti, berkas yang belum tersimpan dibuang; yang sudah tersimpan tetap ada sampai disimpan.
+  function discardUnsaved(key: string, fileId: string | null) {
+    if (!fileId) return;
+    void discardMaterialUploadAction(fileId).then((removed) => {
+      if (!removed) return;
+      onChange(
+        listRef.current.map((s) =>
+          s.key === key && s.fileId === fileId
+            ? { ...s, fileId: null, file: null }
+            : s,
+        ),
+      );
+    });
+  }
+
   function move(from: number, to: number) {
     if (to < 0 || to >= list.length) return;
     const next = [...list];
@@ -320,9 +335,13 @@ function StepContent({
             <SegmentedControl
               id="section-mode"
               value={[current.mode]}
-              onValueChange={(next) =>
-                next[0] && update({ mode: next[0] as WizardSection["mode"] })
-              }
+              onValueChange={(next) => {
+                if (!next[0]) return;
+                const mode = next[0] as WizardSection["mode"];
+                update({ mode });
+                if (mode !== "file")
+                  discardUnsaved(current.key, current.fileId);
+              }}
               aria-label="Jenis isi bagian"
             >
               <SegmentedControlItem value="file">
