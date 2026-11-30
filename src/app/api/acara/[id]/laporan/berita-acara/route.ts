@@ -32,6 +32,7 @@ export async function GET(
             title: true,
             startsAt: true,
             endsAt: true,
+            closedAt: true,
             createdAt: true,
             enrollments: {
               orderBy: { user: { name: "asc" } },
@@ -52,7 +53,11 @@ export async function GET(
     creatorName: user.name,
     creatorRole: roleLabels[user.membership!.role],
     startsAt: event.startsAt,
-    endsAt: event.endsAt,
+    // Acara yang ditutup lebih awal berakhir pada tanggal penutupannya.
+    endsAt:
+      event.closedAt && (!event.endsAt || event.closedAt < event.endsAt)
+        ? event.closedAt
+        : event.endsAt,
     generatedAt: new Date(),
     participants: event.enrollments.map((en) => ({
       name: en.user.name,
