@@ -138,13 +138,18 @@ export function CustomCertificateCanvas({
  */
 function telkomNameLayout(name: string) {
   const words = name.trim().split(/\s+/);
-  // Perkiraan lebar rata-rata huruf kapital tebal terhadap ukuran huruf.
-  const capacity = (size: number) => 82 / (0.75 * size);
+  // Perkiraan lebar huruf kapital tebal (em); huruf lebar dan sempit dihitung terpisah.
+  const width = (text: string) =>
+    [...text.toUpperCase()].reduce(
+      (sum, ch) =>
+        sum + (/[MW]/.test(ch) ? 1 : /[IJ\s.,'-]/.test(ch) ? 0.4 : 0.75),
+      0,
+    );
   const wrap = (size: number) => {
     const lines: string[] = [];
     for (const word of words) {
       const last = lines.at(-1);
-      if (last !== undefined && `${last} ${word}`.length <= capacity(size)) {
+      if (last !== undefined && width(`${last} ${word}`) * size <= 82) {
         lines[lines.length - 1] = `${last} ${word}`;
       } else {
         lines.push(word);
@@ -154,7 +159,7 @@ function telkomNameLayout(name: string) {
   };
   for (let size = 3.8; size > 0.8; size -= 0.05) {
     const lines = wrap(size);
-    const fits = lines.every((line) => line.length <= capacity(size));
+    const fits = lines.every((line) => width(line) * size <= 82);
     if (fits && lines.length <= (size > 2.85 ? 1 : 2)) return { size, lines };
   }
   return { size: 0.8, lines: wrap(0.8).slice(0, 2) };
