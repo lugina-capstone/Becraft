@@ -17,6 +17,7 @@ import {
   Maximize2Icon,
 } from "lucide-react";
 import type { Metadata } from "next";
+import { roleLabels } from "@/lib/rbac";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -70,7 +71,9 @@ export default async function PortfolioEventDetailPage({
           endsAt: true,
           kkm: true,
           certificateEnabled: true,
-          creator: { select: { name: true } },
+          creator: {
+            select: { name: true, membership: { select: { role: true } } },
+          },
           milestones: {
             orderBy: { order: "asc" },
             include: {
@@ -179,7 +182,9 @@ export default async function PortfolioEventDetailPage({
         <div className="flex min-w-0 flex-col gap-1.5">
           <h1 className="text-display text-foreground">{event.title}</h1>
           <p className="text-small text-muted-foreground">
-            {user.name} · Peserta &nbsp;/&nbsp; Guru: {event.creator.name}
+            {user.name} · Peserta &nbsp;/&nbsp;{" "}
+            {roleLabels[event.creator.membership?.role ?? "GURU"]}:{" "}
+            {event.creator.name}
             {event.endsAt ? ` / ${formatDate(event.endsAt)}` : ""}
           </p>
         </div>

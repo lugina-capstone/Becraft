@@ -41,7 +41,14 @@ export async function loadWorkspace(eventId: string, userId: string) {
     where: { id: eventId, status: { not: "DRAFT" } },
     include: {
       field: { select: { name: true } },
-      creator: { select: { id: true, name: true, avatarFileId: true } },
+      creator: {
+        select: {
+          id: true,
+          name: true,
+          avatarFileId: true,
+          membership: { select: { role: true } },
+        },
+      },
       organization: { select: { name: true, status: true } },
       materials: {
         where: { material: { status: { not: "DRAFT" } } },

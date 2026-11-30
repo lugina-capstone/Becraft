@@ -19,6 +19,7 @@ import {
   UploadIcon,
 } from "lucide-react";
 import type { Metadata } from "next";
+import { roleLabels } from "@/lib/rbac";
 import Link from "next/link";
 
 import { SubmissionForm } from "@/app/(app)/acara/[id]/_components/submission-form";
@@ -209,7 +210,8 @@ export default async function WorkspacePage({
           <h1 className="text-display text-foreground">{event.title}</h1>
           <p className="text-small text-muted-foreground">
             {ws.paused ? `${event.organization.name} · ` : ""}
-            Guru: {event.creator.name}
+            {roleLabels[event.creator.membership?.role ?? "GURU"]}:{" "}
+            {event.creator.name}
             {event.startsAt && event.endsAt
               ? ` · ${formatDate(event.startsAt)} – ${formatDate(event.endsAt)}`
               : ""}

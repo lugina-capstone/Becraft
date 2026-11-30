@@ -5,6 +5,7 @@ import {
   UsersIcon,
 } from "lucide-react";
 import type { Metadata } from "next";
+import { roleLabels } from "@/lib/rbac";
 import Link from "next/link";
 
 import {
@@ -123,7 +124,7 @@ export default async function ProgressPage({
     }),
     db.user.findUnique({
       where: { id: event.creatorId },
-      select: { name: true },
+      select: { name: true, membership: { select: { role: true } } },
     }),
     isTeam
       ? db.team.findMany({
@@ -392,7 +393,9 @@ export default async function ProgressPage({
             {event.startsAt && event.endsAt
               ? `${formatDate(event.startsAt)} – ${formatDate(event.endsAt)}`
               : "Jadwal belum diatur"}
-            {creator ? ` · Guru: ${creator.name}` : ""}
+            {creator
+              ? ` · ${roleLabels[creator.membership?.role ?? "GURU"]}: ${creator.name}`
+              : ""}
           </p>
         </div>
         <div className="flex w-full flex-col gap-2 lg:w-72">

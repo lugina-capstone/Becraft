@@ -11,6 +11,7 @@ import {
   LayoutTemplateIcon,
 } from "lucide-react";
 import type { Metadata } from "next";
+import { roleLabels } from "@/lib/rbac";
 import Link from "next/link";
 
 import { hrefWith, pageOf, param } from "@/app/(app)/_components/href";
@@ -92,7 +93,9 @@ export default async function BerandaPage({
             kkm: true,
             certificateEnabled: true,
             field: { select: { name: true } },
-            creator: { select: { name: true } },
+            creator: {
+              select: { name: true, membership: { select: { role: true } } },
+            },
             milestones: {
               orderBy: { order: "asc" },
               select: {
@@ -136,7 +139,9 @@ export default async function BerandaPage({
         status: true,
         startsAt: true,
         endsAt: true,
-        creator: { select: { name: true } },
+        creator: {
+          select: { name: true, membership: { select: { role: true } } },
+        },
         _count: { select: { milestones: true } },
       },
     }),
@@ -345,8 +350,13 @@ export default async function BerandaPage({
                     </h3>
                     <p className="truncate text-caption text-muted-foreground">
                       {recommendedPhaseLabel} ·{" "}
-                      {recommendedEvent._count.milestones} milestone · Guru:{" "}
-                      {recommendedEvent.creator.name}
+                      {recommendedEvent._count.milestones} milestone ·{" "}
+                      {
+                        roleLabels[
+                          recommendedEvent.creator.membership?.role ?? "GURU"
+                        ]
+                      }
+                      : {recommendedEvent.creator.name}
                     </p>
                   </div>
                   <Link
@@ -461,7 +471,12 @@ export default async function BerandaPage({
                       {featured.event.title}
                     </h3>
                     <p className="text-small text-muted-foreground">
-                      Guru: {featured.event.creator.name}
+                      {
+                        roleLabels[
+                          featured.event.creator.membership?.role ?? "GURU"
+                        ]
+                      }
+                      : {featured.event.creator.name}
                       {featured.event.startsAt && featured.event.endsAt
                         ? ` · ${formatDate(featured.event.startsAt)} – ${formatDate(featured.event.endsAt)}`
                         : ""}
