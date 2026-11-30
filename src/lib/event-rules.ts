@@ -61,6 +61,27 @@ export function eventEndedAt(event: {
   return event.endsAt;
 }
 
+/**
+ * Ketersediaan berita acara: hanya untuk acara yang sudah berakhir (data peserta tidak berubah lagi)
+ * dan benar-benar sempat berjalan, bukan yang ditutup sebelum jadwal mulainya.
+ */
+export function beritaAcaraAvailability(
+  event: Parameters<typeof eventPhase>[0] & { closedAt: Date | null },
+  now = new Date(),
+) {
+  const phase = eventPhase(event, now);
+  if (phase !== "finished" && phase !== "archived") return "open" as const;
+  if (event.closedAt && event.startsAt && event.closedAt < event.startsAt) {
+    return "never_started" as const;
+  }
+  return "ready" as const;
+}
+
+export const BERITA_ACARA_UNAVAILABLE = {
+  open: "Tersedia setelah acara selesai atau ditutup",
+  never_started: "Tidak tersedia: acara ditutup sebelum dimulai",
+} as const;
+
 /** Label status acara di halaman Admin Organisasi; acara terbit yang sudah lewat tanggal akhirnya "Selesai". */
 export function organizationEventStatus(
   event: Parameters<typeof eventPhase>[0],

@@ -4,7 +4,11 @@ import {
   renderBeritaAcaraPdf,
 } from "@/lib/berita-acara-pdf";
 import { db } from "@/lib/db";
-import { eventEndedAt, eventPhase } from "@/lib/event-rules";
+import {
+  BERITA_ACARA_UNAVAILABLE,
+  beritaAcaraAvailability,
+  eventEndedAt,
+} from "@/lib/event-rules";
 import { hasPermission, roleLabels } from "@/lib/rbac";
 import { reportFileSlug } from "@/lib/report-export";
 import { getCurrentUser } from "@/lib/session";
@@ -48,13 +52,12 @@ export async function GET(
         })
       : null;
   if (!event) return apiError(404, "not_found", "Acara tidak ditemukan");
-  // Selama acara masih terbuka, data peserta masih bisa berubah.
-  const phase = eventPhase(event);
-  if (phase !== "finished" && phase !== "archived") {
+  const availability = beritaAcaraAvailability(event);
+  if (availability !== "ready") {
     return apiError(
       409,
-      "event_not_finished",
-      "Berita acara tersedia setelah acara selesai atau ditutup",
+      availability === "open" ? "event_not_finished" : "event_never_started",
+      BERITA_ACARA_UNAVAILABLE[availability],
     );
   }
 
@@ -65,11 +68,7 @@ export async function GET(
     organizationName: user.membership!.organization.name,
     creatorName: user.name,
     creatorRole: roleLabels[user.membership!.role],
-    // Acara yang ditutup sebelum jadwal mulai tidak ditulis sebagai rentang terbalik.
-    startsAt:
-      event.startsAt && endedAt && event.startsAt > endedAt
-        ? endedAt
-        : event.startsAt,
+    startsAt: event.startsAt,
     endsAt: endedAt,
     generatedAt: new Date(),
     teamEvent: event.participantType === "TEAM",

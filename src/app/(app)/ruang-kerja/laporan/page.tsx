@@ -32,7 +32,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { assessableEvents, loadEventResults } from "@/lib/event-results";
-import { eventPhase } from "@/lib/event-rules";
+import {
+  BERITA_ACARA_UNAVAILABLE,
+  beritaAcaraAvailability,
+} from "@/lib/event-rules";
 import { formatDate, formatDateTime, formatScore } from "@/lib/format";
 import {
   applyReportFilters,
@@ -107,8 +110,7 @@ export default async function ReportPage({
     : "";
 
   const generatedAt = new Date();
-  const phase = eventPhase(event, generatedAt);
-  const beritaAcaraReady = phase === "finished" || phase === "archived";
+  const beritaAcara = beritaAcaraAvailability(event, generatedAt);
   const pct = (n: number) =>
     summary.participantCount === 0 ? 0 : (n / summary.participantCount) * 100;
 
@@ -179,7 +181,7 @@ export default async function ReportPage({
             <FileSpreadsheetIcon aria-hidden="true" />
             Unduh Excel
           </a>
-          {beritaAcaraReady ? (
+          {beritaAcara === "ready" ? (
             <a
               href={`/api/acara/${event.id}/laporan/berita-acara`}
               className={buttonVariants({
@@ -195,7 +197,7 @@ export default async function ReportPage({
               variant="secondary"
               className="w-fit"
               disabled
-              title="Tersedia setelah acara selesai atau ditutup"
+              title={BERITA_ACARA_UNAVAILABLE[beritaAcara]}
             >
               <FileSignatureIcon aria-hidden="true" />
               Generate berita acara
