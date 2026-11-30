@@ -3,6 +3,7 @@
 import {
   ArrowDownIcon,
   ArrowUpIcon,
+  CheckIcon,
   InfoIcon,
   LinkIcon,
   PlusIcon,
@@ -497,7 +498,32 @@ function StepContent({
             );
           })}
         </SectionCard>
-        <section className="flex flex-col gap-2 rounded-2xl bg-primary-50 p-5 text-small text-label">
+        <section className="flex flex-col gap-3 rounded-2xl bg-primary-50 p-5">
+          <h2 className="text-h3 text-primary-600">Tips menyusun materi</h2>
+          <ul className="flex flex-col gap-2 text-small text-label">
+            {[
+              "Satu bagian = satu topik kecil (5–15 menit).",
+              "Tutup dengan ringkasan di bagian akhir.",
+            ].map((tip) => (
+              <li key={tip} className="flex gap-2">
+                <CheckIcon
+                  aria-hidden="true"
+                  className="mt-0.5 size-4 shrink-0 text-primary-600"
+                />
+                {tip}
+              </li>
+            ))}
+            <li className="flex gap-2">
+              <InfoIcon
+                aria-hidden="true"
+                className="mt-0.5 size-4 shrink-0 text-primary-600"
+              />
+              Butuh pengumpulan &amp; nilai? Gunakan acara, lalu lampirkan
+              materi ini.
+            </li>
+          </ul>
+        </section>
+        <section className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-5 text-small text-label">
           <h2 className="text-h3 text-foreground">Ketentuan berkas</h2>
           <p>Format: PDF, PPT/PPTX, DOC/DOCX, MP4.</p>
           <p>Ukuran maks 10 MB per berkas.</p>

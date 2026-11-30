@@ -113,7 +113,7 @@ export default async function MaterialDetailPage({
         );
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex w-full max-w-250 flex-col gap-6">
       <nav className="text-small text-muted-foreground" aria-label="Breadcrumb">
         <Link href="/ruang-kerja/materi" className="hover:text-foreground">
           Materi
@@ -182,7 +182,9 @@ export default async function MaterialDetailPage({
         <StatCard
           icon={CircleCheckIcon}
           label="Selesai"
-          value={`${completed} · ${materialProgress(completed, learners)}%`}
+          value={completed}
+          delta={`${materialProgress(completed, learners)}%`}
+          tone="success"
         />
         <StatCard
           icon={ChartLineIcon}

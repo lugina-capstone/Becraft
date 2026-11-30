@@ -12,6 +12,7 @@ import { MaterialCard } from "@/components/ui/material-card";
 import { Textarea } from "@/components/ui/textarea";
 import { COVER_CLASS } from "@/lib/event-cover";
 import {
+  formatDuration,
   MATERIAL_COVERS,
   materialLevelHints,
   materialLevelLabels,
@@ -273,8 +274,12 @@ function StepInfo({
             }
             organization={data.organization.name}
             organizationLogo={data.organization.logoUrl}
+            trainer={data.trainerName}
+            levelLabel={materialLevelLabels[value.level]}
             sections={sectionCount}
-            duration={materialLevelLabels[value.level]}
+            duration={formatDuration(
+              data.sections.reduce((s, x) => s + (x.durationMinutes ?? 0), 0),
+            )}
             learners={data.learners}
             status="not-started"
             cover={value.coverColor}

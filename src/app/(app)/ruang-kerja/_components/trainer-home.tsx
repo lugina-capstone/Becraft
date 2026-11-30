@@ -4,6 +4,7 @@ import {
   CalendarIcon,
   CalendarPlusIcon,
   ClipboardCheckIcon,
+  ClockIcon,
   PlusIcon,
   UploadIcon,
   UsersIcon,
@@ -13,6 +14,7 @@ import Link from "next/link";
 import { PhaseBadge } from "@/app/(app)/jelajah/_components/phase-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { IconBox } from "@/components/ui/icon-box";
 import { Progress } from "@/components/ui/progress";
 import { StatCard } from "@/components/ui/stat-card";
 import { db } from "@/lib/db";
@@ -21,6 +23,8 @@ import { daysAgo, formatDate, formatRelative, greeting } from "@/lib/format";
 import { countPendingReview } from "@/lib/review-queue";
 
 const linkClass = "flex items-center gap-1 text-small-strong text-primary-600";
+
+const EVENT_TONES = ["blue", "sage", "peach"] as const;
 
 const ACTIVITY_LIMIT = 5;
 const activitySelect = {
@@ -116,7 +120,7 @@ export async function TrainerHome({
     .slice(0, ACTIVITY_LIMIT);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex w-full max-w-250 flex-col gap-6">
       <section className="flex flex-col gap-5 rounded-2xl bg-primary-600 p-5 text-inverse sm:p-7 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex max-w-xl flex-col gap-2">
           <p className="text-overline text-primary-100">
@@ -209,7 +213,7 @@ export async function TrainerHome({
             />
           ) : (
             <ul className="flex flex-col gap-3">
-              {events.map((e) => {
+              {events.map((e, i) => {
                 const done = e.milestones.reduce(
                   (s, m) => s + m.submissions.length,
                   0,
@@ -217,11 +221,21 @@ export async function TrainerHome({
                 const tasks = e._count.enrollments * e._count.milestones;
                 const percent =
                   tasks === 0 ? 0 : Math.round((done / tasks) * 100);
+                const phase = eventPhase(e);
+                const date =
+                  phase === "upcoming" && e.startsAt
+                    ? `Mulai ${formatDate(e.startsAt)}`
+                    : e.endsAt && `Berakhir ${formatDate(e.endsAt)}`;
                 return (
                   <li
                     key={e.id}
                     className="flex flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row sm:items-center sm:justify-between"
                   >
+                    <IconBox
+                      icon={CalendarIcon}
+                      tone={EVENT_TONES[i % EVENT_TONES.length]}
+                      className="hidden sm:flex"
+                    />
                     <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                       <Link
                         href={`/ruang-kerja/tugas/${e.id}`}
@@ -244,10 +258,11 @@ export async function TrainerHome({
                       </div>
                     </div>
                     <div className="flex flex-col gap-1 sm:items-end">
-                      <PhaseBadge phase={eventPhase(e)} />
-                      {e.endsAt && (
-                        <span className="text-caption text-muted-foreground">
-                          Berakhir {formatDate(e.endsAt)}
+                      <PhaseBadge phase={phase} />
+                      {date && (
+                        <span className="flex items-center gap-1.5 text-caption text-muted-foreground">
+                          <ClockIcon aria-hidden="true" className="size-3.5" />
+                          {date}
                         </span>
                       )}
                     </div>
@@ -307,7 +322,7 @@ export async function TrainerHome({
                           {count}
                         </span>
                         <span className="text-caption text-muted-foreground">
-                          peserta
+                          enroll
                         </span>
                       </span>
                     </li>

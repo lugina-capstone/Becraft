@@ -5,12 +5,15 @@ function WizardActionBar({
   step,
   total,
   back,
+  align = "between",
   children,
   className,
 }: {
   step: number;
   total: number;
   back?: React.ReactNode;
+  /** `end`: semua tombol rata kanan tanpa info langkah (Figma wizard Materi). */
+  align?: "between" | "end";
   /** Aksi di kanan, mis. Simpan draf + Lanjut. */
   children: React.ReactNode;
   className?: string;
@@ -23,11 +26,23 @@ function WizardActionBar({
         className,
       )}
     >
-      {back}
-      <p className="min-w-0 flex-1 text-small text-subtle">
-        Langkah {step} dari {total}
-      </p>
-      <div className="flex w-full gap-3 sm:w-auto [&>*]:flex-1 sm:[&>*]:flex-none">
+      {align === "between" && back}
+      {align === "between" ? (
+        <p className="min-w-0 flex-1 text-small text-subtle">
+          Langkah {step} dari {total}
+        </p>
+      ) : (
+        <p className="sr-only">
+          Langkah {step} dari {total}
+        </p>
+      )}
+      <div
+        className={cn(
+          "flex w-full gap-3 sm:w-auto [&>*]:flex-1 sm:[&>*]:flex-none",
+          align === "end" && "flex-wrap sm:ml-auto",
+        )}
+      >
+        {align === "end" && back}
         {children}
       </div>
     </div>
