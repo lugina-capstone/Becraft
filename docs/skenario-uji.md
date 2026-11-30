@@ -55,7 +55,7 @@ Ada juga satu akun Peserta yang sudah dihapus (tanpa login): kiriman dan nilainy
 | Pameran Karya Akhir Semester      | `guru`              | Individu | Draf lengkap, siap diterbitkan                                    |
 | Kelas Kilat Desain Logo           | `guru`              | Individu | Ditutup lebih awal                                                |
 | Lomba Maskot Sekolah 2025         | `guru`              | Individu | Diarsipkan                                                        |
-| Kompetisi Infografis Kemerdekaan  | `guru2`             | Individu | Selesai; dinilai Asesor; 2 lulus, 1 tidak lulus, 1 akun dihapus   |
+| Kompetisi Infografis Kemerdekaan  | `guru2`             | Individu | Selesai; dinilai `guru2`; 2 lulus, 1 tidak lulus, 1 akun dihapus  |
 | Proyek Aplikasi Kantin Sekolah    | `asesor`            | Tim      | Akan datang; undangan diterima, menunggu, dan ditolak             |
 | Hackathon Aplikasi Sekolah        | `asesor`            | Tim      | Berjalan; tim penuh, undangan dibatalkan, dinilai/menunggu/revisi |
 | Tantangan Desain Kartu Nama       | `trainer`           | Individu | Akan datang, belum ada peserta, materi khusus acara terlampir     |
@@ -90,7 +90,7 @@ Ada juga satu akun Peserta yang sudah dihapus (tanpa login): kiriman dan nilainy
 3. Buat acara baru (individu dan tim), buat rubrik baru, dan lampirkan materi Trainer.
 4. Edit "Rubrik Presentasi Karya" (belum dipakai); edit "Rubrik Desain Poster" (sudah dipakai, menjadi versi baru).
 5. Sebagai `guru`, pastikan tidak bisa mengubah "Rubrik Infografis" milik `guru2`.
-6. Buka Pantau Progres, Rekap, dan Laporan untuk acara berjalan, ditutup, diarsipkan, dan (sebagai `guru2`) selesai.
+6. Buka Pantau Progres, Rekap, dan Laporan untuk acara berjalan, ditutup, diarsipkan, dan (sebagai `guru2`) selesai. Sebagai `guru2`, lihat juga nilai di "Kompetisi Infografis Kemerdekaan", termasuk baris "Akun dihapus".
 7. Pastikan menu Materi tidak tersedia dan `/ruang-kerja/materi` ditolak; ajukan Trainer sebagai `guru2`.
 
 ### Asesor (`asesor`)
@@ -101,7 +101,9 @@ Ada juga satu akun Peserta yang sudah dihapus (tanpa login): kiriman dan nilainy
    dan Peserta Acara: ketua `peserta` dan anggota `nanda` yang sudah diterima. Undangan
    yang menunggu (`rizky`) atau ditolak (`ayu`) tidak tampil bagi pengajar; periksa dari
    akun Peserta.
-4. Lihat nilai yang diberikan di "Kompetisi Infografis Kemerdekaan", termasuk baris "Akun dihapus".
+4. Pastikan "Kompetisi Infografis Kemerdekaan" (milik `guru2`) tidak tampil di Peserta Acara,
+   Galeri Karya, dan Laporan, dan URL langsungnya ditolak: pengajar hanya mengakses acara
+   buatannya sendiri.
 5. Lihat notifikasi pengajuan Trainer ditolak, lalu ajukan ulang dengan topik lain.
 
 ### Trainer (`trainer`)

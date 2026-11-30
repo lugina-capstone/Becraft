@@ -571,7 +571,7 @@ export async function seedScenarios(
     },
   });
 
-  // --- Acara selesai: dibuat Guru lain, dinilai Asesor, ada lulus, tidak lulus, dan akun terhapus ---
+  // --- Acara selesai: dibuat dan dinilai Guru lain, ada lulus, tidak lulus, dan akun terhapus ---
   const infografis = await db.event.create({
     data: {
       organizationId: demoOrg.id,
@@ -611,14 +611,14 @@ export async function seedScenarios(
     await submit(riset!, user.id, {
       scores: first,
       rubric: rubrikInfografis,
-      graderId: rina.id,
+      graderId: sari.id,
       daysAgo: 36,
       text: index === 1,
     });
     await submit(infografisFinal!, user.id, {
       scores: second,
       rubric: rubrikInfografis,
-      graderId: rina.id,
+      graderId: sari.id,
       daysAgo: 13,
     });
     const finalScore = (percent(first) + percent(second)) / 2;
