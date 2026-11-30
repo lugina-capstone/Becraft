@@ -134,7 +134,7 @@ export function CustomCertificateCanvas({
 
 /** Ukuran nama (cqw) yang mengecil agar tetap satu baris, seperti pada PDF. */
 const telkomNameSize = (name: string) =>
-  Math.min(3.8, Math.max(1.9, 82 / (name.length * 0.7)));
+  Math.min(3.8, 82 / (name.length * 0.7));
 
 /** Tampilan bawaan "Telkom University": latar desain kampus, ukuran teks mengikuti lebar kanvas. */
 export function TelkomCertificateCanvas({
