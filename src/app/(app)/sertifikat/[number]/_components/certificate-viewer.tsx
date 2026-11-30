@@ -133,7 +133,20 @@ export function CustomCertificateCanvas({
 }
 
 /** Tampilan bawaan "Telkom University": latar desain kampus, ukuran teks mengikuti lebar kanvas. */
-function TelkomCertificateCanvas({ data }: { data: CertificateViewerData }) {
+export function TelkomCertificateCanvas({
+  data,
+}: {
+  data: Pick<
+    CertificateViewerData,
+    | "number"
+    | "recipient"
+    | "eventTitle"
+    | "issuer"
+    | "signer"
+    | "issuedDateLabel"
+    | "issuedLongDateLabel"
+  >;
+}) {
   return (
     <article
       aria-label="Sertifikat"

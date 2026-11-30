@@ -9,10 +9,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { CustomCertificateCanvas } from "@/app/(app)/sertifikat/[number]/_components/certificate-viewer";
+import {
+  CustomCertificateCanvas,
+  TelkomCertificateCanvas,
+} from "@/app/(app)/sertifikat/[number]/_components/certificate-viewer";
 import { buttonVariants } from "@/components/ui/button";
 import { loadCertificate, previewCustomTemplate } from "@/lib/certificate";
-import { formatDate, formatDateTime, formatScore } from "@/lib/format";
+import {
+  formatDate,
+  formatDateTime,
+  formatLongDate,
+  formatScore,
+} from "@/lib/format";
 import { requireUser } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Sertifikat Terbit" };
@@ -103,6 +111,21 @@ export default async function CertificateIssuedPage({
                 issuedDateLabel={formatDate(data.issuedAt)}
                 finalScoreLabel={formatScore(data.finalScore)}
                 pdfHref={pdfHref}
+              />
+            ) : data.layout === "telkom" ? (
+              <TelkomCertificateCanvas
+                data={{
+                  number: data.number,
+                  recipient: data.recipient,
+                  eventTitle: data.eventTitle,
+                  issuer: data.issuer,
+                  signer: data.signer,
+                  issuedDateLabel: formatDate(data.issuedAt),
+                  issuedLongDateLabel: formatLongDate(data.issuedAt).replace(
+                    /^[^,]+, /,
+                    "",
+                  ),
+                }}
               />
             ) : (
               <article
