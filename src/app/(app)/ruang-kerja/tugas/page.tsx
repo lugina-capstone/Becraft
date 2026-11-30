@@ -66,6 +66,7 @@ type Row = {
   version: number | null;
   score: number | null;
   overdueRevision?: boolean;
+  revisionIn?: boolean;
 };
 
 function initials(name: string) {
@@ -145,7 +146,6 @@ export default async function TasksPage({
   });
 
   const rows: Row[] = [];
-  let revisionsIn = 0;
   for (const ev of events) {
     const started = Boolean(ev.startsAt && ev.startsAt <= now);
     const isTeam = ev.participantType === "TEAM";
@@ -185,7 +185,6 @@ export default async function TasksPage({
             : awaitsReview(latest, now)
               ? "perlu"
               : "menunggu";
-        if (latest.status === "SUBMITTED" && latest.version > 1) revisionsIn++;
         rows.push({
           ...base,
           tab: tabOf,
@@ -203,22 +202,25 @@ export default async function TasksPage({
           version: latest.version,
           score: latest.grade?.score ?? null,
           overdueRevision,
+          revisionIn: latest.status === "SUBMITTED" && latest.version > 1,
         });
       }
     }
   }
 
+  // Kartu ringkasan dan angka tab mengikuti acara, milestone, dan pencarian yang dipilih.
+  const scoped = rows.filter(
+    (r) =>
+      (!q || r.name.toLowerCase().includes(q)) &&
+      (!eventFilter || r.eventId === eventFilter) &&
+      (!orderFilter || String(r.milestoneOrder) === orderFilter),
+  );
   const counts = Object.fromEntries(
-    TABS.map((t) => [t.value, rows.filter((r) => r.tab === t.value).length]),
+    TABS.map((t) => [t.value, scoped.filter((r) => r.tab === t.value).length]),
   ) as Record<Tab, number>;
-  const filtered = rows
-    .filter(
-      (r) =>
-        r.tab === tab &&
-        (!q || r.name.toLowerCase().includes(q)) &&
-        (!eventFilter || r.eventId === eventFilter) &&
-        (!orderFilter || String(r.milestoneOrder) === orderFilter),
-    )
+  const revisionsIn = scoped.filter((r) => r.revisionIn).length;
+  const filtered = scoped
+    .filter((r) => r.tab === tab)
     .sort((a, b) =>
       tab === "sudah"
         ? b.at.getTime() - a.at.getTime()
