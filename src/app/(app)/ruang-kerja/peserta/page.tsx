@@ -7,6 +7,7 @@ import {
   UsersIcon,
 } from "lucide-react";
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import Link from "next/link";
 
 import {
@@ -73,6 +74,8 @@ export default async function ParticipantsPage({
   }
 
   const event = events.find((e) => e.id === selectedId) ?? null;
+  // ID yang diisi tetapi bukan acara milik pengajar ini tidak disamakan dengan "belum memilih".
+  if (!event && selectedId && selectedId !== "semua") notFound();
 
   // #34 Empty state awal sebelum memilih acara.
   if (!event) {

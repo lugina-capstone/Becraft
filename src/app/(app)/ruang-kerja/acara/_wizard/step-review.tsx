@@ -16,6 +16,7 @@ import {
   isValidDate,
   parseWibInput,
 } from "@/lib/format";
+import { milestoneDueOrderViolations } from "@/lib/event-rules";
 import { formatLabels } from "@/lib/validations/event";
 
 /** Langkah 5: tinjau seluruh isian sebelum terbit. */
@@ -74,8 +75,18 @@ function StepReview({
       "Setiap milestone memakai rubrik",
       data.milestones.every((m) => m.rubricId),
     ],
+    [
+      "Tenggat milestone berurutan",
+      milestoneDueOrderViolations(
+        data.milestones.map((m) => {
+          const due = m.dueAt ? parseWibInput(m.dueAt) : null;
+          return due && isValidDate(due) ? due : null;
+        }),
+      ).length === 0,
+    ],
     ["Survei milestone disiapkan otomatis", true],
   ] as const;
+  const ready = data.issues.length === 0 && checks.every(([, ok]) => ok);
 
   return (
     <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
@@ -163,7 +174,7 @@ function StepReview({
           </p>
         </SectionCard>
         <SectionCard
-          title="Siap diterbitkan"
+          title={ready ? "Siap diterbitkan" : "Belum siap diterbitkan"}
           bodyClassName="gap-2 px-4 pb-5 sm:px-5"
         >
           {checks.map(([label, ok]) => (
