@@ -209,6 +209,7 @@ export default async function ParticipantsPage({
           <SearchParamSelect
             name="acara"
             label="Pilih acara"
+            defaultValue=""
             options={events.map((e) => ({ value: e.id, label: e.title }))}
           />
         </div>

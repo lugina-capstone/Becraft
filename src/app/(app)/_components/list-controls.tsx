@@ -94,9 +94,11 @@ function SearchParamSelect({
     <Select
       items={options}
       value={current}
-      onValueChange={(value) =>
-        update(name, value === defaultValue ? "" : String(value ?? ""))
-      }
+      onValueChange={(value) => {
+        // Base UI mengirim `null` saat opsi terpilih hilang dari `items`; itu bukan pilihan pengguna.
+        if (value == null) return;
+        update(name, value === defaultValue ? "" : String(value));
+      }}
     >
       <SelectTrigger aria-label={label} className="w-full">
         <SelectValue />
