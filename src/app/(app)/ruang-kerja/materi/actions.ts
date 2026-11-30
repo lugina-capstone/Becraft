@@ -39,6 +39,31 @@ async function removeUnusedFiles(fileIds: (string | null)[]) {
   await db.file.deleteMany({ where: { id: { in: files.map((f) => f.id) } } });
 }
 
+/** Buang berkas yang diunggah di wizard lalu dilepas sebelum bagiannya disimpan. */
+export async function discardMaterialUploadAction(fileId: string) {
+  const { user } = await requireTrainer();
+  const file = await db.file.findFirst({
+    where: {
+      id: fileId,
+      ownerId: user.id,
+      userAvatar: null,
+      organizationLogo: null,
+      milestoneAttachment: null,
+      submission: null,
+      submissionAttachment: null,
+      submissionDraftFile: null,
+      materialSection: null,
+      certificateTemplate: null,
+    },
+    select: { id: true, key: true },
+  });
+  if (!file) return;
+  await deleteObject(file.key).catch(() => undefined);
+  await db.file.deleteMany({
+    where: { id: file.id, materialSection: null },
+  });
+}
+
 function fieldErrorsOf(issues: { path: PropertyKey[]; message: string }[]) {
   const errors: Record<string, string> = {};
   for (const issue of issues) {

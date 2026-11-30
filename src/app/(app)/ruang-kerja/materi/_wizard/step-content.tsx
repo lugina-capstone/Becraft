@@ -14,6 +14,7 @@ import {
 import * as React from "react";
 
 import { SectionCard } from "@/app/(app)/_components/section-card";
+import { discardMaterialUploadAction } from "@/app/(app)/ruang-kerja/materi/actions";
 import type { WizardSection } from "@/app/(app)/ruang-kerja/materi/_wizard/load";
 import type { Errors } from "@/app/(app)/ruang-kerja/materi/_wizard/material-wizard";
 import { Badge } from "@/components/ui/badge";
@@ -103,6 +104,11 @@ function StepContent({
     onChange(list.map((s, i) => (i === index ? { ...s, ...patch } : s)));
   }
 
+  // Berkas yang sudah tersimpan di bagian tidak ikut terhapus; server hanya membuang yang belum terpakai.
+  function discard(fileId: string | null | undefined) {
+    if (fileId) void discardMaterialUploadAction(fileId);
+  }
+
   function move(from: number, to: number) {
     if (to < 0 || to >= list.length) return;
     const next = [...list];
@@ -113,6 +119,7 @@ function StepContent({
   }
 
   function remove(at: number) {
+    discard(list[at]?.fileId);
     if (list.length === 1) return onChange([emptySection()]);
     onChange(list.filter((_, i) => i !== at));
     setActive(Math.max(0, at - 1));
@@ -344,7 +351,10 @@ function StepContent({
                     <IconButton
                       label={`Hapus ${current.file.name}`}
                       size="icon-sm"
-                      onClick={() => update({ fileId: null, file: null })}
+                      onClick={() => {
+                        discard(current.fileId);
+                        update({ fileId: null, file: null });
+                      }}
                     >
                       <Trash2Icon aria-hidden="true" />
                     </IconButton>

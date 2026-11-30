@@ -17,6 +17,7 @@ import {
   saveMaterialInfoAction,
   saveMaterialPublishAction,
   saveMaterialSectionsAction,
+  discardMaterialUploadAction,
   type MaterialActionState,
 } from "@/app/(app)/ruang-kerja/materi/actions";
 import type { MaterialWizardData } from "@/app/(app)/ruang-kerja/materi/_wizard/load";
@@ -121,6 +122,9 @@ function MaterialWizard({ data, step }: { data: Data; step: number }) {
             if (i === -1 || !savedIds[i]) return s;
             const fileDropped =
               submitted[i].mode !== "file" && s.fileId === submitted[i].fileId;
+            if (fileDropped && s.fileId) {
+              void discardMaterialUploadAction(s.fileId);
+            }
             return fileDropped
               ? { ...s, id: savedIds[i], fileId: null, file: null }
               : { ...s, id: savedIds[i] };
