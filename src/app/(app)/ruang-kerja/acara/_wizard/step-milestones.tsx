@@ -79,7 +79,13 @@ function StepMilestones({
   function add(copyFrom?: WizardMilestone) {
     if (list.length >= MAX_MILESTONES) return;
     const next = copyFrom
-      ? { ...copyFrom, id: undefined, title: `${copyFrom.title} (salinan)` }
+      ? {
+          ...copyFrom,
+          id: undefined,
+          title: `${copyFrom.title} (salinan)`,
+          // Tenggat harus setelah milestone sebelumnya, jadi tidak ikut disalin.
+          dueAt: "",
+        }
       : emptyMilestone();
     onChange([...list, next]);
     setActive(list.length);
