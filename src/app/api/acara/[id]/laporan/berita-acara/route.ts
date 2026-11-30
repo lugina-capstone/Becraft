@@ -32,6 +32,7 @@ export async function GET(
             id: true,
             title: true,
             status: true,
+            participantType: true,
             startsAt: true,
             endsAt: true,
             closedAt: true,
@@ -66,6 +67,7 @@ export async function GET(
     startsAt: event.startsAt,
     endsAt: eventEndedAt(event),
     generatedAt: new Date(),
+    teamEvent: event.participantType === "TEAM",
     participants: event.enrollments.map((en) => ({
       name: en.user.name,
       team: en.team?.name ?? null,

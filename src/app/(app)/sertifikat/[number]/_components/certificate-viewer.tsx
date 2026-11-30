@@ -132,6 +132,10 @@ export function CustomCertificateCanvas({
   );
 }
 
+/** Ukuran nama (cqw) yang mengecil agar tetap satu baris, seperti pada PDF. */
+const telkomNameSize = (name: string) =>
+  Math.min(3.8, Math.max(1.9, 82 / (name.length * 0.7)));
+
 /** Tampilan bawaan "Telkom University": latar desain kampus, ukuran teks mengikuti lebar kanvas. */
 export function TelkomCertificateCanvas({
   data,
@@ -162,7 +166,10 @@ export function TelkomCertificateCanvas({
       </span>
       <div className="absolute inset-x-[9%] top-[22.8%] flex flex-col items-center gap-[2.2cqw] leading-none">
         <span className="text-[1.9cqw]">Diberikan Kepada</span>
-        <span className="text-[3.8cqw] font-bold uppercase">
+        <span
+          style={{ fontSize: `${telkomNameSize(data.recipient)}cqw` }}
+          className="font-bold whitespace-nowrap uppercase"
+        >
           {data.recipient}
         </span>
       </div>

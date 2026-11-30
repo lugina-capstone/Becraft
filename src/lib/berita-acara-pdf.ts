@@ -13,6 +13,8 @@ export interface BeritaAcaraInput {
   startsAt: Date | null;
   endsAt: Date | null;
   generatedAt: Date;
+  /** Acara tim selalu memuat kolom Kelompok, juga saat belum ada peserta. */
+  teamEvent?: boolean;
   participants: readonly { name: string; team: string | null }[];
 }
 
@@ -101,7 +103,8 @@ export async function renderBeritaAcaraPdf(
   const regular = await pdf.embedFont(StandardFonts.TimesRoman);
   const bold = await pdf.embedFont(StandardFonts.TimesRomanBold);
   const usableWidth = PAGE_WIDTH - MARGIN_X * 2;
-  const hasTeams = input.participants.some((p) => p.team);
+  const hasTeams =
+    Boolean(input.teamEvent) || input.participants.some((p) => p.team);
 
   const pages = [pdf.addPage([PAGE_WIDTH, PAGE_HEIGHT])];
   let page = pages[0]!;
