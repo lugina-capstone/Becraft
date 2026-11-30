@@ -142,7 +142,7 @@ function telkomNameLayout(name: string) {
   const width = (text: string) =>
     [...text.toUpperCase()].reduce(
       (sum, ch) =>
-        sum + (/[MW]/.test(ch) ? 1 : /[IJ\s.,'-]/.test(ch) ? 0.4 : 0.75),
+        sum + (/[MW]/.test(ch) ? 1 : /[I\s.,']/.test(ch) ? 0.4 : 0.78),
       0,
     );
   const wrap = (size: number) => {
@@ -181,6 +181,21 @@ export function TelkomCertificateCanvas({
   >;
 }) {
   const name = telkomNameLayout(data.recipient);
+  // Lebar huruf di atas hanya perkiraan; bila nama tetap lebih lebar dari kanvas, perkecil sesuai ukuran nyata.
+  const nameRef = React.useRef<HTMLSpanElement>(null);
+  React.useLayoutEffect(() => {
+    const fit = () => {
+      const el = nameRef.current;
+      const available = el?.parentElement?.clientWidth;
+      if (!el || !available) return;
+      el.style.transform = "";
+      const ratio = available / el.scrollWidth;
+      if (ratio < 1) el.style.transform = `scale(${ratio})`;
+    };
+    fit();
+    // Ukur ulang setelah font web selesai dimuat.
+    void document.fonts?.ready.then(fit);
+  }, [data.recipient]);
   return (
     <article
       aria-label="Sertifikat"
@@ -197,6 +212,7 @@ export function TelkomCertificateCanvas({
       <div className="absolute inset-x-[9%] top-[22.8%] flex flex-col items-center gap-[2.2cqw] leading-none">
         <span className="text-[1.9cqw]">Diberikan Kepada</span>
         <span
+          ref={nameRef}
           style={{ fontSize: `${name.size}cqw` }}
           className="flex flex-col items-center gap-[0.25em] font-bold whitespace-nowrap uppercase"
         >
