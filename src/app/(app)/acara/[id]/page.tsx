@@ -35,7 +35,7 @@ import { Progress } from "@/components/ui/progress";
 import { WebLink } from "@/components/ui/web-link";
 import { db } from "@/lib/db";
 import { COVER_CLASS } from "@/lib/event-cover";
-import { finalScore } from "@/lib/event-rules";
+import { eventEndedAt, finalScore } from "@/lib/event-rules";
 import {
   formatDate,
   formatDateTime,
@@ -119,6 +119,7 @@ export default async function WorkspacePage({
   const sp = await searchParams;
   const ws = await loadWorkspace(id, user.id);
   const { event, milestones } = ws;
+  const endedAt = eventEndedAt(event);
   const tab = sp.tab === "materi" ? "materi" : "milestone";
   const materialProgress = new Map(
     (tab === "materi"
@@ -244,8 +245,8 @@ export default async function WorkspacePage({
           tone="warning"
           icon={ClockIcon}
           title={
-            event.endsAt
-              ? `Acara telah berakhir pada ${formatDate(event.endsAt)}`
+            endedAt
+              ? `Acara telah berakhir pada ${formatDate(endedAt)}`
               : "Acara telah berakhir"
           }
         >

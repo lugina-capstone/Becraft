@@ -28,6 +28,17 @@ export function eventPhase(
   return "ongoing";
 }
 
+/** Waktu acara benar-benar berakhir: saat ditutup lebih awal, atau jadwal akhirnya. */
+export function eventEndedAt(event: {
+  endsAt: Date | null;
+  closedAt: Date | null;
+}) {
+  if (event.closedAt && (!event.endsAt || event.closedAt < event.endsAt)) {
+    return event.closedAt;
+  }
+  return event.endsAt;
+}
+
 /** Label status acara di halaman Admin Organisasi; acara terbit yang sudah lewat tanggal akhirnya "Selesai". */
 export function organizationEventStatus(
   event: Parameters<typeof eventPhase>[0],

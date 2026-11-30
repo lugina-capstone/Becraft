@@ -5,6 +5,7 @@ import {
   canInviteToTeam,
   canRemoveTeamMember,
   certificateNumber,
+  eventEndedAt,
   eventPhase,
   finalScore,
   milestoneScore,
@@ -157,6 +158,26 @@ describe("event rules", () => {
 
   it("nomor sertifikat memakai tahun terbit dan kode acak kapital", () => {
     expect(certificateNumber("a1b2c3d4", now)).toBe("BCR-2026-A1B2C3D4");
+  });
+});
+
+describe("eventEndedAt", () => {
+  const endsAt = new Date("2026-12-19T16:59:00.000Z");
+  const closedEarly = new Date("2026-11-29T18:00:00.000Z");
+
+  it("memakai waktu penutupan jika acara ditutup sebelum jadwal akhir", () => {
+    expect(eventEndedAt({ endsAt, closedAt: closedEarly })).toBe(closedEarly);
+    expect(eventEndedAt({ endsAt: null, closedAt: closedEarly })).toBe(
+      closedEarly,
+    );
+  });
+
+  it("memakai jadwal akhir jika acara tidak ditutup lebih awal", () => {
+    expect(eventEndedAt({ endsAt, closedAt: null })).toBe(endsAt);
+    expect(
+      eventEndedAt({ endsAt, closedAt: new Date("2026-12-20T00:00:00.000Z") }),
+    ).toBe(endsAt);
+    expect(eventEndedAt({ endsAt: null, closedAt: null })).toBeNull();
   });
 });
 
