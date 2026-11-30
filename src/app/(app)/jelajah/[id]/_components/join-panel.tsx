@@ -41,6 +41,7 @@ function JoinPanel({
   endsAt,
   dateRange,
   creatorName,
+  creatorRole,
   milestoneCount,
   maxTeamMembers,
   userName,
@@ -58,6 +59,7 @@ function JoinPanel({
   endsAt: string;
   dateRange: string;
   creatorName: string;
+  creatorRole: string;
   milestoneCount: number;
   maxTeamMembers?: number;
   userName: string;
@@ -184,7 +186,7 @@ function JoinPanel({
             <div className="flex min-w-0 flex-col gap-1">
               <p className="text-h3 text-label">{title}</p>
               <p className="text-caption text-muted-foreground">
-                {dateRange} · Guru: {creatorName}
+                {dateRange} · {creatorRole}: {creatorName}
               </p>
               <p className="text-caption text-muted-foreground">
                 {milestoneCount} milestone ·{" "}

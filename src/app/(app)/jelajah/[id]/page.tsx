@@ -23,6 +23,7 @@ import { eventPhase, maskEmail } from "@/lib/event-rules";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { logoUrlOf } from "@/lib/organization-access";
 import { hasStarted, requireParticipant } from "@/lib/participant-access";
+import { roleLabels } from "@/lib/rbac";
 import { formatLabels } from "@/lib/validations/event";
 
 export const metadata: Metadata = { title: "Detail acara" };
@@ -47,7 +48,9 @@ export default async function EventDetailPage({
     },
     include: {
       field: { select: { name: true } },
-      creator: { select: { name: true } },
+      creator: {
+        select: { name: true, membership: { select: { role: true } } },
+      },
       organization: {
         select: {
           id: true,
@@ -167,7 +170,10 @@ export default async function EventDetailPage({
             <Building2Icon aria-hidden="true" className="size-4" />
             {event.organization.name}
           </span>
-          <span>Guru: {event.creator.name}</span>
+          <span>
+            {roleLabels[event.creator.membership?.role ?? "GURU"]}:{" "}
+            {event.creator.name}
+          </span>
           <span>
             {event.milestones.length} milestone berurutan
             {isTeam
@@ -341,6 +347,7 @@ export default async function EventDetailPage({
             endsAt={wib(event.endsAt)}
             dateRange={dateRange}
             creatorName={event.creator.name}
+            creatorRole={roleLabels[event.creator.membership?.role ?? "GURU"]}
             milestoneCount={event.milestones.length}
             maxTeamMembers={event.maxTeamMembers ?? undefined}
             userName={user.name}
@@ -369,7 +376,10 @@ export default async function EventDetailPage({
             </div>
             <dl className="flex flex-col gap-2 border-t border-border pt-3 text-small">
               <div className="flex justify-between gap-3">
-                <dt className="text-muted-foreground">Guru pembimbing</dt>
+                <dt className="text-muted-foreground">
+                  {roleLabels[event.creator.membership?.role ?? "GURU"]}{" "}
+                  pembimbing
+                </dt>
                 <dd className="text-right text-small-strong">
                   {event.creator.name}
                 </dd>

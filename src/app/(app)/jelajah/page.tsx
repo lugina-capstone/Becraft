@@ -97,7 +97,9 @@ export default async function JelajahPage({
       take: pageSize,
       include: {
         field: { select: { name: true } },
-        creator: { select: { name: true } },
+        creator: {
+          select: { name: true, membership: { select: { role: true } } },
+        },
         organization: {
           select: {
             name: true,
