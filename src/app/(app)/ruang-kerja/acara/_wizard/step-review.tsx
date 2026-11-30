@@ -84,7 +84,12 @@ function StepReview({
         }),
       ).length === 0,
     ],
-    ["Survei milestone disiapkan otomatis", true],
+    [
+      data.milestones.some((m) => m.surveyEnabled)
+        ? "Survei milestone disiapkan otomatis"
+        : "Semua milestone berjalan tanpa survei",
+      true,
+    ],
   ] as const;
   const ready = data.issues.length === 0 && checks.every(([, ok]) => ok);
 
@@ -136,7 +141,7 @@ function StepReview({
                   : "–"
               }
               formats={m.formats.map((f) => formatLabels[f])}
-              hasSurvey
+              hasSurvey={m.surveyEnabled}
               status={
                 <span className="text-caption text-muted-foreground">
                   Rubrik:{" "}

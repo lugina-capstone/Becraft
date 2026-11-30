@@ -22,6 +22,7 @@ const data = {
   title: "Kompetensi Desain",
   issuer: "Becraft",
   signer: "Bu Sari",
+  layout: "custom",
   customTemplate: {
     fileId: "file-1",
     fileKey: "files/guru-1/templat.pdf",
@@ -45,5 +46,16 @@ describe("renderCertificatePdf", () => {
     expect(logged).toHaveBeenCalledTimes(1);
     expect(logged.mock.calls[0]!.join(" ")).toContain("BCR-2026-ABC123");
     expect(logged.mock.calls[0]!.join(" ")).toContain("NoSuchKey");
+  });
+
+  it("merender templat bawaan Telkom University", async () => {
+    const pdf = await renderCertificatePdf({
+      ...data,
+      layout: "telkom",
+      customTemplate: null,
+    });
+
+    // Latar desain ikut tertanam, jadi berkasnya jauh lebih besar dari templat teks biasa.
+    expect(pdf.length).toBeGreaterThan(50_000);
   });
 });

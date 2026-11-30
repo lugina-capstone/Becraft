@@ -32,6 +32,10 @@ export type CertificateViewerData = {
   signer: string;
   finalScoreLabel: string;
   pdfHref: string;
+  /** Kunci tampilan bawaan, mis. "telkom". */
+  layout?: string;
+  /** Tanggal terbit panjang untuk tampilan Telkom, mis. "12 Desember 2026". */
+  issuedLongDateLabel?: string;
   customTemplate?: CertificateCustomTemplateView | null;
 };
 
@@ -128,6 +132,115 @@ export function CustomCertificateCanvas({
   );
 }
 
+/**
+ * Baris dan ukuran nama (cqw) mengikuti PDF: mengecil sampai 2,85 agar muat satu baris,
+ * lebih panjang dari itu dipecah per kata menjadi paling banyak dua baris.
+ */
+function telkomNameLayout(name: string) {
+  const words = name.trim().split(/\s+/);
+  // Perkiraan lebar huruf kapital tebal (em); huruf lebar dan sempit dihitung terpisah.
+  const width = (text: string) =>
+    [...text.toUpperCase()].reduce(
+      (sum, ch) =>
+        sum + (/[MW]/.test(ch) ? 1 : /[I\s.,']/.test(ch) ? 0.4 : 0.78),
+      0,
+    );
+  const wrap = (size: number) => {
+    const lines: string[] = [];
+    for (const word of words) {
+      const last = lines.at(-1);
+      if (last !== undefined && width(`${last} ${word}`) * size <= 82) {
+        lines[lines.length - 1] = `${last} ${word}`;
+      } else {
+        lines.push(word);
+      }
+    }
+    return lines;
+  };
+  for (let size = 3.8; size > 0.8; size -= 0.05) {
+    const lines = wrap(size);
+    const fits = lines.every((line) => width(line) * size <= 82);
+    if (fits && lines.length <= (size > 2.85 ? 1 : 2)) return { size, lines };
+  }
+  return { size: 0.8, lines: wrap(0.8).slice(0, 2) };
+}
+
+/** Tampilan bawaan "Telkom University": latar desain kampus, ukuran teks mengikuti lebar kanvas. */
+export function TelkomCertificateCanvas({
+  data,
+}: {
+  data: Pick<
+    CertificateViewerData,
+    | "number"
+    | "recipient"
+    | "eventTitle"
+    | "issuer"
+    | "signer"
+    | "issuedDateLabel"
+    | "issuedLongDateLabel"
+  >;
+}) {
+  const name = telkomNameLayout(data.recipient);
+  // Lebar huruf di atas hanya perkiraan; bila nama tetap lebih lebar dari kanvas, perkecil sesuai ukuran nyata.
+  const nameRef = React.useRef<HTMLSpanElement>(null);
+  React.useLayoutEffect(() => {
+    const fit = () => {
+      const el = nameRef.current;
+      const available = el?.parentElement?.clientWidth;
+      if (!el || !available) return;
+      el.style.transform = "";
+      const ratio = available / el.scrollWidth;
+      if (ratio < 1) el.style.transform = `scale(${ratio})`;
+    };
+    fit();
+    // Ukur ulang setelah font web selesai dimuat.
+    void document.fonts?.ready.then(fit);
+  }, [data.recipient]);
+  return (
+    <article
+      aria-label="Sertifikat"
+      className="@container relative aspect-[1.414] w-full overflow-hidden bg-card text-center text-black shadow-sm"
+    >
+      <img
+        src="/images/sertifikat-telkom.jpg"
+        alt=""
+        className="absolute inset-0 size-full"
+      />
+      <span className="absolute top-[18.6%] left-[10%] text-[1.45cqw] leading-none">
+        No: {data.number}
+      </span>
+      <div className="absolute inset-x-[9%] top-[22.8%] flex flex-col items-center gap-[2.2cqw] leading-none">
+        <span className="text-[1.9cqw]">Diberikan Kepada</span>
+        <span
+          ref={nameRef}
+          style={{ fontSize: `${name.size}cqw` }}
+          className="flex flex-col items-center gap-[0.25em] font-bold whitespace-nowrap uppercase"
+        >
+          {name.lines.map((line, index) => (
+            <span key={index}>{line}</span>
+          ))}
+        </span>
+      </div>
+      <div className="absolute inset-x-[9%] top-[40.8%] flex flex-col items-center gap-[0.7cqw] text-[1.9cqw] leading-tight">
+        <span>
+          Sebagai <strong>Peserta</strong> dalam kegiatan:
+        </span>
+        <span className="line-clamp-2">{data.eventTitle}</span>
+        <span className="line-clamp-2">
+          yang diselenggarakan oleh {data.issuer}.
+        </span>
+      </div>
+      <div className="absolute inset-x-[9%] top-[65%] flex flex-col items-center gap-[0.6cqw] text-[1.9cqw] leading-none">
+        <span>{data.issuedLongDateLabel ?? data.issuedDateLabel}</span>
+        <span>Penanggung jawab</span>
+      </div>
+      <span className="absolute inset-x-[9%] top-[84.6%] text-[1.9cqw] leading-none underline">
+        {data.signer}
+      </span>
+    </article>
+  );
+}
+
 /** Penampil pratinjau sertifikat A4 lanskap dengan kontrol zoom 50%–150% dan tombol unduh PDF. */
 export function CertificateViewer({ data }: { data: CertificateViewerData }) {
   const [zoom, setZoom] = React.useState(100);
@@ -194,6 +307,8 @@ export function CertificateViewer({ data }: { data: CertificateViewerData }) {
               finalScoreLabel={data.finalScoreLabel}
               pdfHref={data.pdfHref}
             />
+          ) : data.layout === "telkom" ? (
+            <TelkomCertificateCanvas data={data} />
           ) : (
             <article
               aria-label="Sertifikat"

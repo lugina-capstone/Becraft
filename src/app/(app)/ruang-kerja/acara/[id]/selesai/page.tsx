@@ -61,8 +61,9 @@ export default async function EventPublishedPage({
             Acara Anda berhasil diterbitkan.
           </h1>
           <p className="max-w-xl text-body text-muted-foreground">
-            {event.title} dan seluruh survei milestone telah terbit. Peserta
-            kini dapat menemukan acara di Jelajah.
+            {event.title}
+            {surveys > 0 ? " dan seluruh survei milestone" : ""} telah terbit.
+            Peserta kini dapat menemukan acara di Jelajah.
           </p>
         </div>
 
@@ -142,21 +143,23 @@ export default async function EventPublishedPage({
               </p>
             </div>
           </div>
-          <div className="flex items-start gap-3 rounded-xl border border-border bg-muted/40 p-4">
-            <ClipboardCheckIcon
-              aria-hidden="true"
-              className="mt-0.5 size-5 shrink-0 text-primary-500"
-            />
-            <div className="flex flex-col gap-1">
-              <h3 className="text-small-strong text-foreground">
-                Survei mengikuti pengumpulan tugas
-              </h3>
-              <p className="text-caption text-muted-foreground">
-                Survei tersedia setelah tugas milestone dikumpulkan. Milestone
-                berikutnya dibuka setelah survei selesai.
-              </p>
+          {surveys > 0 ? (
+            <div className="flex items-start gap-3 rounded-xl border border-border bg-muted/40 p-4">
+              <ClipboardCheckIcon
+                aria-hidden="true"
+                className="mt-0.5 size-5 shrink-0 text-primary-500"
+              />
+              <div className="flex flex-col gap-1">
+                <h3 className="text-small-strong text-foreground">
+                  Survei mengikuti pengumpulan tugas
+                </h3>
+                <p className="text-caption text-muted-foreground">
+                  Survei tersedia setelah tugas milestone dikumpulkan. Milestone
+                  berikutnya dibuka setelah survei selesai.
+                </p>
+              </div>
             </div>
-          </div>
+          ) : null}
         </div>
       </div>
     </div>

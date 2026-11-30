@@ -189,7 +189,9 @@ export default async function ParticipantsPage({
         row.email.toLowerCase().includes(q)) &&
       (!order || String(cell.milestone.order) === order) &&
       (!survey ||
-        (survey === "terkirim" ? Boolean(cell.response) : !cell.response)),
+        (survey === "terkirim"
+          ? Boolean(cell.response)
+          : cell.hasSurvey && !cell.response)),
   );
   const page = pageOf(sp);
   const visible = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);

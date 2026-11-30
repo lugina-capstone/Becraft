@@ -137,6 +137,7 @@ export function assessableEvents(organizationId: string, creatorId: string) {
       status: true,
       startsAt: true,
       endsAt: true,
+      closedAt: true,
       kkm: true,
       createdAt: true,
       field: { select: { name: true } },

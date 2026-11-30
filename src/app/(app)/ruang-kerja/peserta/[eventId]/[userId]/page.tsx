@@ -241,7 +241,9 @@ export default async function ParticipantDetailPage({
             <Badge tone={active.response ? "success" : "neutral"} size="sm">
               {active.response
                 ? `Terkirim · ${formatDateTime(active.response.submittedAt)} WIB`
-                : "Belum diisi"}
+                : active.milestone.survey
+                  ? "Belum diisi"
+                  : "Tanpa survei"}
             </Badge>
           </div>
 

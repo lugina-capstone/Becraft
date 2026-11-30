@@ -16,6 +16,7 @@ import type { WizardMilestone } from "@/app/(app)/ruang-kerja/acara/_wizard/load
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { FileFormatOption } from "@/components/ui/file-format-option";
 import { FormField } from "@/components/ui/form-field";
 import { IconButton } from "@/components/ui/icon-button";
@@ -40,6 +41,7 @@ function emptyMilestone(): WizardMilestone {
     formats: ["PDF", "LINK"],
     dueAt: "",
     rubricId: null,
+    surveyEnabled: true,
     attachments: [],
   };
 }
@@ -210,7 +212,8 @@ function StepMilestones({
         </Button>
         <Alert tone="info">
           Milestone dibuka berurutan. Peserta membuka milestone berikutnya
-          setelah mengumpulkan tugas dan mengisi survei.
+          setelah mengumpulkan tugas dan mengisi survei (bila survei milestone
+          itu diaktifkan).
         </Alert>
       </section>
 
@@ -387,48 +390,65 @@ function StepMilestones({
           </FormField>
         </section>
 
-        {/* Wadah integrasi survei FOMO: pilihan belum disimpan, survei bawaan dibuat saat terbit. */}
+        {/* Survei opsional per milestone; survei bawaan dibuat saat terbit hanya bila diaktifkan. */}
         <section
           aria-labelledby="ms-survey-heading"
           className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5"
         >
           <div className="flex flex-wrap items-start justify-between gap-2">
             <h2 id="ms-survey-heading" className="text-h3 text-foreground">
-              Survei milestone{" "}
-              <span aria-hidden="true" className="text-danger-500">
-                *
-              </span>
+              Survei milestone
             </h2>
-            <Badge tone="warning">Belum disiapkan</Badge>
+            <Badge tone={current.surveyEnabled ? "success" : "neutral"}>
+              {current.surveyEnabled ? "Aktif" : "Nonaktif"}
+            </Badge>
           </div>
-          <p className="text-small text-muted-foreground">
-            Setiap milestone memiliki satu survei. Peserta mengisinya setelah
-            mengumpulkan tugas untuk membuka milestone berikutnya.
-          </p>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Button
-              type="button"
-              className="sm:min-w-44"
-              onClick={() => surveyComingSoon("Buat survei")}
-            >
-              <PlusIcon aria-hidden="true" />
-              Buat survei
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              className="sm:min-w-44"
-              onClick={() => surveyComingSoon("Pilih templat")}
-            >
-              <CopyIcon aria-hidden="true" />
-              Pilih templat
-            </Button>
-          </div>
-          <p className="text-caption text-muted-foreground">
-            Siapkan survei untuk {list.length > 1 ? `${list.length} ` : ""}
-            milestone sebelum acara diterbitkan. Selama integrasi survei belum
-            tersedia, survei bawaan dipakai saat acara terbit.
-          </p>
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-border bg-muted/40 p-3.5">
+            <Checkbox
+              checked={current.surveyEnabled}
+              onCheckedChange={(checked) =>
+                update({ surveyEnabled: Boolean(checked) })
+              }
+            />
+            <span className="flex flex-col gap-0.5">
+              <span className="text-small-strong text-foreground">
+                Aktifkan survei di milestone ini
+              </span>
+              <span className="text-caption text-muted-foreground">
+                {current.surveyEnabled
+                  ? "Peserta mengisi survei setelah mengumpulkan tugas untuk membuka milestone berikutnya."
+                  : "Milestone ini berjalan tanpa survei. Milestone berikutnya terbuka setelah tugas dikumpulkan."}
+              </span>
+            </span>
+          </label>
+          {current.surveyEnabled && (
+            <>
+              <div className="flex flex-col gap-2 sm:flex-row">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="sm:min-w-44"
+                  onClick={() => surveyComingSoon("Buat survei")}
+                >
+                  <PlusIcon aria-hidden="true" />
+                  Buat survei
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="sm:min-w-44"
+                  onClick={() => surveyComingSoon("Pilih templat")}
+                >
+                  <CopyIcon aria-hidden="true" />
+                  Pilih templat
+                </Button>
+              </div>
+              <p className="text-caption text-muted-foreground">
+                Selama integrasi survei belum tersedia, survei bawaan dipakai
+                saat acara terbit.
+              </p>
+            </>
+          )}
         </section>
       </div>
     </div>

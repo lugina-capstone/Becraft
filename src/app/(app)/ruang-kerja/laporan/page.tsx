@@ -1,6 +1,7 @@
 import {
   ArrowRightIcon,
   ChartColumnIcon,
+  FileSignatureIcon,
   FileSpreadsheetIcon,
   FileTextIcon,
   InfoIcon,
@@ -19,7 +20,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import {
@@ -31,6 +32,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { assessableEvents, loadEventResults } from "@/lib/event-results";
+import {
+  BERITA_ACARA_UNAVAILABLE,
+  beritaAcaraAvailability,
+} from "@/lib/event-rules";
 import { formatDate, formatDateTime, formatScore } from "@/lib/format";
 import {
   applyReportFilters,
@@ -105,6 +110,7 @@ export default async function ReportPage({
     : "";
 
   const generatedAt = new Date();
+  const beritaAcara = beritaAcaraAvailability(event, generatedAt);
   const pct = (n: number) =>
     summary.participantCount === 0 ? 0 : (n / summary.participantCount) * 100;
 
@@ -175,6 +181,28 @@ export default async function ReportPage({
             <FileSpreadsheetIcon aria-hidden="true" />
             Unduh Excel
           </a>
+          {beritaAcara === "ready" ? (
+            <a
+              href={`/api/acara/${event.id}/laporan/berita-acara`}
+              className={buttonVariants({
+                variant: "secondary",
+                className: "w-fit",
+              })}
+            >
+              <FileSignatureIcon aria-hidden="true" />
+              Generate berita acara
+            </a>
+          ) : (
+            <Button
+              variant="secondary"
+              className="w-fit"
+              disabled
+              title={BERITA_ACARA_UNAVAILABLE[beritaAcara]}
+            >
+              <FileSignatureIcon aria-hidden="true" />
+              Generate berita acara
+            </Button>
+          )}
         </div>
       </div>
 

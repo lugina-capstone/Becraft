@@ -46,6 +46,7 @@ export default async function EventDetailPage({
               title: true,
               level: true,
               category: { select: { name: true } },
+              trainer: { select: { name: true } },
             },
           },
         },
@@ -239,6 +240,9 @@ export default async function EventDetailPage({
                       </span>
                       <span className="block text-caption text-muted-foreground">
                         {material.category.name}
+                      </span>
+                      <span className="block text-caption text-muted-foreground">
+                        Dibuat oleh {material.trainer.name}
                       </span>
                     </span>
                   </li>

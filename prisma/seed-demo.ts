@@ -501,6 +501,15 @@ export async function seedDemo(
   await db.certificateTemplate.create({
     data: { name: "Modern", layout: "modern" },
   });
+  // Templat ini juga dibuat oleh migrasi; hanya ditambahkan bila belum ada.
+  const telkom = await db.certificateTemplate.findFirst({
+    where: { layout: "telkom", organizationId: null },
+  });
+  if (!telkom) {
+    await db.certificateTemplate.create({
+      data: { name: "Telkom University", layout: "telkom" },
+    });
+  }
 
   const surveyQuestions = {
     create: [

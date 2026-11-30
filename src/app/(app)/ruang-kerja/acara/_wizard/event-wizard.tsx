@@ -112,6 +112,7 @@ function EventWizard({ data, step }: { data: WizardData; step: number }) {
           formats: m.formats,
           dueAt: wibIso(m.dueAt),
           attachmentFileIds: m.attachments.map((a) => a.id),
+          surveyEnabled: m.surveyEnabled,
         })),
       );
     }

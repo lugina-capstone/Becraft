@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  beritaAcaraAvailability,
   canDeleteEvent,
   canInviteToTeam,
   canRemoveTeamMember,
@@ -233,5 +234,53 @@ describe("milestoneDueOrderViolations", () => {
         at("2026-11-30T03:00:00.000Z"),
       ]),
     ).toEqual([]);
+  });
+});
+
+describe("beritaAcaraAvailability", () => {
+  const now = new Date("2026-12-10T00:00:00Z");
+  const base = {
+    startsAt: new Date("2026-12-01T00:00:00Z"),
+    endsAt: new Date("2026-12-20T00:00:00Z"),
+    closedAt: null,
+  };
+
+  it("menolak acara yang masih terbuka", () => {
+    expect(beritaAcaraAvailability({ ...base, status: "PUBLISHED" }, now)).toBe(
+      "open",
+    );
+  });
+
+  it("menerima acara yang lewat tanggal akhir atau ditutup setelah mulai", () => {
+    expect(
+      beritaAcaraAvailability(
+        {
+          ...base,
+          status: "PUBLISHED",
+          endsAt: new Date("2026-12-05T00:00:00Z"),
+        },
+        now,
+      ),
+    ).toBe("ready");
+    expect(
+      beritaAcaraAvailability(
+        {
+          ...base,
+          status: "CLOSED",
+          closedAt: new Date("2026-12-03T00:00:00Z"),
+        },
+        now,
+      ),
+    ).toBe("ready");
+  });
+
+  it("menolak acara yang ditutup sebelum jadwal mulainya, juga setelah diarsipkan", () => {
+    const closedAt = new Date("2026-11-25T00:00:00Z");
+    expect(
+      beritaAcaraAvailability({ ...base, status: "CLOSED", closedAt }, now),
+    ).toBe("never_started");
+    expect(
+      beritaAcaraAvailability({ ...base, status: "ARCHIVED", closedAt }, now),
+    ).toBe("never_started");
   });
 });

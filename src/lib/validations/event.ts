@@ -76,6 +76,7 @@ export const milestoneSchema = z.object({
     .min(1, { error: "Pilih minimal satu format" }),
   dueAt: date("Tenggat milestone"),
   attachmentFileIds: z.array(z.string()).max(5).default([]),
+  surveyEnabled: z.boolean().default(true),
 });
 
 export const milestonesSchema = z

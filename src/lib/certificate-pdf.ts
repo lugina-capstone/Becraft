@@ -1,5 +1,8 @@
 import "server-only";
 
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+
 import { PDFDocument, rgb, StandardFonts, type PDFFont } from "pdf-lib";
 
 import type { CertificateData } from "@/lib/certificate";
@@ -8,7 +11,7 @@ import {
   hexToRgbRatio,
   type CertificateFieldKey,
 } from "@/lib/certificate-layout";
-import { formatDate, formatScore } from "@/lib/format";
+import { formatDate, formatLongDate, formatScore } from "@/lib/format";
 import { readObjectBytes } from "@/lib/storage";
 
 const PRIMARY = rgb(0.145, 0.388, 0.922);
@@ -100,6 +103,146 @@ async function renderCustomCertificatePdf(data: CertificateData) {
   return pdf.save();
 }
 
+function wrapLines(
+  text: string,
+  font: PDFFont,
+  size: number,
+  maxWidth: number,
+) {
+  const lines: string[] = [];
+  let line = "";
+  for (const word of latin1(text).split(/\s+/)) {
+    const next = line ? `${line} ${word}` : word;
+    if (line && font.widthOfTextAtSize(next, size) > maxWidth) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = next;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+/** Templat bawaan "Telkom University": latar desain kampus dengan teks sertifikat di tengah. */
+async function renderTelkomCertificatePdf(data: CertificateData) {
+  const pdf = await PDFDocument.create();
+  pdf.setTitle(`Sertifikat ${data.number}`);
+  pdf.setAuthor(data.issuer);
+  const page = pdf.addPage([A4_WIDTH, A4_HEIGHT]);
+  const background = await pdf.embedJpg(
+    await readFile(
+      path.join(process.cwd(), "public/images/sertifikat-telkom.jpg"),
+    ),
+  );
+  page.drawImage(background, {
+    x: 0,
+    y: 0,
+    width: A4_WIDTH,
+    height: A4_HEIGHT,
+  });
+  const regular = await pdf.embedFont(StandardFonts.Helvetica);
+  const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const black = rgb(0, 0, 0);
+  const mid = A4_WIDTH / 2;
+  const maxWidth = A4_WIDTH - 150;
+  /** `top` adalah jarak garis dasar teks dari tepi atas halaman. */
+  const center = (text: string, top: number, size: number, font: PDFFont) => {
+    const safe = latin1(text);
+    const width = font.widthOfTextAtSize(safe, size);
+    page.drawText(safe, {
+      x: mid - width / 2,
+      y: A4_HEIGHT - top,
+      size,
+      font,
+      color: black,
+    });
+    return width;
+  };
+
+  page.drawText(latin1(`No: ${data.number}`), {
+    x: 84,
+    y: A4_HEIGHT - 122,
+    size: 12,
+    font: regular,
+    color: black,
+  });
+  center("Diberikan Kepada", 149, 16, regular);
+  // Nama mengecil sampai 24 pt agar muat satu baris; lebih panjang dari itu dipecah paling banyak dua baris.
+  const name = data.recipient.toUpperCase();
+  let nameSize = 32;
+  while (
+    nameSize > 24 &&
+    bold.widthOfTextAtSize(latin1(name), nameSize) > maxWidth
+  ) {
+    nameSize -= 1;
+  }
+  let nameLines = wrapLines(name, bold, nameSize, maxWidth);
+  const nameOverflows = () =>
+    nameLines.length > 2 ||
+    nameLines.some((l) => bold.widthOfTextAtSize(l, nameSize) > maxWidth);
+  while (nameOverflows() && nameSize > 8) {
+    nameSize -= 1;
+    nameLines = wrapLines(name, bold, nameSize, maxWidth);
+  }
+  if (nameLines.length < 2) {
+    center(name, 208, nameSize, bold);
+  } else {
+    center(nameLines[0], 196, nameSize, bold);
+    center(nameLines[1], 196 + nameSize * 1.25, nameSize, bold);
+  }
+
+  const prefix = "Sebagai ";
+  const role = "Peserta";
+  const suffix = " dalam kegiatan:";
+  const total =
+    regular.widthOfTextAtSize(prefix + suffix, 16) +
+    bold.widthOfTextAtSize(role, 16);
+  let x = mid - total / 2;
+  for (const [text, font] of [
+    [prefix, regular],
+    [role, bold],
+    [suffix, regular],
+  ] as const) {
+    page.drawText(text, {
+      x,
+      y: A4_HEIGHT - 256,
+      size: 16,
+      font,
+      color: black,
+    });
+    x += font.widthOfTextAtSize(text, 16);
+  }
+  let top = 287;
+  for (const line of [
+    ...wrapLines(data.eventTitle, regular, 16, maxWidth).slice(0, 2),
+    ...wrapLines(
+      `yang diselenggarakan oleh ${data.issuer}.`,
+      regular,
+      16,
+      maxWidth,
+    ).slice(0, 2),
+  ]) {
+    center(line, top, 16, regular);
+    top += 22;
+  }
+  center(
+    formatLongDate(data.issuedAt).replace(/^[^,]+, /, ""),
+    400,
+    16,
+    regular,
+  );
+  center("Penanggung jawab", 421, 16, regular);
+  const signerWidth = center(data.signer, 517, 16, regular);
+  page.drawLine({
+    start: { x: mid - signerWidth / 2, y: A4_HEIGHT - 520 },
+    end: { x: mid + signerWidth / 2, y: A4_HEIGHT - 520 },
+    thickness: 0.8,
+    color: black,
+  });
+  return pdf.save();
+}
+
 /** Sertifikat A4 lanskap satu halaman (templat kustom jika diatur, fallback bawaan). */
 export async function renderCertificatePdf(data: CertificateData) {
   if (data.customTemplate) {
@@ -113,6 +256,7 @@ export async function renderCertificatePdf(data: CertificateData) {
       );
     }
   }
+  if (data.layout === "telkom") return renderTelkomCertificatePdf(data);
   const pdf = await PDFDocument.create();
   pdf.setTitle(`Sertifikat ${data.number}`);
   pdf.setAuthor(data.issuer);
