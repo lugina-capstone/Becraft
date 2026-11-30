@@ -1,6 +1,7 @@
 import {
   ArrowRightIcon,
   ChartColumnIcon,
+  FileSignatureIcon,
   FileSpreadsheetIcon,
   FileTextIcon,
   InfoIcon,
@@ -174,6 +175,16 @@ export default async function ReportPage({
           >
             <FileSpreadsheetIcon aria-hidden="true" />
             Unduh Excel
+          </a>
+          <a
+            href={`/api/acara/${event.id}/laporan/berita-acara`}
+            className={buttonVariants({
+              variant: "secondary",
+              className: "w-fit",
+            })}
+          >
+            <FileSignatureIcon aria-hidden="true" />
+            Generate berita acara
           </a>
         </div>
       </div>
