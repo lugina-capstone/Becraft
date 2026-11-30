@@ -140,6 +140,11 @@ export default async function ProgressPage({
       : Promise.resolve([]),
   ]);
 
+  const visibleMilestones = milestoneFilter
+    ? milestones.filter((m) => String(m.order) === milestoneFilter)
+    : milestones;
+  const visibleIds = new Set(visibleMilestones.map((m) => m.id));
+
   const rows = enrollments.map((en) => {
     const cells = milestones.map((m) => {
       const latest = m.submissions.find((s) => s.userId === en.userId) ?? null;
@@ -162,15 +167,13 @@ export default async function ProgressPage({
         c.status === "graded" && c.latest?.grade ? c.latest.grade.score : null,
       ),
     );
-    const toReview = cells.find((c) => c.needsReview)?.latest;
-    const anyLatest = cells.find((c) => c.latest)?.latest;
-    const firstEmpty = cells.find((c) => !c.latest)?.milestone ?? null;
+    // Tindakan baris mengikuti milestone yang sedang difilter.
+    const shown = cells.filter((c) => visibleIds.has(c.milestone.id));
+    const toReview = shown.find((c) => c.needsReview)?.latest;
+    const anyLatest = shown.find((c) => c.latest)?.latest;
+    const firstEmpty = shown.find((c) => !c.latest)?.milestone ?? null;
     return { en, cells, submitted, final, toReview, anyLatest, firstEmpty };
   });
-
-  const visibleMilestones = milestoneFilter
-    ? milestones.filter((m) => String(m.order) === milestoneFilter)
-    : milestones;
 
   const totalTasks = rows.length * milestones.length;
   const totalSubmitted = rows.reduce((sum, r) => sum + r.submitted, 0);
@@ -238,9 +241,13 @@ export default async function ProgressPage({
           memberCount > 0 && memberFinals.length === memberCount
             ? memberFinals.reduce((a, b) => a + b, 0) / memberCount
             : null;
+        const shownCells = mCells.filter((mc) =>
+          visibleIds.has(mc.milestone.id),
+        );
         const firstReviewMilestone =
-          mCells.find((mc) => mc.needsReviewCount > 0)?.milestone.order ??
-          mCells.find((mc) => mc.revisionCount > 0)?.milestone.order ??
+          shownCells.find((mc) => mc.needsReviewCount > 0)?.milestone.order ??
+          shownCells.find((mc) => mc.revisionCount > 0)?.milestone.order ??
+          visibleMilestones[0]?.order ??
           milestones[0]?.order ??
           1;
         return {
