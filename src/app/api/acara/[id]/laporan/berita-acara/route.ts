@@ -58,14 +58,19 @@ export async function GET(
     );
   }
 
+  const endedAt = eventEndedAt(event);
   const bytes = await renderBeritaAcaraPdf({
     number: beritaAcaraNumber(event.id, event.startsAt ?? event.createdAt),
     eventTitle: event.title,
     organizationName: user.membership!.organization.name,
     creatorName: user.name,
     creatorRole: roleLabels[user.membership!.role],
-    startsAt: event.startsAt,
-    endsAt: eventEndedAt(event),
+    // Acara yang ditutup sebelum jadwal mulai tidak ditulis sebagai rentang terbalik.
+    startsAt:
+      event.startsAt && endedAt && event.startsAt > endedAt
+        ? endedAt
+        : event.startsAt,
+    endsAt: endedAt,
     generatedAt: new Date(),
     teamEvent: event.participantType === "TEAM",
     participants: event.enrollments.map((en) => ({
