@@ -9,10 +9,12 @@ import {
   UploadIcon,
 } from "lucide-react";
 import * as React from "react";
+import { toast } from "sonner";
 
 import type { Errors } from "@/app/(app)/ruang-kerja/acara/_wizard/event-wizard";
 import type { WizardMilestone } from "@/app/(app)/ruang-kerja/acara/_wizard/load";
 import { Alert } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FileFormatOption } from "@/components/ui/file-format-option";
 import { FormField } from "@/components/ui/form-field";
@@ -132,6 +134,12 @@ function StepMilestones({
     });
   }
 
+  function surveyComingSoon(action: string) {
+    toast.info(
+      `"${action}" akan tersedia setelah integrasi survei aktif. Untuk saat ini survei bawaan dipakai saat acara terbit.`,
+    );
+  }
+
   return (
     <div className="grid grid-cols-1 gap-6 xl:grid-cols-[22rem_minmax(0,1fr)]">
       <section className="flex min-w-0 flex-col gap-3">
@@ -200,177 +208,223 @@ function StepMilestones({
         </Alert>
       </section>
 
-      <section className="flex min-w-0 flex-col gap-5 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="text-overline text-primary-500">
-              Milestone {String(index + 1).padStart(2, "0")}
-            </p>
-            <h2 className="text-h3 break-words text-foreground">
-              {current.title || "Milestone tanpa judul"}
-            </h2>
-          </div>
-          <div className="flex gap-1">
-            <IconButton
-              label="Duplikat milestone"
-              disabled={list.length >= MAX_MILESTONES}
-              onClick={() => add(current)}
-            >
-              <CopyIcon aria-hidden="true" />
-            </IconButton>
-            <IconButton
-              label="Hapus milestone"
-              className="text-danger-500"
-              onClick={remove}
-            >
-              <Trash2Icon aria-hidden="true" />
-            </IconButton>
-          </div>
-        </div>
-        <FormField
-          id="ms-title"
-          label="Judul milestone"
-          required
-          error={err("title")}
-        >
-          <Input
-            id="ms-title"
-            value={current.title}
-            maxLength={120}
-            placeholder="Contoh: Riset pengguna"
-            onChange={(e) => update({ title: e.target.value })}
-            aria-invalid={Boolean(err("title"))}
-          />
-        </FormField>
-        <FormField
-          id="ms-instructions"
-          label="Instruksi"
-          error={err("instructions")}
-        >
-          <Textarea
-            id="ms-instructions"
-            rows={5}
-            maxLength={3000}
-            value={current.instructions}
-            placeholder="Jelaskan apa yang harus dikumpulkan peserta."
-            onChange={(e) => update({ instructions: e.target.value })}
-          />
-        </FormField>
-        <FormField
-          id="ms-formats"
-          label="Format pengumpulan"
-          labelAs="span"
-          required
-          error={err("formats")}
-        >
-          <div
-            id="ms-formats"
-            role="group"
-            aria-labelledby="ms-formats-label"
-            className="grid grid-cols-2 gap-2 sm:grid-cols-4"
-          >
-            {submissionFormats.map((format) => (
-              <FileFormatOption
-                key={format}
-                checked={current.formats.includes(format)}
-                onCheckedChange={(checked) =>
-                  update({
-                    formats: checked
-                      ? [...current.formats, format]
-                      : current.formats.filter((f) => f !== format),
-                  })
-                }
+      <div className="flex min-w-0 flex-col gap-6">
+        <section className="flex min-w-0 flex-col gap-5 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-overline text-primary-500">
+                Milestone {String(index + 1).padStart(2, "0")}
+              </p>
+              <h2 className="text-h3 break-words text-foreground">
+                {current.title || "Milestone tanpa judul"}
+              </h2>
+            </div>
+            <div className="flex gap-1">
+              <IconButton
+                label="Duplikat milestone"
+                disabled={list.length >= MAX_MILESTONES}
+                onClick={() => add(current)}
               >
-                {formatLabels[format]}
-              </FileFormatOption>
-            ))}
+                <CopyIcon aria-hidden="true" />
+              </IconButton>
+              <IconButton
+                label="Hapus milestone"
+                className="text-danger-500"
+                onClick={remove}
+              >
+                <Trash2Icon aria-hidden="true" />
+              </IconButton>
+            </div>
           </div>
-        </FormField>
-        <FormField
-          id="ms-due"
-          label="Tenggat (WIB)"
-          required
-          description="Harus berada dalam periode acara."
-          error={err("dueAt")}
-        >
-          <Input
-            id="ms-due"
-            type="datetime-local"
-            className="sm:max-w-72"
-            value={current.dueAt}
-            min={period.startsAt || undefined}
-            max={period.endsAt || undefined}
-            onChange={(e) => update({ dueAt: e.target.value })}
-            aria-invalid={Boolean(err("dueAt"))}
-          />
-        </FormField>
-        <FormField
-          id="ms-files"
-          label="Materi / berkas tugas"
-          description="Opsional. PDF, gambar, atau dokumen Office, maks. 10 MB per berkas."
-        >
-          <div className="flex flex-col gap-2">
-            {current.attachments.map((file) => (
-              <UploadItem
-                key={file.id}
-                icon={PaperclipIcon}
-                name={file.name}
-                size={file.size}
-                progress={100}
-                action={
-                  <IconButton
-                    label={`Hapus ${file.name}`}
-                    size="icon-sm"
-                    onClick={() =>
-                      update({
-                        attachments: current.attachments.filter(
-                          (a) => a.id !== file.id,
-                        ),
-                      })
-                    }
-                  >
-                    <Trash2Icon aria-hidden="true" />
-                  </IconButton>
-                }
-              />
-            ))}
-            {upload && (
-              <UploadItem
-                name={upload.name}
-                size={upload.size}
-                progress={upload.error ? 0 : 60}
-                error={upload.error}
-              />
-            )}
-            <input
-              ref={inputRef}
-              id="ms-files"
-              type="file"
-              className="sr-only"
-              tabIndex={-1}
-              aria-label="Unggah berkas tugas"
-              accept={Object.keys(allowedFileTypes).join(",")}
-              onChange={(e) => {
-                void attach(e.target.files?.[0]);
-                e.target.value = "";
-              }}
+          <FormField
+            id="ms-title"
+            label="Judul milestone"
+            required
+            error={err("title")}
+          >
+            <Input
+              id="ms-title"
+              value={current.title}
+              maxLength={120}
+              placeholder="Contoh: Riset pengguna"
+              onChange={(e) => update({ title: e.target.value })}
+              aria-invalid={Boolean(err("title"))}
             />
+          </FormField>
+          <FormField
+            id="ms-instructions"
+            label="Instruksi"
+            error={err("instructions")}
+          >
+            <Textarea
+              id="ms-instructions"
+              rows={5}
+              maxLength={3000}
+              value={current.instructions}
+              placeholder="Jelaskan apa yang harus dikumpulkan peserta."
+              onChange={(e) => update({ instructions: e.target.value })}
+            />
+          </FormField>
+          <FormField
+            id="ms-formats"
+            label="Format pengumpulan"
+            labelAs="span"
+            required
+            error={err("formats")}
+          >
+            <div
+              id="ms-formats"
+              role="group"
+              aria-labelledby="ms-formats-label"
+              className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+            >
+              {submissionFormats.map((format) => (
+                <FileFormatOption
+                  key={format}
+                  checked={current.formats.includes(format)}
+                  onCheckedChange={(checked) =>
+                    update({
+                      formats: checked
+                        ? [...current.formats, format]
+                        : current.formats.filter((f) => f !== format),
+                    })
+                  }
+                >
+                  {formatLabels[format]}
+                </FileFormatOption>
+              ))}
+            </div>
+          </FormField>
+          <FormField
+            id="ms-due"
+            label="Tenggat (WIB)"
+            required
+            description="Harus berada dalam periode acara dan setelah tanggal tenggat milestone sebelumnya."
+            error={err("dueAt")}
+          >
+            <Input
+              id="ms-due"
+              type="datetime-local"
+              className="sm:max-w-72"
+              value={current.dueAt}
+              min={period.startsAt || undefined}
+              max={period.endsAt || undefined}
+              onChange={(e) => update({ dueAt: e.target.value })}
+              aria-invalid={Boolean(err("dueAt"))}
+            />
+          </FormField>
+          <FormField
+            id="ms-files"
+            label="Materi / berkas tugas"
+            description="Opsional. PDF, gambar, atau dokumen Office, maks. 10 MB per berkas."
+          >
+            <div className="flex flex-col gap-2">
+              {current.attachments.map((file) => (
+                <UploadItem
+                  key={file.id}
+                  icon={PaperclipIcon}
+                  name={file.name}
+                  size={file.size}
+                  progress={100}
+                  action={
+                    <IconButton
+                      label={`Hapus ${file.name}`}
+                      size="icon-sm"
+                      onClick={() =>
+                        update({
+                          attachments: current.attachments.filter(
+                            (a) => a.id !== file.id,
+                          ),
+                        })
+                      }
+                    >
+                      <Trash2Icon aria-hidden="true" />
+                    </IconButton>
+                  }
+                />
+              ))}
+              {upload && (
+                <UploadItem
+                  name={upload.name}
+                  size={upload.size}
+                  progress={upload.error ? 0 : 60}
+                  error={upload.error}
+                />
+              )}
+              <input
+                ref={inputRef}
+                id="ms-files"
+                type="file"
+                className="sr-only"
+                tabIndex={-1}
+                aria-label="Unggah berkas tugas"
+                accept={Object.keys(allowedFileTypes).join(",")}
+                onChange={(e) => {
+                  void attach(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+              <Button
+                type="button"
+                variant="secondary"
+                className="w-fit"
+                disabled={
+                  Boolean(upload && !upload.error) ||
+                  current.attachments.length >= 5
+                }
+                onClick={() => inputRef.current?.click()}
+              >
+                <UploadIcon aria-hidden="true" />
+                Unggah berkas
+              </Button>
+            </div>
+          </FormField>
+        </section>
+
+        {/* Wadah integrasi survei FOMO: pilihan belum disimpan, survei bawaan dibuat saat terbit. */}
+        <section
+          aria-labelledby="ms-survey-heading"
+          className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-xs sm:p-5"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <h2 id="ms-survey-heading" className="text-h3 text-foreground">
+              Survei milestone{" "}
+              <span aria-hidden="true" className="text-danger-500">
+                *
+              </span>
+            </h2>
+            <Badge tone="warning">Belum disiapkan</Badge>
+          </div>
+          <p className="text-small text-muted-foreground">
+            Setiap milestone memiliki satu survei. Peserta mengisinya setelah
+            mengumpulkan tugas untuk membuka milestone berikutnya.
+          </p>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button
+              type="button"
+              className="sm:min-w-44"
+              onClick={() => surveyComingSoon("Buat survei")}
+            >
+              <PlusIcon aria-hidden="true" />
+              Buat survei
+            </Button>
             <Button
               type="button"
               variant="secondary"
-              className="w-fit"
-              disabled={
-                Boolean(upload && !upload.error) ||
-                current.attachments.length >= 5
-              }
-              onClick={() => inputRef.current?.click()}
+              className="sm:min-w-44"
+              onClick={() => surveyComingSoon("Pilih templat")}
             >
-              <UploadIcon aria-hidden="true" />
-              Unggah berkas
+              <CopyIcon aria-hidden="true" />
+              Pilih templat
             </Button>
           </div>
-        </FormField>
-      </section>
+          <p className="text-caption text-muted-foreground">
+            Siapkan survei untuk {list.length > 1 ? `${list.length} ` : ""}
+            milestone sebelum acara diterbitkan. Selama integrasi survei belum
+            tersedia, survei bawaan dipakai saat acara terbit.
+          </p>
+        </section>
+      </div>
     </div>
   );
 }
