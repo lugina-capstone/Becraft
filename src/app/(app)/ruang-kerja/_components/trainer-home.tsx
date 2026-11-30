@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 
+import { WelcomeSeen } from "@/app/(app)/ruang-kerja/_components/welcome-seen";
 import { PhaseBadge } from "@/app/(app)/jelajah/_components/phase-badge";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -52,14 +53,20 @@ export async function TrainerHome({
 }) {
   const ownEvent = { organizationId, creatorId: userId };
   const ownMaterial = { organizationId, trainerId: userId };
-  // State "Peran baru": Trainer hasil perubahan peran yang belum punya materi sama sekali.
+  // State "Peran baru": tampil sekali setelah peran diubah, selama belum punya materi.
   if ((await db.material.count({ where: ownMaterial })) === 0) {
     const notice = trainerRoleNotice(
       await db.notification.findMany({
         where: { userId, type: { in: [...ROLE_NOTICE_TYPES] } },
         orderBy: { createdAt: "desc" },
         take: 10,
-        select: { type: true, payload: true, createdAt: true },
+        select: {
+          id: true,
+          type: true,
+          payload: true,
+          readAt: true,
+          createdAt: true,
+        },
       }),
       organizationId,
     );
@@ -424,18 +431,21 @@ const WELCOME_CARDS = [
   },
 ] as const;
 
-/** Beranda setelah peran diubah menjadi Trainer, sampai materi pertama dibuat. */
+/** Beranda saat pertama dibuka setelah peran diubah menjadi Trainer. */
 function TrainerWelcome({
+  id,
   firstName,
   actorName,
   changedAt,
 }: {
+  id: string;
   firstName: string;
   actorName: string | null;
   changedAt: Date;
 }) {
   return (
     <div className="flex flex-col gap-6">
+      <WelcomeSeen id={id} />
       <div
         role="status"
         className="flex gap-3 rounded-xl border border-success-200 bg-success-50 px-4 py-3"

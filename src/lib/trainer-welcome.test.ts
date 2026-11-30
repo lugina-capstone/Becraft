@@ -4,6 +4,8 @@ import { trainerRoleNotice } from "@/lib/trainer-welcome";
 
 const at = (day: number) => new Date(Date.UTC(2026, 10, day));
 const changed = (role: string, day: number, organizationId = "org-1") => ({
+  id: `n-${day}`,
+  readAt: null as Date | null,
   type: "member.role-changed",
   payload: { organizationId, role, actorName: "Hendra Wijaya" },
   createdAt: at(day),
@@ -12,6 +14,7 @@ const changed = (role: string, day: number, organizationId = "org-1") => ({
 describe("trainerRoleNotice", () => {
   it("mengembalikan pengubah dan waktu saat peran terakhir menjadi Trainer", () => {
     expect(trainerRoleNotice([changed("Trainer", 10)], "org-1")).toEqual({
+      id: "n-10",
       actorName: "Hendra Wijaya",
       changedAt: at(10),
     });
@@ -21,6 +24,8 @@ describe("trainerRoleNotice", () => {
     const notice = trainerRoleNotice(
       [
         {
+          id: "n-12",
+          readAt: null,
           type: "trainer-request.approved",
           payload: { organizationId: "org-1", actorName: "Hendra Wijaya" },
           createdAt: at(12),
@@ -45,6 +50,8 @@ describe("trainerRoleNotice", () => {
       trainerRoleNotice(
         [
           {
+            id: "n-10",
+            readAt: null,
             type: "member.role-changed",
             payload: { organizationId: "org-1", role: "Trainer" },
             createdAt: at(10),
@@ -52,6 +59,15 @@ describe("trainerRoleNotice", () => {
         ],
         "org-1",
       ),
-    ).toEqual({ actorName: null, changedAt: at(10) });
+    ).toEqual({ id: "n-10", actorName: null, changedAt: at(10) });
+  });
+
+  it("null jika notifikasi perubahan peran terakhir sudah dibaca", () => {
+    expect(
+      trainerRoleNotice(
+        [{ ...changed("Trainer", 10), readAt: at(11) }],
+        "org-1",
+      ),
+    ).toBeNull();
   });
 });
