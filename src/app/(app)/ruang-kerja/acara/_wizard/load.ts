@@ -136,7 +136,7 @@ export async function loadWizard(input: {
           OR: [{ organizationId }, { organizationId: null }],
         },
         orderBy: { name: "asc" },
-        select: { id: true, name: true },
+        select: { id: true, name: true, layout: true },
       }),
       input.eventId
         ? db.event.findFirst({
@@ -187,6 +187,10 @@ export async function loadWizard(input: {
     event?.certificateTemplate?.layout === "custom" &&
     Boolean(event.certificateTemplate.file);
 
+  // Templat bermerek (mis. Telkom University) tidak pernah menjadi pilihan awal; harus dipilih sendiri.
+  const defaultTemplateId =
+    templates.find((t) => t.layout !== "telkom")?.id ?? null;
+
   return {
     eventId: event?.id ?? null,
     draftStep: event?.draftStep ?? 1,
@@ -225,8 +229,8 @@ export async function loadWizard(input: {
         event && event.draftStep >= 5 ? event.certificateEnabled : true,
       certificateMode: isCustomTemplate ? "template" : "details",
       certificateTemplateId: isCustomTemplate
-        ? (templates[0]?.id ?? null)
-        : (event?.certificateTemplateId ?? templates[0]?.id ?? null),
+        ? defaultTemplateId
+        : (event?.certificateTemplateId ?? defaultTemplateId),
       certificateTitle: event?.certificateTitle ?? "Sertifikat Penyelesaian",
       certificateIssuer: event?.certificateIssuer ?? organization.name,
       certificateSigner: event?.certificateSigner ?? input.userName,
@@ -258,7 +262,7 @@ export async function loadWizard(input: {
         levels: [c.level1, c.level2, c.level3, c.level4, c.level5],
       })),
     })),
-    templates,
+    templates: templates.map(({ id, name }) => ({ id, name })),
     issues: event ? await publishIssues(event.id) : [],
   };
 }
