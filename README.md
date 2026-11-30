@@ -1,4 +1,4 @@
-# Becraft (Bojong United V2)
+# Becraft
 
 Becraft adalah LMS, portofolio digital, dan sistem asesmen berbasis proyek. Pengajar di sebuah organisasi (sekolah, kampus, lembaga pelatihan) membuat acara berisi milestone, peserta mengumpulkan karya, pengajar menilainya dengan rubrik, dan peserta yang lulus menerima sertifikat.
 
