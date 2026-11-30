@@ -165,7 +165,7 @@ export default async function MaterialsPage({
             <IconBox icon={FileTextIcon} tone="sage" className="-ml-2" />
           </div>
           <div className="flex max-w-lg flex-col gap-2">
-            <h2 className="text-h1 text-foreground">Belum ada materi</h2>
+            <h2 className="text-display text-foreground">Belum ada materi</h2>
             <p className="text-small text-muted-foreground">
               Unggah PDF, slide, video, tautan, atau teks bacaan. Peserta enroll
               sendiri lalu belajar dengan ritme masing-masing — materi juga bisa
