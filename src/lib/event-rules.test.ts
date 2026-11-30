@@ -6,6 +6,7 @@ import {
   canRemoveTeamMember,
   certificateNumber,
   eventEndedAt,
+  milestoneDueOrderViolations,
   eventPhase,
   finalScore,
   milestoneScore,
@@ -187,5 +188,50 @@ describe("sameMinute", () => {
     expect(sameMinute(new Date("2026-12-16T10:48:00Z"), stored)).toBe(true);
     expect(sameMinute(new Date("2026-12-16T10:47:00Z"), stored)).toBe(false);
     expect(sameMinute(new Date("2026-12-16T10:49:00Z"), stored)).toBe(false);
+  });
+});
+
+describe("milestoneDueOrderViolations", () => {
+  const at = (iso: string) => new Date(iso);
+
+  it("menerima tenggat yang tanggalnya terus bertambah", () => {
+    expect(
+      milestoneDueOrderViolations([
+        at("2026-11-29T16:59:00.000Z"),
+        at("2026-11-30T16:59:00.000Z"),
+        at("2026-12-05T03:00:00.000Z"),
+      ]),
+    ).toEqual([]);
+  });
+
+  it("menolak tenggat yang lebih awal atau di tanggal WIB yang sama", () => {
+    expect(
+      milestoneDueOrderViolations([
+        at("2026-11-29T03:00:00.000Z"),
+        // Masih 29 Nov WIB walau jamnya lebih akhir.
+        at("2026-11-29T16:59:00.000Z"),
+        at("2026-11-28T03:00:00.000Z"),
+      ]),
+    ).toEqual([1, 2]);
+  });
+
+  it("membandingkan tanggal menurut WIB, bukan UTC", () => {
+    // 29 Nov 23.59 WIB dan 30 Nov 00.30 WIB sama-sama 29 Nov di UTC.
+    expect(
+      milestoneDueOrderViolations([
+        at("2026-11-29T16:59:00.000Z"),
+        at("2026-11-29T17:30:00.000Z"),
+      ]),
+    ).toEqual([]);
+  });
+
+  it("melewati milestone tanpa tenggat", () => {
+    expect(
+      milestoneDueOrderViolations([
+        at("2026-11-29T03:00:00.000Z"),
+        null,
+        at("2026-11-30T03:00:00.000Z"),
+      ]),
+    ).toEqual([]);
   });
 });

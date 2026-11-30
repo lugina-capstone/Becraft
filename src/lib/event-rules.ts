@@ -28,6 +28,28 @@ export function eventPhase(
   return "ongoing";
 }
 
+const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
+const wibDay = (date: Date) =>
+  new Date(date.getTime() + WIB_OFFSET_MS).toISOString().slice(0, 10);
+
+/**
+ * Indeks milestone yang tenggatnya tidak setelah tanggal (WIB) tenggat milestone sebelumnya.
+ * Milestone adalah tahapan berurutan, jadi tanggal yang sama pun ditolak.
+ */
+export function milestoneDueOrderViolations(dues: (Date | null)[]) {
+  const violations: number[] = [];
+  let previous: Date | null = null;
+  dues.forEach((due, index) => {
+    if (!due) return;
+    if (previous && wibDay(due) <= wibDay(previous)) violations.push(index);
+    previous = due;
+  });
+  return violations;
+}
+
+export const MILESTONE_DUE_ORDER_ERROR =
+  "Tenggat harus setelah tanggal tenggat milestone sebelumnya";
+
 /** Waktu acara benar-benar berakhir: saat ditutup lebih awal, atau jadwal akhirnya. */
 export function eventEndedAt(event: {
   endsAt: Date | null;

@@ -11,7 +11,12 @@ import {
 } from "@/lib/certificate-layout";
 import { db } from "@/lib/db";
 import { publishIssues } from "@/lib/event-publish";
-import { canDeleteEvent, sameMinute } from "@/lib/event-rules";
+import {
+  canDeleteEvent,
+  MILESTONE_DUE_ORDER_ERROR,
+  milestoneDueOrderViolations,
+  sameMinute,
+} from "@/lib/event-rules";
 import { notify } from "@/lib/notifications";
 import { deleteObject, readObjectHead } from "@/lib/storage";
 import { requireOwnEvent, requireTeacher } from "@/lib/teacher-access";
@@ -203,6 +208,11 @@ export async function saveMilestonesAction(
         "Tenggat harus berada dalam periode acara";
     }
   });
+  for (const index of milestoneDueOrderViolations(
+    milestones.map((m) => m.dueAt),
+  )) {
+    fieldErrors[`${index}.dueAt`] ??= MILESTONE_DUE_ORDER_ERROR;
+  }
   if (Object.keys(fieldErrors).length > 0) {
     return { error: "Periksa kembali milestone yang ditandai.", fieldErrors };
   }
@@ -724,6 +734,25 @@ export async function editPublishedEventAction(
     else if (due.dueAt > data.endsAt)
       fieldErrors[key] = "Tenggat melewati tanggal selesai acara";
     else changed.push({ id: due.id, dueAt: due.dueAt, title: milestone.title });
+  }
+  // Urutan tenggat antar-milestone; hanya pasangan yang melibatkan tenggat yang diubah.
+  const changedIds = new Set(changed.map((m) => m.id));
+  const ordered = [...current].sort((x, y) => x.order - y.order);
+  const finalDues = ordered.map(
+    (m) => changed.find((c) => c.id === m.id)?.dueAt ?? m.dueAt,
+  );
+  for (const position of milestoneDueOrderViolations(finalDues)) {
+    let before = position - 1;
+    while (before > 0 && !finalDues[before]) before--;
+    const later = ordered[position]!;
+    const earlier = ordered[before]!;
+    if (changedIds.has(later.id)) {
+      fieldErrors[`milestones.${current.indexOf(later)}.dueAt`] ??=
+        MILESTONE_DUE_ORDER_ERROR;
+    } else if (changedIds.has(earlier.id)) {
+      fieldErrors[`milestones.${current.indexOf(earlier)}.dueAt`] ??=
+        "Tenggat harus sebelum tanggal tenggat milestone berikutnya";
+    }
   }
   if (Object.keys(fieldErrors).length > 0) {
     return { error: "Periksa kembali isian yang ditandai.", fieldErrors };

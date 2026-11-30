@@ -1,6 +1,7 @@
 import "server-only";
 
 import { db } from "@/lib/db";
+import { milestoneDueOrderViolations } from "@/lib/event-rules";
 
 /** Daftar hal yang belum lengkap sebelum acara bisa diterbitkan. */
 export async function publishIssues(eventId: string) {
@@ -25,6 +26,16 @@ export async function publishIssues(eventId: string) {
     )
   )
     issues.push("Tenggat milestone harus berada dalam periode acara.");
+  if (
+    milestoneDueOrderViolations(
+      [...event.milestones]
+        .sort((a, b) => a.order - b.order)
+        .map((m) => m.dueAt),
+    ).length > 0
+  )
+    issues.push(
+      "Tenggat tiap milestone harus setelah tanggal tenggat milestone sebelumnya.",
+    );
   if (event.milestones.some((m) => m.rubric?.archivedAt))
     issues.push("Ada milestone dengan rubrik yang sudah diarsipkan.");
   if (event.milestones.some((m) => !m.rubricId))
