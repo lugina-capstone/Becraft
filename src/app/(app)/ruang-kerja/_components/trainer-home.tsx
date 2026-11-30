@@ -3,23 +3,32 @@ import {
   BookOpenIcon,
   CalendarIcon,
   CalendarPlusIcon,
+  CircleCheckIcon,
   ClipboardCheckIcon,
+  ClockIcon,
   PlusIcon,
   UploadIcon,
   UsersIcon,
 } from "lucide-react";
 import Link from "next/link";
 
+import { WelcomeSeen } from "@/app/(app)/ruang-kerja/_components/welcome-seen";
 import { PhaseBadge } from "@/app/(app)/jelajah/_components/phase-badge";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { IconBox } from "@/components/ui/icon-box";
 import { Progress } from "@/components/ui/progress";
 import { StatCard } from "@/components/ui/stat-card";
 import { db } from "@/lib/db";
 import { eventPhase } from "@/lib/event-rules";
 import { daysAgo, formatDate, formatRelative, greeting } from "@/lib/format";
+import { countPendingReview } from "@/lib/review-queue";
+import { ROLE_NOTICE_TYPES, trainerRoleNotice } from "@/lib/trainer-welcome";
 
 const linkClass = "flex items-center gap-1 text-small-strong text-primary-600";
+
+const EVENT_TONES = ["blue", "sage", "peach"] as const;
 
 const ACTIVITY_LIMIT = 5;
 const activitySelect = {
@@ -44,6 +53,25 @@ export async function TrainerHome({
 }) {
   const ownEvent = { organizationId, creatorId: userId };
   const ownMaterial = { organizationId, trainerId: userId };
+  // State "Peran baru": tampil sekali setelah peran diubah, selama belum punya materi.
+  if ((await db.material.count({ where: ownMaterial })) === 0) {
+    const notice = trainerRoleNotice(
+      await db.notification.findMany({
+        where: { userId, type: { in: [...ROLE_NOTICE_TYPES] } },
+        orderBy: { createdAt: "desc" },
+        take: 10,
+        select: {
+          id: true,
+          type: true,
+          payload: true,
+          readAt: true,
+          createdAt: true,
+        },
+      }),
+      organizationId,
+    );
+    if (notice) return <TrainerWelcome firstName={firstName} {...notice} />;
+  }
   const weekAgo = daysAgo(7);
   const [
     events,
@@ -76,9 +104,7 @@ export async function TrainerHome({
       },
     }),
     db.event.count({ where: { ...ownEvent, status: "PUBLISHED" } }),
-    db.submission.count({
-      where: { status: "SUBMITTED", milestone: { event: ownEvent } },
-    }),
+    countPendingReview(ownEvent),
     db.material.count({ where: { ...ownMaterial, status: "PUBLISHED" } }),
     db.material.count({ where: { ...ownMaterial, status: "DRAFT" } }),
     db.materialEnrollment.count({ where: { material: ownMaterial } }),
@@ -210,7 +236,7 @@ export async function TrainerHome({
             />
           ) : (
             <ul className="flex flex-col gap-3">
-              {events.map((e) => {
+              {events.map((e, i) => {
                 const done = e.milestones.reduce(
                   (s, m) => s + m.submissions.length,
                   0,
@@ -218,11 +244,21 @@ export async function TrainerHome({
                 const tasks = e._count.enrollments * e._count.milestones;
                 const percent =
                   tasks === 0 ? 0 : Math.round((done / tasks) * 100);
+                const phase = eventPhase(e);
+                const date =
+                  phase === "upcoming" && e.startsAt
+                    ? `Mulai ${formatDate(e.startsAt)}`
+                    : e.endsAt && `Berakhir ${formatDate(e.endsAt)}`;
                 return (
                   <li
                     key={e.id}
                     className="flex flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row sm:items-center sm:justify-between"
                   >
+                    <IconBox
+                      icon={CalendarIcon}
+                      tone={EVENT_TONES[i % EVENT_TONES.length]}
+                      className="hidden sm:flex"
+                    />
                     <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                       <Link
                         href={`/ruang-kerja/tugas/${e.id}`}
@@ -245,10 +281,11 @@ export async function TrainerHome({
                       </div>
                     </div>
                     <div className="flex flex-col gap-1 sm:items-end">
-                      <PhaseBadge phase={eventPhase(e)} />
-                      {e.endsAt && (
-                        <span className="text-caption text-muted-foreground">
-                          Berakhir {formatDate(e.endsAt)}
+                      <PhaseBadge phase={phase} />
+                      {date && (
+                        <span className="flex items-center gap-1.5 text-caption text-muted-foreground">
+                          <ClockIcon aria-hidden="true" className="size-3.5" />
+                          {date}
                         </span>
                       )}
                     </div>
@@ -308,7 +345,7 @@ export async function TrainerHome({
                           {count}
                         </span>
                         <span className="text-caption text-muted-foreground">
-                          peserta
+                          enroll
                         </span>
                       </span>
                     </li>
@@ -363,6 +400,118 @@ export async function TrainerHome({
           </section>
         </div>
       </div>
+    </div>
+  );
+}
+
+const WELCOME_CARDS = [
+  {
+    href: "/ruang-kerja/acara",
+    icon: CalendarIcon,
+    tone: "blue",
+    title: "Acara",
+    body: "Buat acara, milestone, rubrik, dan sertifikat — sama seperti Guru/Asesor.",
+    fresh: false,
+  },
+  {
+    href: "/ruang-kerja/tugas",
+    icon: ClipboardCheckIcon,
+    tone: "peach",
+    title: "Penilaian",
+    body: "Pantau progres, beri nilai, dan minta revisi peserta.",
+    fresh: false,
+  },
+  {
+    href: "/ruang-kerja/materi",
+    icon: BookOpenIcon,
+    tone: "sage",
+    title: "Materi",
+    body: "Unggah materi mandiri tanpa milestone; lampirkan ke acara bila perlu.",
+    fresh: true,
+  },
+] as const;
+
+/** Beranda saat pertama dibuka setelah peran diubah menjadi Trainer. */
+function TrainerWelcome({
+  id,
+  firstName,
+  actorName,
+  changedAt,
+}: {
+  id: string;
+  firstName: string;
+  actorName: string | null;
+  changedAt: Date;
+}) {
+  return (
+    <div className="flex flex-col gap-6">
+      <WelcomeSeen id={id} />
+      <div
+        role="status"
+        className="flex gap-3 rounded-xl border border-success-200 bg-success-50 px-4 py-3"
+      >
+        <CircleCheckIcon
+          aria-hidden="true"
+          className="mt-0.5 size-4.5 shrink-0 text-success-600"
+        />
+        <div className="flex flex-col gap-0.5">
+          <p className="text-small-strong text-success-700">
+            Peran Anda kini Trainer
+          </p>
+          <p className="text-small text-success-700">
+            Diubah oleh{" "}
+            {actorName ? `${actorName} (Admin Organisasi)` : "Admin Organisasi"}{" "}
+            pada {formatDate(changedAt)}.
+          </p>
+        </div>
+      </div>
+      <section className="flex flex-col gap-2 rounded-2xl bg-primary-600 p-5 text-inverse sm:p-7">
+        <p className="text-overline text-primary-100 uppercase">
+          Peran baru · Trainer
+        </p>
+        <h1 className="text-display">Selamat datang, {firstName}.</h1>
+        <p className="max-w-xl text-small text-primary-100">
+          Mulai unggah materi pembelajaran pertama Anda. Fitur Guru/Asesor tetap
+          bisa dipakai seperti biasa.
+        </p>
+        <div className="mt-2 flex flex-wrap gap-3">
+          <Link
+            href="/ruang-kerja/materi/baru"
+            className={buttonVariants({ variant: "secondary" })}
+          >
+            <UploadIcon aria-hidden="true" />
+            Unggah materi
+          </Link>
+          <Link
+            href="/ruang-kerja/acara"
+            className={buttonVariants({ variant: "secondary" })}
+          >
+            <CalendarIcon aria-hidden="true" />
+            Lihat acara saya
+          </Link>
+        </div>
+      </section>
+      <ul className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        {WELCOME_CARDS.map((card) => (
+          <li key={card.title}>
+            <Link
+              href={card.href}
+              className="flex h-full flex-col gap-3 rounded-2xl border border-border bg-card p-5 transition-colors hover:border-primary-200"
+            >
+              <span className="flex items-start justify-between gap-2">
+                <IconBox icon={card.icon} tone={card.tone} />
+                <Badge tone={card.fresh ? "success" : "neutral"}>
+                  {card.fresh ? "Baru" : "Tetap"}
+                </Badge>
+              </span>
+              <span className="text-h3 text-foreground">{card.title}</span>
+              <span className="text-small text-muted-foreground">
+                {card.body}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

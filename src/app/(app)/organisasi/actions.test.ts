@@ -33,7 +33,7 @@ vi.mock("@/lib/notifications", () => ({
 }));
 vi.mock("@/lib/organization-access", () => ({
   requireOrganizationAdmin: vi.fn(async () => ({
-    user: { id: "admin" },
+    user: { id: "admin", name: "Siti Rahmawati" },
     organizationId: "org",
   })),
 }));
@@ -120,5 +120,30 @@ describe("reviewTrainerRequestAction", () => {
     expect(mocks.tx.membership.updateMany).not.toHaveBeenCalled();
     expect(mocks.notify).not.toHaveBeenCalled();
     expect(mocks.sendNoticeEmail).not.toHaveBeenCalled();
+  });
+
+  it("menyertakan actorName saat menolak pengajuan Trainer", async () => {
+    mocks.db.trainerRequest.findFirst.mockResolvedValue({
+      id: "req",
+      userId: "u",
+      user: { name: "Rina", email: "rina@example.test" },
+      organization: { name: "SMK" },
+    });
+    mocks.db.membership.findFirst.mockResolvedValue({ id: "m" });
+    mocks.tx.trainerRequest.updateMany.mockResolvedValue({ count: 1 });
+    const result = await reviewTrainerRequestAction(
+      "req",
+      "reject",
+      "Materi serupa sudah tersedia di pustaka organisasi.",
+    );
+    expect(result).toEqual({ ok: true });
+    expect(mocks.notify).toHaveBeenCalledWith(
+      ["u"],
+      "trainer-request.rejected",
+      expect.objectContaining({
+        actorName: "Siti Rahmawati",
+        reason: "Materi serupa sudah tersedia di pustaka organisasi.",
+      }),
+    );
   });
 });

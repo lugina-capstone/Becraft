@@ -18,3 +18,12 @@ export async function markNotificationsReadAction(ids?: string[]) {
   });
   refresh();
 }
+
+/** Seperti di atas untuk satu notifikasi, tanpa memuat ulang halaman yang sedang tampil. */
+export async function markNotificationSeenAction(id: string) {
+  const user = await requireUser();
+  await db.notification.updateMany({
+    where: { id, userId: user.id, readAt: null },
+    data: { readAt: new Date() },
+  });
+}

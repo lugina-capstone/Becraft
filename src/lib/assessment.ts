@@ -13,12 +13,17 @@ import {
 import { notify } from "@/lib/notifications";
 import { requirePermission } from "@/lib/session";
 
-/** Pengajar dengan izin menilai dan acara terbit di organisasinya; 404 jika bukan. */
+/** Pengajar dengan izin menilai dan acara terbit buatannya sendiri; 404 jika bukan. */
 export async function requireAssessableEvent(eventId: string) {
   const user = await requirePermission("assessment:manage");
   const organizationId = user.membership!.organization.id;
   const event = await db.event.findFirst({
-    where: { id: eventId, organizationId, status: { not: "DRAFT" } },
+    where: {
+      id: eventId,
+      organizationId,
+      creatorId: user.id,
+      status: { not: "DRAFT" },
+    },
   });
   if (!event) notFound();
   return { user, organizationId, event };
@@ -54,6 +59,7 @@ export async function latestMilestoneScores(eventId: string, userId: string) {
 /**
  * Terbitkan sertifikat jika semua milestone dinilai, semua survei terisi,
  * dan nilai akhir memenuhi KKM. Aman dipanggil berulang.
+ * Sertifikat yang sudah terbit hanya diperbarui nilai akhirnya bila nilai terbaru berbeda dan tetap memenuhi syarat.
  */
 export async function issueCertificateIfEligible(
   eventId: string,
@@ -67,7 +73,7 @@ export async function issueCertificateIfEligible(
       user: { select: { name: true, status: true } },
     },
   });
-  if (!enrollment || enrollment.certificate) return null;
+  if (!enrollment) return null;
   // Akun yang dihapus tidak lagi menerima sertifikat.
   if (enrollment.user.status !== "ACTIVE") return null;
   const { event } = enrollment;
@@ -82,6 +88,16 @@ export async function issueCertificateIfEligible(
     })
   )
     return null;
+  if (enrollment.certificate) {
+    const score = finalScore(scores)!;
+    if (score !== enrollment.certificate.finalScore) {
+      await db.certificate.update({
+        where: { id: enrollment.certificate.id },
+        data: { finalScore: score },
+      });
+    }
+    return null;
+  }
   try {
     const certificate = await db.$transaction(async (tx) => {
       // Mengunci baris user: penghapusan akun yang bersamaan selesai dulu atau menunggu.

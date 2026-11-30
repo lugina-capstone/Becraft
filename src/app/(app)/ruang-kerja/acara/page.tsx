@@ -178,12 +178,17 @@ export default async function MyEventsPage({
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-body-strong text-foreground">
-          {total} {tab.noun}
+          {total} {tab.value === "draf" ? "draf tersimpan" : tab.noun}
         </p>
         {tab.value === "terbit" && (
           <p className="text-small text-muted-foreground">
             {phaseCounts[0]} berlangsung · {phaseCounts[1]} belum dimulai ·{" "}
             {phaseCounts[2]} berakhir
+          </p>
+        )}
+        {tab.value === "draf" && (
+          <p className="text-small text-muted-foreground">
+            Belum terlihat oleh peserta
           </p>
         )}
       </div>

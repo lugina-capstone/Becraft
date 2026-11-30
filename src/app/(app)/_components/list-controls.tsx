@@ -43,8 +43,22 @@ function SearchParamInput({
 }) {
   const searchParams = useSearchParams();
   const update = useUpdateParam();
-  const [value, setValue] = React.useState(searchParams.get(name) ?? "");
+  const urlValue = searchParams.get(name) ?? "";
+  const [prevUrl, setPrevUrl] = React.useState(urlValue);
+  const [value, setValue] = React.useState(urlValue);
   const timer = React.useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  if (urlValue !== prevUrl) {
+    setPrevUrl(urlValue);
+    if (value.trim() !== urlValue) {
+      setValue(urlValue);
+    }
+  }
+
+  React.useEffect(() => {
+    clearTimeout(timer.current);
+    return () => clearTimeout(timer.current);
+  }, [urlValue]);
 
   return (
     <SearchInput
@@ -80,9 +94,11 @@ function SearchParamSelect({
     <Select
       items={options}
       value={current}
-      onValueChange={(value) =>
-        update(name, value === defaultValue ? "" : String(value ?? ""))
-      }
+      onValueChange={(value) => {
+        // Base UI mengirim `null` saat opsi terpilih hilang dari `items`; itu bukan pilihan pengguna.
+        if (value == null) return;
+        update(name, value === defaultValue ? "" : String(value));
+      }}
     >
       <SelectTrigger aria-label={label} className="w-full">
         <SelectValue />

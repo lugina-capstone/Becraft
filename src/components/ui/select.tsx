@@ -23,7 +23,7 @@ function SelectValue({ className, ...props }: SelectPrimitive.Value.Props) {
   return (
     <SelectPrimitive.Value
       data-slot="select-value"
-      className={cn("flex flex-1 text-left", className)}
+      className={cn("min-w-0 flex-1 truncate text-left", className)}
       {...props}
     />
   );
@@ -43,7 +43,7 @@ function SelectTrigger({
       data-size={size}
       className={cn(
         fieldControlClass,
-        "flex h-11 items-center justify-between gap-2 text-left whitespace-nowrap select-none data-placeholder:text-subtle data-popup-open:border-[1.5px] data-popup-open:border-primary-500 data-popup-open:shadow-focus-ring data-[size=sm]:h-9 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "flex h-11 items-center justify-between gap-2 text-left whitespace-nowrap select-none data-placeholder:text-subtle data-popup-open:border-[1.5px] data-popup-open:border-primary-500 data-popup-open:shadow-focus-ring data-[size=sm]:h-9 *:data-[slot=select-value]:min-w-0 *:data-[slot=select-value]:truncate [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
       {...props}

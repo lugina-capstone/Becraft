@@ -1,0 +1,73 @@
+import { apiError } from "@/lib/api/response";
+import { db } from "@/lib/db";
+import { loadEventResults } from "@/lib/event-results";
+import { hasPermission } from "@/lib/rbac";
+import { renderReportPdf, reportFileSlug } from "@/lib/report-export";
+import {
+  applyReportFilters,
+  parseReportFiltersFromUrl,
+  summarizeReportFilters,
+} from "@/lib/report-filter";
+import { getCurrentUser } from "@/lib/session";
+
+/** Ekspor laporan perkembangan acara sebagai PDF (A4 lanskap) sesuai cakupan filter. */
+export async function GET(
+  request: Request,
+  ctx: RouteContext<"/api/acara/[id]/laporan/pdf">,
+) {
+  const user = await getCurrentUser();
+  if (!user) {
+    return apiError(401, "unauthorized", "Silakan masuk terlebih dahulu");
+  }
+  const { id } = await ctx.params;
+  const event =
+    hasPermission(user, "assessment:manage") && user.membership
+      ? await db.event.findFirst({
+          where: {
+            id,
+            organizationId: user.membership.organization.id,
+            creatorId: user.id,
+            status: { not: "DRAFT" },
+          },
+          select: {
+            id: true,
+            title: true,
+            startsAt: true,
+            endsAt: true,
+            kkm: true,
+          },
+        })
+      : null;
+  if (!event) return apiError(404, "not_found", "Acara tidak ditemukan");
+
+  const { milestones, rows } = await loadEventResults(event.id, event.kkm);
+  const filters = parseReportFiltersFromUrl(new URL(request.url).searchParams);
+  const { visibleMilestones, filteredRows, summary } = applyReportFilters(
+    milestones,
+    rows,
+    filters,
+  );
+  const { summaryText } = summarizeReportFilters(filters, rows, milestones);
+
+  const bytes = await renderReportPdf({
+    eventTitle: event.title,
+    organizationName: user.membership!.organization.name,
+    startsAt: event.startsAt,
+    endsAt: event.endsAt,
+    kkm: event.kkm,
+    generatedAt: new Date(),
+    filterSummary: summaryText,
+    milestones: visibleMilestones,
+    rows: filteredRows,
+    summary,
+  });
+
+  const slug = reportFileSlug(event.title);
+  return new Response(Buffer.from(bytes), {
+    headers: {
+      "Content-Type": "application/pdf",
+      "Content-Disposition": `attachment; filename="laporan-${slug}.pdf"`,
+      "Cache-Control": "private, no-store",
+    },
+  });
+}

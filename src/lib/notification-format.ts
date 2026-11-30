@@ -23,6 +23,9 @@ export const notificationTypes = [
   "certificate.issued",
   "milestone.unlocked",
   "event.updated",
+  "event.closed",
+  "task.reminder",
+  "survey.reminder",
   "team.invited",
   "team.invite-accepted",
   "team.invite-rejected",
@@ -54,12 +57,25 @@ export type NotificationIcon =
 
 export type NotificationTone = "primary" | "success" | "warning" | "danger";
 
+export type NotificationTeamInvite = {
+  inviteId: string;
+  eventId: string;
+  eventTitle: string;
+  teamName: string;
+  inviterName: string;
+  memberCount: number;
+  maxTeamMembers: number;
+  startsAt: string | null;
+};
+
 export type NotificationView = {
   title: string;
   body: string;
   href: string;
   icon: NotificationIcon;
   tone: NotificationTone;
+  /** Label tautan aksi singkat pada item notifikasi (sesuai Figma). */
+  actionLabel?: string;
 };
 
 export function describeNotification(
@@ -143,16 +159,18 @@ export function describeNotification(
       };
     case "member.admin-granted":
       return {
-        title: "Anda menjadi admin",
-        body: `Anda kini Admin Organisasi ${org}.`,
+        title: "Anda dijadikan Admin Organisasi",
+        body: payload.actorName
+          ? `${payload.actorName} memberi Anda akses mengelola anggota, kode, dan profil organisasi.`
+          : `Anda kini Admin Organisasi ${org}.`,
         href: "/organisasi",
         icon: "shield",
         tone: "primary",
       };
     case "member.admin-revoked":
       return {
-        title: "Status admin dicabut",
-        body: `Anda bukan lagi Admin Organisasi ${org}.`,
+        title: "Peran Anda diturunkan",
+        body: `Anda kini anggota ${org}.`,
         href: "/ruang-kerja",
         icon: "shield",
         tone: "warning",
@@ -173,14 +191,22 @@ export function describeNotification(
         icon: "check",
         tone: "success",
       };
-    case "trainer-request.rejected":
+    case "trainer-request.rejected": {
+      const prefix = payload.actorName ? `${payload.actorName}: ` : "";
+      const detail = payload.reason
+        ? `${prefix}${payload.reason}`
+        : "Pengajuan akses Trainer Anda ditolak.";
+      const body = detail.includes("mengajukan lagi")
+        ? detail
+        : `${detail.replace(/\.$/, "")}. Anda dapat mengajukan lagi.`;
       return {
-        title: "Pengajuan Trainer ditolak",
-        body: payload.reason ?? "Pengajuan Trainer Anda ditolak.",
+        title: "Pengajuan akses Trainer ditolak",
+        body,
         href: "/ruang-kerja/profil",
         icon: "x",
         tone: "danger",
       };
+    }
     case "event.transferred":
       return {
         title: "Acara dialihkan ke Anda",
@@ -249,27 +275,36 @@ export function describeNotification(
       };
     case "revision.requested":
       return {
-        title: "Revisi diminta",
+        title:
+          `Tugas milestone ${payload.milestoneOrder ?? ""} perlu direvisi`.replace(
+            /\s+/g,
+            " ",
+          ),
         body: `${payload.milestoneTitle ?? "Tugas"} · ${payload.eventTitle ?? ""} perlu diperbaiki.`,
         href: `/acara/${payload.eventId}?m=${payload.milestoneOrder ?? 1}`,
         icon: "refresh",
         tone: "warning",
+        actionLabel: "Lihat revisi",
       };
     case "grade.published":
       return {
-        title: "Nilai terbit",
-        body: `${payload.milestoneTitle ?? "Milestone"} · ${payload.eventTitle ?? ""}: ${payload.score ?? ""}`,
+        title: "Nilai milestone telah diterbitkan",
+        body: `${payload.eventTitle ?? ""} · Nilai ${payload.milestoneTitle ?? "milestone"}: ${payload.score ?? ""}`.trim(),
         href: `/acara/${payload.eventId}?m=${payload.milestoneOrder ?? 1}`,
         icon: "check",
         tone: "success",
+        actionLabel: "Lihat penilaian",
       };
     case "certificate.issued":
       return {
-        title: "Sertifikat terbit",
-        body: `Selamat! Sertifikat ${payload.eventTitle ?? "acara"} sudah tersedia.`,
-        href: `/sertifikat/${payload.certificateNumber}`,
+        title: "Sertifikat Anda telah terbit",
+        body: `${payload.eventTitle ?? "Acara"} · Sertifikat tersimpan otomatis di portofolio acara.`,
+        href: payload.certificateNumber
+          ? `/sertifikat/${encodeURIComponent(payload.certificateNumber)}/terbit`
+          : "/portofolio?tab=sertifikat",
         icon: "award",
         tone: "success",
+        actionLabel: "Lihat sertifikat",
       };
     case "event.updated":
       return {
@@ -278,6 +313,18 @@ export function describeNotification(
         href: `/acara/${payload.eventId}`,
         icon: "calendar",
         tone: "warning",
+        actionLabel: "Lihat acara",
+      };
+    case "event.closed":
+      return {
+        title: "Acara ditutup lebih awal",
+        body: payload.reason
+          ? `${payload.eventTitle ?? "Acara"} ditutup lebih awal: ${payload.reason}`
+          : `${payload.eventTitle ?? "Acara"} ditutup lebih awal oleh penyelenggara.`,
+        href: `/acara/${payload.eventId}`,
+        icon: "calendar",
+        tone: "warning",
+        actionLabel: "Lihat acara",
       };
     case "milestone.unlocked":
       return {
@@ -286,15 +333,43 @@ export function describeNotification(
         href: `/acara/${payload.eventId}?m=${payload.milestoneOrder ?? 1}`,
         icon: "calendar",
         tone: "primary",
+        actionLabel: "Lihat acara",
+      };
+    case "task.reminder":
+      return {
+        title:
+          `Pengingat tugas milestone ${payload.milestoneOrder ?? ""}`.trim(),
+        body:
+          payload.message ??
+          `${payload.milestoneTitle ?? "Tugas"} · ${payload.eventTitle ?? ""} belum dikumpulkan.`,
+        href: `/acara/${payload.eventId}?m=${payload.milestoneOrder ?? 1}`,
+        icon: "calendar",
+        tone: "warning",
+        actionLabel: "Kerjakan tugas",
+      };
+    case "survey.reminder":
+      return {
+        title:
+          `Pengingat survei milestone ${payload.milestoneOrder ?? ""}`.trim(),
+        body:
+          payload.message ??
+          `Silakan isi survei ${payload.milestoneTitle ?? "milestone"} untuk membuka milestone berikutnya.`,
+        href: payload.milestoneId
+          ? `/acara/${payload.eventId}/survei/${payload.milestoneId}`
+          : `/acara/${payload.eventId}?m=${payload.milestoneOrder ?? 1}`,
+        icon: "file",
+        tone: "warning",
+        actionLabel: "Isi survei",
       };
     case "team.invited":
       return {
-        title: "Undangan tim",
+        title: "Undangan bergabung ke tim",
         body: `${name} mengundang Anda ke ${payload.teamName ?? "tim"} · ${payload.eventTitle ?? ""}`,
         // Terima/Tolak ada di detail acara; notifikasi lama tanpa eventId jatuh ke Jelajah.
         href: payload.eventId ? `/jelajah/${payload.eventId}` : "/jelajah",
         icon: "users",
         tone: "primary",
+        actionLabel: "Lihat undangan",
       };
     case "team.invite-accepted":
       return {

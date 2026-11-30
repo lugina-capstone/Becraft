@@ -9,10 +9,11 @@ import { orgTypeLabel } from "@/app/(app)/_components/badges";
 import { PhaseBadge } from "@/app/(app)/jelajah/_components/phase-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { OrgLogo } from "@/components/ui/org-logo";
-import type { OrganizationType } from "@/generated/prisma/enums";
+import type { MemberRole, OrganizationType } from "@/generated/prisma/enums";
 import { COVER_CLASS, coverToneFor } from "@/lib/event-cover";
 import type { EventPhase } from "@/lib/event-rules";
 import { formatDate } from "@/lib/format";
+import { roleLabels } from "@/lib/rbac";
 import { cn } from "@/lib/utils";
 
 /** Kartu acara di Jelajah: sampul, penyelenggara, status, dan tombol detail. */
@@ -32,7 +33,7 @@ function ExploreCard({
     startsAt: Date | null;
     endsAt: Date | null;
     field: { name: string } | null;
-    creator: { name: string };
+    creator: { name: string; membership: { role: MemberRole } | null };
     organization: { name: string; type: OrganizationType };
     _count: { milestones: number };
   };
@@ -49,7 +50,9 @@ function ExploreCard({
           COVER_CLASS[coverToneFor(event.id)],
         )}
       >
-        <p className="truncate text-overline">{event.field?.name ?? "Umum"}</p>
+        <p className="truncate text-overline uppercase">
+          {event.field?.name ?? "Umum"}
+        </p>
         <h2 className="line-clamp-2 text-h2">{event.title}</h2>
       </div>
       <div className="flex flex-1 flex-col gap-3 p-5">
@@ -101,7 +104,10 @@ function ExploreCard({
             <span>
               {event.certificateEnabled ? "Sertifikat" : "Tanpa sertifikat"}
             </span>
-            <span className="truncate">Guru: {event.creator.name}</span>
+            <span className="truncate">
+              {roleLabels[event.creator.membership?.role ?? "GURU"]}:{" "}
+              {event.creator.name}
+            </span>
           </div>
         </div>
         <Link

@@ -3,6 +3,7 @@
 import {
   ArrowDownIcon,
   ArrowUpIcon,
+  CheckIcon,
   InfoIcon,
   LinkIcon,
   PlusIcon,
@@ -13,6 +14,7 @@ import {
 import * as React from "react";
 
 import { SectionCard } from "@/app/(app)/_components/section-card";
+import { discardMaterialUploadAction } from "@/app/(app)/ruang-kerja/materi/actions";
 import type { WizardSection } from "@/app/(app)/ruang-kerja/materi/_wizard/load";
 import type { Errors } from "@/app/(app)/ruang-kerja/materi/_wizard/material-wizard";
 import { Badge } from "@/components/ui/badge";
@@ -102,6 +104,26 @@ function StepContent({
     onChange(list.map((s, i) => (i === index ? { ...s, ...patch } : s)));
   }
 
+  // Berkas yang sudah tersimpan di bagian tidak ikut terhapus; server hanya membuang yang belum terpakai.
+  function discard(fileId: string | null | undefined) {
+    if (fileId) void discardMaterialUploadAction(fileId);
+  }
+
+  // Saat jenis isi berganti, berkas yang belum tersimpan dibuang; yang sudah tersimpan tetap ada sampai disimpan.
+  function discardUnsaved(key: string, fileId: string | null) {
+    if (!fileId) return;
+    void discardMaterialUploadAction(fileId).then((removed) => {
+      if (!removed) return;
+      onChange(
+        listRef.current.map((s) =>
+          s.key === key && s.fileId === fileId
+            ? { ...s, fileId: null, file: null }
+            : s,
+        ),
+      );
+    });
+  }
+
   function move(from: number, to: number) {
     if (to < 0 || to >= list.length) return;
     const next = [...list];
@@ -112,6 +134,7 @@ function StepContent({
   }
 
   function remove(at: number) {
+    discard(list[at]?.fileId);
     if (list.length === 1) return onChange([emptySection()]);
     onChange(list.filter((_, i) => i !== at));
     setActive(Math.max(0, at - 1));
@@ -312,9 +335,13 @@ function StepContent({
             <SegmentedControl
               id="section-mode"
               value={[current.mode]}
-              onValueChange={(next) =>
-                next[0] && update({ mode: next[0] as WizardSection["mode"] })
-              }
+              onValueChange={(next) => {
+                if (!next[0]) return;
+                const mode = next[0] as WizardSection["mode"];
+                update({ mode });
+                if (mode !== "file")
+                  discardUnsaved(current.key, current.fileId);
+              }}
               aria-label="Jenis isi bagian"
             >
               <SegmentedControlItem value="file">
@@ -343,7 +370,10 @@ function StepContent({
                     <IconButton
                       label={`Hapus ${current.file.name}`}
                       size="icon-sm"
-                      onClick={() => update({ fileId: null, file: null })}
+                      onClick={() => {
+                        discard(current.fileId);
+                        update({ fileId: null, file: null });
+                      }}
                     >
                       <Trash2Icon aria-hidden="true" />
                     </IconButton>
@@ -497,7 +527,32 @@ function StepContent({
             );
           })}
         </SectionCard>
-        <section className="flex flex-col gap-2 rounded-2xl bg-primary-50 p-5 text-small text-label">
+        <section className="flex flex-col gap-3 rounded-2xl bg-primary-50 p-5">
+          <h2 className="text-h3 text-primary-600">Tips menyusun materi</h2>
+          <ul className="flex flex-col gap-2 text-small text-label">
+            {[
+              "Satu bagian = satu topik kecil (5–15 menit).",
+              "Tutup dengan ringkasan di bagian akhir.",
+            ].map((tip) => (
+              <li key={tip} className="flex gap-2">
+                <CheckIcon
+                  aria-hidden="true"
+                  className="mt-0.5 size-4 shrink-0 text-primary-600"
+                />
+                {tip}
+              </li>
+            ))}
+            <li className="flex gap-2">
+              <InfoIcon
+                aria-hidden="true"
+                className="mt-0.5 size-4 shrink-0 text-primary-600"
+              />
+              Butuh pengumpulan &amp; nilai? Gunakan acara, lalu lampirkan
+              materi ini.
+            </li>
+          </ul>
+        </section>
+        <section className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-5 text-small text-label">
           <h2 className="text-h3 text-foreground">Ketentuan berkas</h2>
           <p>Format: PDF, PPT/PPTX, DOC/DOCX, MP4.</p>
           <p>Ukuran maks 10 MB per berkas.</p>

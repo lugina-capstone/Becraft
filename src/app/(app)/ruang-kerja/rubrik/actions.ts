@@ -12,6 +12,8 @@ export type RubricActionState = {
   error?: string;
   fieldErrors?: Record<string, string>;
   rubricId?: string;
+  /** Kode bagian yang berubah saat edit rubrik, untuk ringkasan hasil perubahan (#30). */
+  changedKeys?: string[];
 };
 
 function fieldErrorsOf(issues: { path: PropertyKey[]; message: string }[]) {
@@ -73,6 +75,7 @@ export async function updateRubricAction(
   const { user, organizationId } = await requireTeacher();
   const rubric = await db.rubric.findFirst({
     where: { id: rubricId, organizationId, archivedAt: null },
+    include: { criteria: { orderBy: { order: "asc" } } },
   });
   if (!rubric) return { error: "Rubrik tidak ditemukan." };
   if (!canManageRubric(rubric, user)) return { error: NOT_OWNER };
@@ -90,6 +93,30 @@ export async function updateRubricAction(
     },
   });
   if (!field) return { fieldErrors: { fieldId: "Bidang tidak ditemukan" } };
+
+  const existingCriteria = rubric.criteria ?? [];
+  const changedKeys: string[] = [];
+  if (parsed.data.title !== rubric.title) changedKeys.push("title");
+  if ((parsed.data.description ?? null) !== (rubric.description ?? null))
+    changedKeys.push("desc");
+  if (field.id !== rubric.fieldId) changedKeys.push("field");
+  parsed.data.criteria.forEach((next, idx) => {
+    const prev = existingCriteria[idx];
+    const diff =
+      !prev ||
+      prev.name !== next.name ||
+      (prev.description ?? null) !== (next.description ?? null) ||
+      prev.level1 !== next.level1 ||
+      prev.level2 !== next.level2 ||
+      prev.level3 !== next.level3 ||
+      prev.level4 !== next.level4 ||
+      prev.level5 !== next.level5;
+    if (diff) changedKeys.push(`c${idx + 1}`);
+  });
+  if (parsed.data.criteria.length < existingCriteria.length) {
+    changedKeys.push("criteria-removed");
+  }
+
   const used =
     (await db.rubric.count({
       where: { AND: [{ id: rubricId }, lockedRubricWhere] },
@@ -115,7 +142,7 @@ export async function updateRubricAction(
       },
     });
     refresh();
-    return { ok: true, rubricId: copy.id };
+    return { ok: true, rubricId: copy.id, changedKeys };
   }
   await db.$transaction([
     db.rubricCriterion.deleteMany({ where: { rubricId } }),
@@ -130,7 +157,7 @@ export async function updateRubricAction(
     }),
   ]);
   refresh();
-  return { ok: true, rubricId };
+  return { ok: true, rubricId, changedKeys };
 }
 
 /** Salin rubrik menjadi rubrik baru yang bisa diedit. */

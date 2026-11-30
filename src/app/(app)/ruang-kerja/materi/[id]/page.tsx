@@ -182,7 +182,9 @@ export default async function MaterialDetailPage({
         <StatCard
           icon={CircleCheckIcon}
           label="Selesai"
-          value={`${completed} · ${materialProgress(completed, learners)}%`}
+          value={completed}
+          delta={`${materialProgress(completed, learners)}%`}
+          tone="success"
         />
         <StatCard
           icon={ChartLineIcon}

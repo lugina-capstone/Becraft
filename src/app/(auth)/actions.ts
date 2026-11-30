@@ -22,6 +22,7 @@ import {
 import { generateOrganizationCode } from "@/lib/organization-code";
 import { OTP_RESEND_SECONDS, OTP_VALID_MINUTES, otpResendKey } from "@/lib/otp";
 import { type CurrentUser, requireUser } from "@/lib/session";
+import { deleteObject } from "@/lib/storage";
 import {
   forgotPasswordSchema,
   joinOrganizationSchema,
@@ -645,9 +646,9 @@ export async function deleteAccountAction(input: {
       error:
         "Akun belum bisa dihapus karena Anda masih terdaftar di acara yang belum selesai.",
     };
-  await db.$transaction(async (tx) => {
+  const avatar = await db.$transaction(async (tx) => {
     // Lebih dulu, agar penerbitan sertifikat yang bersamaan menunggu baris user ini.
-    await tx.user.update({
+    const { avatar } = await tx.user.update({
       where: { id: user.id },
       data: {
         status: "DELETED",
@@ -657,7 +658,10 @@ export async function deleteAccountAction(input: {
         image: null,
         phone: null,
       },
+      select: { avatar: { select: { id: true, key: true } } },
     });
+    // Foto profil adalah data pribadi; menghapus barisnya mengosongkan `avatarFileId`.
+    if (avatar) await tx.file.delete({ where: { id: avatar.id } });
     // Sertifikat memuat nama asli penerima, jadi ikut dihapus.
     await tx.certificate.deleteMany({
       where: { enrollment: { userId: user.id } },
@@ -667,6 +671,7 @@ export async function deleteAccountAction(input: {
     await tx.session.deleteMany({ where: { userId: user.id } });
     await tx.account.deleteMany({ where: { userId: user.id } });
     await tx.membership.deleteMany({ where: { userId: user.id } });
+    await tx.gradeDraft.deleteMany({ where: { graderId: user.id } });
     await tx.teamInvite.updateMany({
       where: {
         status: "PENDING",
@@ -674,6 +679,8 @@ export async function deleteAccountAction(input: {
       },
       data: { status: "CANCELLED", respondedAt: new Date() },
     });
+    return avatar;
   });
+  if (avatar) await deleteObject(avatar.key).catch(() => undefined);
   redirect("/akun-dihapus");
 }

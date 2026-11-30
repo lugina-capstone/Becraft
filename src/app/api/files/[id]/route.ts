@@ -27,6 +27,23 @@ export async function GET(
       members: { some: { userId: user.id, status: "ACTIVE" as const } },
     },
   };
+  // Kiriman peserta hanya untuk pembuat acara (anggota aktif) dan Admin Organisasi.
+  const isEventGrader = {
+    OR: [
+      { creatorId: user.id, ...isOrgMember },
+      {
+        organization: {
+          members: {
+            some: {
+              userId: user.id,
+              status: "ACTIVE" as const,
+              isAdmin: true,
+            },
+          },
+        },
+      },
+    ],
+  };
   const canRead =
     file.ownerId === user.id ||
     user.role === "ADMINISTRATOR" ||
@@ -41,7 +58,16 @@ export async function GET(
       },
     })) > 0 ||
     (await db.submission.count({
-      where: { fileId: id, milestone: { event: isOrgMember } },
+      where: { fileId: id, milestone: { event: isEventGrader } },
+    })) > 0 ||
+    (await db.submissionFile.count({
+      where: {
+        fileId: id,
+        submission: { milestone: { event: isEventGrader } },
+      },
+    })) > 0 ||
+    (await db.user.count({
+      where: { avatarFileId: id, status: "ACTIVE" },
     })) > 0 ||
     (await db.materialSection.count({
       where: {
@@ -49,6 +75,16 @@ export async function GET(
         material: {
           OR: [{ enrollments: { some: { userId: user.id } } }, isOrgMember],
         },
+      },
+    })) > 0 ||
+    (await db.certificateTemplate.count({
+      where: {
+        fileId: id,
+        OR: [
+          isOrgMember,
+          { events: { some: { enrollments: { some: { userId: user.id } } } } },
+          { certificates: { some: { enrollment: { userId: user.id } } } },
+        ],
       },
     })) > 0;
   if (!canRead) return apiError(404, "not_found", "File tidak ditemukan");

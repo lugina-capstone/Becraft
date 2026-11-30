@@ -1,3 +1,5 @@
+import { certificateLayoutConfigSchema } from "@/lib/certificate-layout";
+import { MAX_SUBMISSION_FILES } from "@/lib/submission-helpers";
 import { isWebUrl, WEB_URL_ERROR } from "@/lib/web-url";
 import { z } from "zod";
 
@@ -95,19 +97,44 @@ export const certificateSchema = z
       .min(0, { error: "Ambang nilai 0–100" })
       .max(100, { error: "Ambang nilai 0–100" }),
     certificateEnabled: z.boolean(),
+    certificateMode: z.enum(["details", "template"]).default("details"),
     certificateTemplateId: z.string().nullable().optional(),
     certificateTitle: optionalText(120, "Nama sertifikat"),
     certificateIssuer: optionalText(120, "Penyelenggara"),
     certificateSigner: optionalText(120, "Penanggung jawab"),
+    customTemplateFileId: z.string().nullable().optional(),
+    customTemplateLayout: certificateLayoutConfigSchema.nullable().optional(),
   })
-  .refine((value) => !value.certificateEnabled || !!value.certificateTitle, {
-    error: "Nama sertifikat wajib diisi",
-    path: ["certificateTitle"],
-  })
-  .refine((value) => !value.certificateEnabled || !!value.certificateIssuer, {
-    error: "Penyelenggara wajib diisi",
-    path: ["certificateIssuer"],
-  });
+  .refine(
+    (value) =>
+      !value.certificateEnabled ||
+      value.certificateMode === "template" ||
+      !!value.certificateTitle,
+    {
+      error: "Nama sertifikat wajib diisi",
+      path: ["certificateTitle"],
+    },
+  )
+  .refine(
+    (value) =>
+      !value.certificateEnabled ||
+      value.certificateMode === "template" ||
+      !!value.certificateIssuer,
+    {
+      error: "Penyelenggara wajib diisi",
+      path: ["certificateIssuer"],
+    },
+  )
+  .refine(
+    (value) =>
+      !value.certificateEnabled ||
+      value.certificateMode !== "template" ||
+      !!value.customTemplateFileId,
+    {
+      error: "Unggah berkas templat sertifikat (PDF, JPG, atau PNG)",
+      path: ["customTemplateFileId"],
+    },
+  );
 
 export type CertificateInput = z.input<typeof certificateSchema>;
 
@@ -156,12 +183,47 @@ export const gradeSchema = z.object({
   feedback: optionalText(2000, "Umpan balik"),
 });
 
+export const gradeDraftSchema = z.object({
+  scores: z
+    .array(
+      z.object({
+        criterionId: z.string(),
+        score: z.number().int().min(1).max(5),
+      }),
+    )
+    .default([]),
+  feedback: optionalText(2000, "Umpan balik"),
+});
+
+export const closeEventReasonSchema = text(10, 500, "Alasan penutupan");
+
+export const revisionFocusPointSchema = z.object({
+  title: text(2, 140, "Fokus perbaikan"),
+  detail: optionalText(300, "Rincian perbaikan"),
+});
+
 export const revisionSchema = z.object({
   note: text(10, 2000, "Catatan revisi"),
+  focusPoints: z
+    .array(revisionFocusPointSchema)
+    .max(3, { error: "Maksimal 3 fokus perbaikan" })
+    .optional()
+    .default([]),
+  // Nilai kosong dicek lebih dulu: `z.coerce.date()` mengubah `null` menjadi 1 Januari 1970.
+  dueAt: z
+    .union([z.null(), z.literal(""), date("Batas revisi")])
+    .optional()
+    .transform((value) => (value instanceof Date ? value : null)),
 });
 
 export const submissionSchema = z.object({
   fileId: z.string().nullable().optional(),
+  fileIds: z
+    .array(z.string().min(1))
+    .max(MAX_SUBMISSION_FILES, {
+      error: `Maksimal ${MAX_SUBMISSION_FILES} berkas per pengumpulan`,
+    })
+    .optional(),
   link: z
     .string()
     .trim()
@@ -172,6 +234,9 @@ export const submissionSchema = z.object({
     .optional()
     .or(z.literal("").transform(() => null)),
   text: optionalText(5000, "Teks jawaban"),
+  revisionNote: optionalText(2000, "Catatan revisi"),
 });
+
+export const submissionDraftSchema = submissionSchema;
 
 export const fieldNameSchema = text(2, 40, "Nama bidang");

@@ -38,7 +38,20 @@ export async function loadEventResults(eventId: string, kkm: number) {
             link: true,
             text: true,
             file: { select: { id: true, name: true, contentType: true } },
-            grade: { select: { score: true, feedback: true } },
+            files: {
+              orderBy: { position: "asc" },
+              select: {
+                file: { select: { id: true, name: true, contentType: true } },
+              },
+            },
+            grade: {
+              select: {
+                score: true,
+                totalScore: true,
+                maxScore: true,
+                feedback: true,
+              },
+            },
           },
         },
       },
@@ -113,10 +126,10 @@ export const kkmStatusLabel: Record<KkmStatus, string> = {
   belum: "Belum lengkap",
 };
 
-/** Event terbit/ditutup/diarsipkan di organisasi pengajar (untuk pilihan filter). */
-export function assessableEvents(organizationId: string) {
+/** Event terbit/ditutup/diarsipkan buatan pengajar itu sendiri (untuk pilihan filter). */
+export function assessableEvents(organizationId: string, creatorId: string) {
   return db.event.findMany({
-    where: { organizationId, status: { not: "DRAFT" } },
+    where: { organizationId, creatorId, status: { not: "DRAFT" } },
     orderBy: [{ startsAt: "desc" }, { createdAt: "desc" }],
     select: {
       id: true,

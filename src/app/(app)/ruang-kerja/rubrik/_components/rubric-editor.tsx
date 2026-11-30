@@ -63,9 +63,17 @@ function RubricEditor({
       toast.success(
         rubricId && saved.rubricId !== rubricId
           ? "Disimpan sebagai versi baru. Nilai lama tetap memakai versi sebelumnya."
-          : "Rubrik disimpan.",
+          : "Perubahan rubrik berhasil disimpan.",
       );
-      router.push(`/ruang-kerja/rubrik/${saved.rubricId}`);
+      if (rubricId) {
+        const params = new URLSearchParams({ diperbarui: "1" });
+        if (saved.changedKeys && saved.changedKeys.length > 0) {
+          params.set("ubah", saved.changedKeys.join(","));
+        }
+        router.push(`/ruang-kerja/rubrik/${saved.rubricId}?${params}`);
+      } else {
+        router.push(`/ruang-kerja/rubrik/${saved.rubricId}`);
+      }
     });
   }
 

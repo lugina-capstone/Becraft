@@ -30,9 +30,11 @@ type Request = {
 
 export function TrainerRequestCard({
   organizationName,
+  roleLabel = "Guru",
   request,
 }: {
   organizationName: string;
+  roleLabel?: string;
   request: Request | null;
 }) {
   const [open, setOpen] = React.useState(false);
@@ -46,7 +48,9 @@ export function TrainerRequestCard({
       if (res.ok) {
         setOpen(false);
         setMaterial("");
-        toast.success("Pengajuan Trainer terkirim.");
+        toast.success("Pengajuan akses Trainer terkirim", {
+          description: "Admin Organisasi akan meninjau pengajuan Anda.",
+        });
       } else setError(res.error);
     });
   }
@@ -105,8 +109,8 @@ export function TrainerRequestCard({
           <DialogHeader>
             <DialogTitle>Ajukan akses Trainer?</DialogTitle>
             <DialogDescription>
-              Trainer dapat mengunggah materi pembelajaran. Semua fitur Guru
-              tetap bisa Anda pakai.
+              Trainer dapat mengunggah materi pembelajaran. Semua fitur{" "}
+              {roleLabel} tetap bisa Anda pakai.
             </DialogDescription>
           </DialogHeader>
           <ul className="flex flex-col gap-2 text-small text-label">

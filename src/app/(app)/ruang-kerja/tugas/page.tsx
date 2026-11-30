@@ -1,6 +1,7 @@
 import {
   ArrowUpRightIcon,
   CalendarClockIcon,
+  CheckCircle2Icon,
   ClipboardCheckIcon,
   HourglassIcon,
   InfoIcon,
@@ -9,12 +10,7 @@ import {
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import {
-  hrefWith,
-  PAGE_SIZE,
-  pageOf,
-  param,
-} from "@/app/(app)/_components/href";
+import { hrefWith, pageOf, param } from "@/app/(app)/_components/href";
 import { LinkTabs } from "@/app/(app)/_components/link-tabs";
 import {
   SearchParamInput,
@@ -24,6 +20,7 @@ import { ListFooter } from "@/app/(app)/_components/list-footer";
 import { SectionCard } from "@/app/(app)/_components/section-card";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import {
@@ -37,10 +34,12 @@ import {
 import { db } from "@/lib/db";
 import { formatDate, formatDateTime, formatScore } from "@/lib/format";
 import { requirePermission } from "@/lib/session";
+import { awaitsReview } from "@/lib/submission-helpers";
 
 export const metadata: Metadata = { title: "Tugas & penilaian" };
 
 const PATH = "/ruang-kerja/tugas";
+const PAGE_SIZE = 6;
 const TABS = [
   { value: "perlu", label: "Perlu dinilai" },
   { value: "menunggu", label: "Menunggu revisi" },
@@ -52,15 +51,22 @@ type Tab = (typeof TABS)[number]["value"];
 type Row = {
   key: string;
   tab: Tab;
+  userId: string;
   name: string;
   eventId: string;
   eventTitle: string;
+  isTeam: boolean;
+  teamId: string | null;
   milestoneId: string;
+  milestoneOrder: number;
   milestoneLabel: string;
   submissionId: string | null;
   at: Date;
+  lateLabel: string | null;
   version: number | null;
   score: number | null;
+  overdueRevision?: boolean;
+  revisionIn?: boolean;
 };
 
 function initials(name: string) {
@@ -69,6 +75,19 @@ function initials(name: string) {
     .slice(0, 2)
     .map((w) => w[0]?.toUpperCase())
     .join("");
+}
+
+function formatLateness(submittedAt: Date, dueAt: Date | null): string | null {
+  if (!dueAt || submittedAt <= dueAt) return null;
+  const diffMin = Math.max(
+    1,
+    Math.round((submittedAt.getTime() - dueAt.getTime()) / 60_000),
+  );
+  if (diffMin < 60) return `Terlambat ${diffMin} menit`;
+  const diffHours = Math.round(diffMin / 60);
+  if (diffHours < 24) return `Terlambat ${diffHours} jam`;
+  const diffDays = Math.round(diffHours / 24);
+  return `Terlambat ${diffDays} hari`;
 }
 
 export default async function TasksPage({
@@ -94,11 +113,12 @@ export default async function TasksPage({
       id: true,
       title: true,
       startsAt: true,
+      participantType: true,
       enrollments: {
         select: {
           userId: true,
           user: { select: { name: true } },
-          team: { select: { name: true } },
+          team: { select: { id: true, name: true } },
         },
       },
       milestones: {
@@ -117,7 +137,7 @@ export default async function TasksPage({
               status: true,
               submittedAt: true,
               grade: { select: { score: true, gradedAt: true } },
-              revisionRequest: { select: { createdAt: true } },
+              revisionRequest: { select: { createdAt: true, dueAt: true } },
             },
           },
         },
@@ -126,19 +146,23 @@ export default async function TasksPage({
   });
 
   const rows: Row[] = [];
-  let revisionsIn = 0;
   for (const ev of events) {
     const started = Boolean(ev.startsAt && ev.startsAt <= now);
+    const isTeam = ev.participantType === "TEAM";
     for (const m of ev.milestones) {
       for (const en of ev.enrollments) {
         const latest = m.submissions.find((s) => s.userId === en.userId);
         const base = {
           key: `${m.id}-${en.userId}`,
+          userId: en.userId,
           name: en.user.name,
           eventId: ev.id,
           eventTitle: ev.title,
+          isTeam,
+          teamId: en.team?.id ?? null,
           milestoneId: m.id,
-          milestoneLabel: `Milestone ${m.order} · ${m.title}${en.team ? ` · ${en.team.name}` : ""}`,
+          milestoneOrder: m.order,
+          milestoneLabel: `Milestone ${m.order} · ${en.team ? en.team.name : m.title}`,
         };
         if (!latest) {
           if (started)
@@ -147,18 +171,20 @@ export default async function TasksPage({
               tab: "belum",
               submissionId: null,
               at: m.dueAt ?? ev.startsAt!,
+              lateLabel: null,
               version: null,
               score: null,
             });
           continue;
         }
+        const overdueRevision =
+          latest.status === "REVISION_REQUESTED" && awaitsReview(latest, now);
         const tabOf: Tab =
           latest.status === "GRADED"
             ? "sudah"
-            : latest.status === "REVISION_REQUESTED"
-              ? "menunggu"
-              : "perlu";
-        if (tabOf === "perlu" && latest.version > 1) revisionsIn++;
+            : awaitsReview(latest, now)
+              ? "perlu"
+              : "menunggu";
         rows.push({
           ...base,
           tab: tabOf,
@@ -169,25 +195,32 @@ export default async function TasksPage({
               : tabOf === "menunggu"
                 ? (latest.revisionRequest?.createdAt ?? latest.submittedAt)
                 : latest.submittedAt,
+          lateLabel:
+            latest.version === 1
+              ? formatLateness(latest.submittedAt, m.dueAt)
+              : null,
           version: latest.version,
           score: latest.grade?.score ?? null,
+          overdueRevision,
+          revisionIn: latest.status === "SUBMITTED" && latest.version > 1,
         });
       }
     }
   }
 
+  // Kartu ringkasan dan angka tab mengikuti acara, milestone, dan pencarian yang dipilih.
+  const scoped = rows.filter(
+    (r) =>
+      (!q || r.name.toLowerCase().includes(q)) &&
+      (!eventFilter || r.eventId === eventFilter) &&
+      (!orderFilter || String(r.milestoneOrder) === orderFilter),
+  );
   const counts = Object.fromEntries(
-    TABS.map((t) => [t.value, rows.filter((r) => r.tab === t.value).length]),
+    TABS.map((t) => [t.value, scoped.filter((r) => r.tab === t.value).length]),
   ) as Record<Tab, number>;
-  const filtered = rows
-    .filter(
-      (r) =>
-        r.tab === tab &&
-        (!q || r.name.toLowerCase().includes(q)) &&
-        (!eventFilter || r.eventId === eventFilter) &&
-        (!orderFilter ||
-          r.milestoneLabel.startsWith(`Milestone ${orderFilter} `)),
-    )
+  const revisionsIn = scoped.filter((r) => r.revisionIn).length;
+  const filtered = scoped
+    .filter((r) => r.tab === tab)
     .sort((a, b) =>
       tab === "sudah"
         ? b.at.getTime() - a.at.getTime()
@@ -204,10 +237,22 @@ export default async function TasksPage({
         : tab === "belum"
           ? "Tenggat"
           : "Dikumpulkan";
+  const hasFilter = Boolean(q || eventFilter || orderFilter);
+
+  function actionHref(r: Row) {
+    if (r.isTeam && r.teamId) {
+      return `/ruang-kerja/tugas/${r.eventId}/kelompok/${r.teamId}?m=${r.milestoneOrder}&anggota=${r.userId}`;
+    }
+    if (r.submissionId) {
+      return `/ruang-kerja/tugas/${r.eventId}/nilai/${r.submissionId}`;
+    }
+    return `/ruang-kerja/tugas/${r.eventId}/belum/${r.milestoneId}/${r.userId}`;
+  }
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
+        eyebrow="Tugas & Penilaian"
         title="Tugas & penilaian"
         description="Semua pengumpulan tugas dari acara Anda yang perlu ditindaklanjuti, tanpa membuka acara satu per satu."
       />
@@ -234,51 +279,6 @@ export default async function TasksPage({
         />
       </div>
 
-      <SectionCard
-        title="Pantau progres per acara"
-        description="Buka tabel peserta × milestone untuk menilai dan memantau setiap acara."
-      >
-        {events.length === 0 ? (
-          <p className="px-4 pb-5 text-small text-muted-foreground sm:px-5">
-            Belum ada acara terbit.
-          </p>
-        ) : (
-          <ul className="flex flex-col divide-y divide-border">
-            {events.map((ev) => {
-              const pending = rows.filter(
-                (r) => r.eventId === ev.id && r.tab === "perlu",
-              ).length;
-              return (
-                <li
-                  key={ev.id}
-                  className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5"
-                >
-                  <div className="flex min-w-0 flex-col gap-0.5">
-                    <span className="truncate text-small-strong text-foreground">
-                      {ev.title}
-                    </span>
-                    <span className="text-caption text-muted-foreground">
-                      {ev.enrollments.length} peserta · {ev.milestones.length}{" "}
-                      milestone · {pending} perlu dinilai
-                    </span>
-                  </div>
-                  <Link
-                    href={`${PATH}/${ev.id}`}
-                    className={buttonVariants({
-                      variant: "secondary",
-                      size: "sm",
-                      className: "w-fit shrink-0",
-                    })}
-                  >
-                    Pantau progres
-                    <ArrowUpRightIcon aria-hidden="true" />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </SectionCard>
       <SectionCard>
         <div className="flex flex-col gap-3 px-4 pt-4 sm:px-5">
           <LinkTabs
@@ -319,126 +319,178 @@ export default async function TasksPage({
               ]}
             />
           </div>
+          {eventFilter && (
+            <div className="flex items-center justify-between gap-2 border-t border-border py-2.5 text-small">
+              <span className="text-muted-foreground">
+                Menampilkan tugas untuk acara terpilih.
+              </span>
+              <Link
+                href={`${PATH}/${eventFilter}`}
+                className={buttonVariants({ variant: "link", size: "sm" })}
+              >
+                Buka Pantau Progres acara
+                <ArrowUpRightIcon aria-hidden="true" />
+              </Link>
+            </div>
+          )}
         </div>
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Peserta</TableHead>
-                <TableHead>Acara · Milestone</TableHead>
-                <TableHead>{timeLabel}</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-center">Tindakan</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {visible.length === 0 && (
-                <TableRow>
-                  <TableCell
-                    colSpan={5}
-                    className="py-10 text-center text-small text-muted-foreground"
+        {visible.length === 0 ? (
+          tab === "perlu" && !hasFilter ? (
+            <EmptyState
+              icon={CheckCircle2Icon}
+              title="Semua tugas sudah dinilai"
+              description="Tidak ada pengumpulan yang menunggu penilaian. Pengumpulan baru dan revisi yang masuk akan muncul di sini."
+              className="border-0 py-12"
+              action={
+                counts.sudah > 0 ? (
+                  <Link
+                    href={hrefWith(PATH, sp, { tab: "sudah", page: null })}
+                    className={buttonVariants({ variant: "secondary" })}
                   >
-                    Tidak ada tugas di tab ini.
-                  </TableCell>
+                    Lihat yang sudah dinilai
+                  </Link>
+                ) : undefined
+              }
+            />
+          ) : (
+            <EmptyState
+              icon={ClipboardCheckIcon}
+              title={
+                hasFilter
+                  ? "Tidak ada tugas yang cocok"
+                  : "Tidak ada tugas di tab ini"
+              }
+              description={
+                hasFilter
+                  ? "Ubah kata kunci pencarian atau filter acara/milestone."
+                  : "Tugas yang sesuai dengan status ini akan muncul secara otomatis."
+              }
+              className="border-0 py-12"
+            />
+          )
+        ) : (
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Peserta</TableHead>
+                  <TableHead>Acara · Milestone</TableHead>
+                  <TableHead>{timeLabel}</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="text-center">Tindakan</TableHead>
                 </TableRow>
-              )}
-              {visible.map((r) => (
-                <TableRow key={r.key}>
-                  <TableCell>
-                    <div className="flex items-center gap-2.5">
-                      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-50 text-caption-strong text-primary-600">
-                        {initials(r.name)}
+              </TableHeader>
+              <TableBody>
+                {visible.map((r) => (
+                  <TableRow key={r.key}>
+                    <TableCell>
+                      <div className="flex items-center gap-2.5">
+                        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-50 text-caption-strong text-primary-600">
+                          {initials(r.name)}
+                        </span>
+                        <span className="text-small-strong text-foreground">
+                          {r.name}
+                        </span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <span className="block text-small-strong text-foreground">
+                        {r.eventTitle}
                       </span>
-                      <span className="text-small-strong text-foreground">
-                        {r.name}
-                      </span>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <span className="block text-small-strong text-foreground">
-                      {r.eventTitle}
-                    </span>
-                    <span className="block text-caption text-muted-foreground">
-                      {r.milestoneLabel}
-                    </span>
-                  </TableCell>
-                  <TableCell>
-                    <span className="block text-small text-foreground">
-                      {r.tab === "belum"
-                        ? formatDate(r.at)
-                        : formatDateTime(r.at)}
-                    </span>
-                    {r.version && (
                       <span className="block text-caption text-muted-foreground">
-                        Versi {r.version}
+                        {r.milestoneLabel}
                       </span>
-                    )}
-                  </TableCell>
-                  <TableCell>
-                    {r.tab === "perlu" ? (
-                      <Badge tone="warning" size="sm">
-                        {r.version && r.version > 1
-                          ? "Revisi masuk"
-                          : "Perlu dinilai"}
-                      </Badge>
-                    ) : r.tab === "menunggu" ? (
-                      <Badge tone="neutral" size="sm">
-                        Menunggu revisi
-                      </Badge>
-                    ) : r.tab === "sudah" ? (
-                      <Badge tone="success" size="sm">
-                        Nilai {formatScore(r.score ?? 0)}
-                      </Badge>
-                    ) : (
-                      <Badge tone="danger" size="sm">
-                        {r.at < now ? "Lewat tenggat" : "Belum kumpul"}
-                      </Badge>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <Link
-                      href={
-                        r.submissionId
-                          ? `/ruang-kerja/tugas/${r.eventId}/nilai/${r.submissionId}`
-                          : `/ruang-kerja/tugas/${r.eventId}`
-                      }
-                      className={buttonVariants({
-                        size: "sm",
-                        variant:
-                          r.tab === "perlu" && r.version === 1
-                            ? "primary"
-                            : "secondary",
-                      })}
-                    >
-                      {r.tab === "perlu"
-                        ? r.version === 1
-                          ? "Nilai"
-                          : "Periksa ulang"
-                        : r.tab === "belum"
-                          ? "Pantau"
-                          : "Rincian"}
-                      <ArrowUpRightIcon aria-hidden="true" />
-                    </Link>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-        <div className="px-4 py-4 sm:px-5">
+                    </TableCell>
+                    <TableCell>
+                      <span className="block text-small text-foreground">
+                        {r.tab === "belum"
+                          ? formatDate(r.at)
+                          : formatDateTime(r.at)}
+                      </span>
+                      {r.version && (
+                        <span className="block text-caption text-muted-foreground">
+                          {r.lateLabel ? (
+                            <span className="text-danger-600">
+                              {r.lateLabel}
+                            </span>
+                          ) : (
+                            `Versi ${r.version}`
+                          )}
+                        </span>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      {r.tab === "perlu" ? (
+                        r.overdueRevision ? (
+                          <Badge tone="danger" size="sm">
+                            Batas revisi lewat
+                          </Badge>
+                        ) : (
+                          <Badge tone="warning" size="sm">
+                            {r.version && r.version > 1
+                              ? "Revisi masuk"
+                              : "Perlu dinilai"}
+                          </Badge>
+                        )
+                      ) : r.tab === "menunggu" ? (
+                        <Badge tone="neutral" size="sm">
+                          Menunggu revisi
+                        </Badge>
+                      ) : r.tab === "sudah" ? (
+                        <Badge tone="success" size="sm">
+                          Nilai {formatScore(r.score ?? 0)}
+                        </Badge>
+                      ) : (
+                        <Badge tone="danger" size="sm">
+                          {r.at < now ? "Lewat tenggat" : "Belum kumpul"}
+                        </Badge>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <Link
+                        href={actionHref(r)}
+                        className={buttonVariants({
+                          size: "sm",
+                          variant:
+                            r.tab === "perlu" &&
+                            (r.version === 1 || r.overdueRevision)
+                              ? "primary"
+                              : "secondary",
+                        })}
+                      >
+                        {r.tab === "perlu"
+                          ? r.version === 1 || r.overdueRevision
+                            ? "Nilai"
+                            : "Periksa ulang"
+                          : r.tab === "belum"
+                            ? "Ingatkan"
+                            : "Rincian"}
+                        <ArrowUpRightIcon aria-hidden="true" />
+                      </Link>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+        {filtered.length > 0 && (
           <ListFooter
             page={page}
             pageSize={PAGE_SIZE}
             total={filtered.length}
-            noun="tugas"
+            noun={tab === "belum" ? "peserta" : "pengumpulan"}
+            perPageNote={`${PAGE_SIZE} data per halaman`}
+            labeledButtons
             hrefFor={(p) => hrefWith(PATH, sp, { page: p })}
           />
-        </div>
+        )}
       </SectionCard>
       <p className="flex items-start gap-2 text-caption text-muted-foreground">
         <InfoIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-        Diurutkan dari pengumpulan yang paling lama menunggu. Revisi masuk
-        dibuka lewat Periksa ulang.
+        {tab === "belum"
+          ? "Menampilkan peserta yang belum mengumpulkan tugas pada milestone terkait. Klik Ingatkan untuk mengirim pengingat."
+          : "Diurutkan dari pengumpulan yang paling lama menunggu. Revisi masuk dibuka lewat Periksa ulang; acara tim membuka Penilaian Kelompok."}
       </p>
     </div>
   );

@@ -48,6 +48,8 @@ model User {
   name               String
   emailVerified      Boolean     @default(false)
   image              String?
+  /// Foto profil PNG/JPG, maks. 2 MB, rasio 1:1. Tanpa foto, UI menampilkan inisial.
+  avatarFileId       String?     @unique
   /// Nomor HP Indonesia tanpa pemisah, mis. "085711220074" (CHECK users_phone_format).
   phone              String?
   /// Diisi saat akun Google baru menyelesaikan "Lengkapi Data Google". Akun Google yang masih
@@ -67,6 +69,7 @@ model User {
   sessions           Session[]
   accounts           Account[]
   files              File[]
+  avatar             File?       @relation("UserAvatar", fields: [avatarFileId], references: [id], onDelete: SetNull)
 
   reviewedOrganizations   Organization[]       @relation("OrganizationReviewer")
   trainerRequests         TrainerRequest[]     @relation("TrainerRequestUser")
@@ -79,9 +82,13 @@ model User {
   teamInvitesReceived     TeamInvite[]         @relation("TeamInviteInvitee")
   teamInvitesSent         TeamInvite[]         @relation("TeamInviteInviter")
   submissions             Submission[]
+  submissionDrafts        SubmissionDraft[]
   revisionRequests        RevisionRequest[]
   grades                  Grade[]
+  gradeDrafts             GradeDraft[]
   surveyResponses         SurveyResponse[]
+  participantReviews      ParticipantMilestoneReview[] @relation("ParticipantReviewSubject")
+  authoredParticipantReviews ParticipantMilestoneReview[] @relation("ParticipantReviewAuthor")
   materials               Material[]
   materialEnrollments     MaterialEnrollment[]
   notifications           Notification[]
@@ -230,6 +237,8 @@ model Event {
   certificateSigner     String?
   publishedAt           DateTime?
   closedAt              DateTime?
+  /// Alasan penutupan acara lebih awal oleh pembuat (#43).
+  closeReason           String?
   archivedAt            DateTime?
   createdAt             DateTime             @default(now())
   updatedAt             DateTime             @updatedAt
@@ -267,8 +276,10 @@ model Milestone {
   event        Event                 @relation(fields: [eventId], references: [id], onDelete: Cascade)
   rubric       Rubric?               @relation(fields: [rubricId], references: [id], onDelete: Restrict)
   attachments  MilestoneAttachment[]
-  survey       Survey?
-  submissions  Submission[]
+  survey             Survey?
+  submissions        Submission[]
+  submissionDrafts   SubmissionDraft[]
+  participantReviews ParticipantMilestoneReview[]
 
   @@unique([eventId, order])
   @@index([rubricId])
@@ -423,14 +434,18 @@ model Submission {
   fileId          String?          @unique
   link            String?
   text            String?
+  /// Catatan perubahan yang ditulis peserta saat mengirim revisi (versi > 1).
+  revisionNote    String?
   status          SubmissionStatus @default(SUBMITTED)
   submittedAt     DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
   milestone       Milestone        @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
   user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   file            File?            @relation("SubmissionFile", fields: [fileId], references: [id], onDelete: SetNull)
+  files           SubmissionFile[]
   revisionRequest RevisionRequest?
   grade           Grade?
+  gradeDrafts     GradeDraft[]
 
   @@unique([milestoneId, userId, version])
   @@index([userId])
@@ -438,11 +453,60 @@ model Submission {
   @@map("submissions")
 }
 
+/// Berkas lampiran pengumpulan (maks. 5 berkas per versi).
+model SubmissionFile {
+  submissionId String
+  fileId       String     @unique
+  position     Int        @default(0)
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  file         File       @relation("SubmissionAttachment", fields: [fileId], references: [id], onDelete: Cascade)
+
+  @@id([submissionId, fileId])
+  @@index([submissionId, position])
+  @@map("submission_files")
+}
+
+/// Draf tugas atau draf revisi peserta sebelum dikumpulkan; tidak dihitung sebagai pengumpulan.
+model SubmissionDraft {
+  id           String                @id @default(cuid())
+  milestoneId  String
+  userId       String
+  link         String?
+  text         String?
+  revisionNote String?
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+  milestone    Milestone             @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
+  user         User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  files        SubmissionDraftFile[]
+
+  @@unique([milestoneId, userId])
+  @@index([userId])
+  @@map("submission_drafts")
+}
+
+/// Berkas dalam draf pengumpulan (maks. 5 berkas).
+model SubmissionDraftFile {
+  draftId  String
+  fileId   String          @unique
+  position Int             @default(0)
+  draft    SubmissionDraft @relation(fields: [draftId], references: [id], onDelete: Cascade)
+  file     File            @relation("SubmissionDraftAttachment", fields: [fileId], references: [id], onDelete: Cascade)
+
+  @@id([draftId, fileId])
+  @@index([draftId, position])
+  @@map("submission_draft_files")
+}
+
 model RevisionRequest {
   id            String     @id @default(cuid())
   submissionId  String     @unique
   requestedById String
   note          String
+  /// Daftar fokus perbaikan dari guru (0–3 butir: `{ title, detail? }`).
+  focusPoints   Json       @default("[]")
+  /// Batas waktu kirim ulang revisi (opsional).
+  dueAt         DateTime?
   createdAt     DateTime   @default(now())
   submission    Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
   requestedBy   User       @relation(fields: [requestedById], references: [id], onDelete: Restrict)
@@ -479,6 +543,45 @@ model GradeScore {
 
   @@id([gradeId, criterionId])
   @@map("grade_scores")
+}
+
+/// Draf penilaian guru sebelum diterbitkan; terpisah total dari `grades` agar tidak pernah
+/// terbaca oleh Peserta, perhitungan nilai akhir, penerbitan sertifikat, atau `/api/v1`.
+model GradeDraft {
+  id           String     @id @default(cuid())
+  submissionId String
+  graderId     String
+  /// Peta `{ [criterionId]: 1..5 }` untuk skor sementara.
+  scores       Json       @default("{}")
+  feedback     String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  grader       User       @relation(fields: [graderId], references: [id], onDelete: Cascade)
+
+  @@unique([submissionId, graderId])
+  @@index([graderId])
+  @@map("grade_drafts")
+}
+
+/// Peninjauan dan catatan internal guru per peserta × milestone (#37).
+/// Terpisah total dari `survey_responses` agar aman bagi integrasi survei (FOMO) dan privasi.
+model ParticipantMilestoneReview {
+  id           String    @id @default(cuid())
+  milestoneId  String
+  userId       String
+  reviewedAt   DateTime?
+  reviewedById String?
+  internalNote String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  milestone    Milestone @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
+  user         User      @relation("ParticipantReviewSubject", fields: [userId], references: [id], onDelete: Cascade)
+  reviewedBy   User?     @relation("ParticipantReviewAuthor", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@unique([milestoneId, userId])
+  @@index([userId])
+  @@map("participant_milestone_reviews")
 }
 
 enum SurveyQuestionType {
@@ -548,11 +651,16 @@ model CertificateTemplate {
   id             String        @id @default(cuid())
   organizationId String?
   name           String
-  /// Kunci layout yang dirender aplikasi.
+  /// Kunci layout yang dirender aplikasi ("classic", "custom", dst.).
   layout         String
+  /// Berkas desain templat kustom A4 lanskap (PDF/JPG/PNG, maks. 5 MB) untuk layout "custom".
+  fileId         String?       @unique
+  /// Konfigurasi pemetaan 4 penanda (koordinat X/Y, ukuran teks, perataan, warna) untuk layout "custom".
+  layoutConfig   Json?
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
   organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  file           File?         @relation("CertificateTemplateFile", fields: [fileId], references: [id], onDelete: SetNull)
   events         Event[]
   certificates   Certificate[]
 
@@ -816,10 +924,14 @@ model File {
   updatedAt   DateTime   @updatedAt
   owner       User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
 
-  organizationLogo    Organization?        @relation("OrganizationLogo")
-  milestoneAttachment MilestoneAttachment?
-  submission          Submission?          @relation("SubmissionFile")
-  materialSection     MaterialSection?     @relation("MaterialSectionFile")
+  userAvatar           User?                @relation("UserAvatar")
+  organizationLogo     Organization?        @relation("OrganizationLogo")
+  milestoneAttachment  MilestoneAttachment?
+  submission           Submission?          @relation("SubmissionFile")
+  submissionAttachment SubmissionFile?      @relation("SubmissionAttachment")
+  submissionDraftFile  SubmissionDraftFile? @relation("SubmissionDraftAttachment")
+  materialSection      MaterialSection?     @relation("MaterialSectionFile")
+  certificateTemplate  CertificateTemplate? @relation("CertificateTemplateFile")
 
   @@index([ownerId])
   @@map("files")

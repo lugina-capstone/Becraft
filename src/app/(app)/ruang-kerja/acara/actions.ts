@@ -4,18 +4,34 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 
 import type { Prisma } from "@/generated/prisma/client";
+import {
+  DEFAULT_CERTIFICATE_LAYOUT,
+  isAllowedCertificateMime,
+  MAX_CERTIFICATE_TEMPLATE_SIZE,
+} from "@/lib/certificate-layout";
 import { db } from "@/lib/db";
 import { publishIssues } from "@/lib/event-publish";
-import { canDeleteEvent, sameMinute } from "@/lib/event-rules";
+import {
+  canDeleteEvent,
+  MILESTONE_DUE_ORDER_ERROR,
+  milestoneDueOrderViolations,
+  sameMinute,
+} from "@/lib/event-rules";
 import { notify } from "@/lib/notifications";
+import { deleteObject, readObjectHead } from "@/lib/storage";
 import { requireOwnEvent, requireTeacher } from "@/lib/teacher-access";
 import {
   certificateSchema,
+  closeEventReasonSchema,
   editEventSchema,
   eventInfoSchema,
   milestonesSchema,
   rubricAssignmentSchema,
 } from "@/lib/validations/event";
+import {
+  FILE_SIGNATURE_LENGTH,
+  matchesFileSignature,
+} from "@/lib/validations/file";
 
 export type EventActionState = {
   ok?: boolean;
@@ -192,6 +208,11 @@ export async function saveMilestonesAction(
         "Tenggat harus berada dalam periode acara";
     }
   });
+  for (const index of milestoneDueOrderViolations(
+    milestones.map((m) => m.dueAt),
+  )) {
+    fieldErrors[`${index}.dueAt`] ??= MILESTONE_DUE_ORDER_ERROR;
+  }
   if (Object.keys(fieldErrors).length > 0) {
     return { error: "Periksa kembali milestone yang ditandai.", fieldErrors };
   }
@@ -291,7 +312,7 @@ export async function saveCertificateAction(
   eventId: string,
   input: unknown,
 ): Promise<EventActionState> {
-  const { event, organizationId } = await requireOwnEvent(eventId);
+  const { user, event, organizationId } = await requireOwnEvent(eventId);
   if (event.status !== "DRAFT") return { error: "Acara sudah diterbitkan." };
   const parsed = certificateSchema.safeParse(input);
   if (!parsed.success) {
@@ -301,10 +322,182 @@ export async function saveCertificateAction(
     };
   }
   const data = parsed.data;
+  const existingTemplate = event.certificateTemplateId
+    ? await db.certificateTemplate.findUnique({
+        where: { id: event.certificateTemplateId },
+        select: {
+          id: true,
+          layout: true,
+          fileId: true,
+          file: { select: { id: true, key: true } },
+          _count: { select: { events: true, certificates: true } },
+        },
+      })
+    : null;
+  const existingCustom =
+    existingTemplate?.layout === "custom" ? existingTemplate : null;
+
+  if (data.certificateEnabled && data.certificateMode === "template") {
+    const fileId = data.customTemplateFileId;
+    if (!fileId) {
+      return {
+        error: "Periksa kembali isian yang ditandai.",
+        fieldErrors: {
+          customTemplateFileId:
+            "Unggah berkas templat sertifikat (PDF, JPG, atau PNG)",
+        },
+      };
+    }
+
+    const keepingExistingFile = existingCustom?.fileId === fileId;
+    const file = await db.file.findUnique({
+      where: { id: fileId },
+      select: {
+        id: true,
+        key: true,
+        size: true,
+        contentType: true,
+        status: true,
+        ownerId: true,
+        userAvatar: { select: { id: true } },
+        organizationLogo: { select: { id: true } },
+        milestoneAttachment: { select: { milestoneId: true } },
+        submission: { select: { id: true } },
+        submissionAttachment: { select: { submissionId: true } },
+        submissionDraftFile: { select: { draftId: true } },
+        materialSection: { select: { id: true } },
+        certificateTemplate: { select: { id: true } },
+      },
+    });
+    const usedElsewhere =
+      !file ||
+      Boolean(file.userAvatar) ||
+      Boolean(file.organizationLogo) ||
+      Boolean(file.milestoneAttachment) ||
+      Boolean(file.submission) ||
+      Boolean(file.submissionAttachment) ||
+      Boolean(file.submissionDraftFile) ||
+      Boolean(file.materialSection) ||
+      (Boolean(file.certificateTemplate) &&
+        file.certificateTemplate!.id !== existingCustom?.id);
+
+    if (
+      !file ||
+      file.status !== "UPLOADED" ||
+      (!keepingExistingFile && (file.ownerId !== user.id || usedElsewhere))
+    ) {
+      return {
+        error: "Berkas templat tidak valid atau tidak ditemukan.",
+        fieldErrors: {
+          customTemplateFileId: "Unggah ulang berkas templat sertifikat.",
+        },
+      };
+    }
+    if (!isAllowedCertificateMime(file.contentType)) {
+      return {
+        error: "Format templat harus PDF, JPG, atau PNG.",
+        fieldErrors: {
+          customTemplateFileId: "Format templat harus PDF, JPG, atau PNG.",
+        },
+      };
+    }
+    if (file.size > MAX_CERTIFICATE_TEMPLATE_SIZE) {
+      return {
+        error: "Ukuran berkas templat maksimal 5 MB.",
+        fieldErrors: {
+          customTemplateFileId: "Ukuran berkas templat maksimal 5 MB.",
+        },
+      };
+    }
+    if (!keepingExistingFile) {
+      try {
+        const head = await readObjectHead(file.key, FILE_SIGNATURE_LENGTH);
+        if (!matchesFileSignature(file.contentType, head)) {
+          return {
+            error: "Isi berkas tidak sesuai dengan format PDF, JPG, atau PNG.",
+            fieldErrors: {
+              customTemplateFileId: "Isi berkas templat tidak valid.",
+            },
+          };
+        }
+      } catch {
+        return {
+          error: "Berkas templat gagal diverifikasi di penyimpanan.",
+          fieldErrors: {
+            customTemplateFileId: "Unggah ulang berkas templat sertifikat.",
+          },
+        };
+      }
+    }
+
+    const layoutConfig = (data.customTemplateLayout ??
+      DEFAULT_CERTIFICATE_LAYOUT) as unknown as Prisma.InputJsonValue;
+    const oldFile =
+      existingCustom?.file && existingCustom.file.id !== file.id
+        ? existingCustom.file
+        : null;
+    const org = await db.organization.findUnique({
+      where: { id: organizationId },
+      select: { name: true },
+    });
+
+    await db.$transaction(async (tx) => {
+      const template = existingCustom
+        ? await tx.certificateTemplate.update({
+            where: { id: existingCustom.id },
+            data: {
+              name: `Templat kustom · ${event.title}`,
+              fileId: file.id,
+              layoutConfig,
+            },
+            select: { id: true },
+          })
+        : await tx.certificateTemplate.create({
+            data: {
+              organizationId,
+              name: `Templat kustom · ${event.title}`,
+              layout: "custom",
+              fileId: file.id,
+              layoutConfig,
+            },
+            select: { id: true },
+          });
+      await tx.event.update({
+        where: { id: eventId },
+        data: {
+          kkm: data.kkm,
+          certificateEnabled: true,
+          certificateTemplateId: template.id,
+          certificateTitle:
+            data.certificateTitle ??
+            event.certificateTitle ??
+            "Sertifikat Penyelesaian",
+          certificateIssuer:
+            data.certificateIssuer ??
+            event.certificateIssuer ??
+            org?.name ??
+            "Penyelenggara",
+          certificateSigner:
+            data.certificateSigner ?? event.certificateSigner ?? user.name,
+          draftStep: Math.max(event.draftStep, 5),
+        },
+      });
+      if (oldFile) {
+        await tx.file.deleteMany({ where: { id: oldFile.id } });
+      }
+    });
+
+    if (oldFile) {
+      await deleteObject(oldFile.key).catch(() => {});
+    }
+    return { ok: true, eventId };
+  }
+
   if (data.certificateEnabled && data.certificateTemplateId) {
     const template = await db.certificateTemplate.findFirst({
       where: {
         id: data.certificateTemplateId,
+        layout: { not: "custom" },
         OR: [{ organizationId }, { organizationId: null }],
       },
       select: { id: true },
@@ -315,20 +508,41 @@ export async function saveCertificateAction(
         fieldErrors: { certificateTemplateId: "Templat tidak ditemukan" },
       };
   }
-  await db.event.update({
-    where: { id: eventId },
-    data: {
-      kkm: data.kkm,
-      certificateEnabled: data.certificateEnabled,
-      certificateTemplateId: data.certificateEnabled
-        ? (data.certificateTemplateId ?? null)
-        : null,
-      certificateTitle: data.certificateTitle,
-      certificateIssuer: data.certificateIssuer,
-      certificateSigner: data.certificateSigner,
-      draftStep: Math.max(event.draftStep, 5),
-    },
+
+  const removableCustom =
+    existingCustom &&
+    existingCustom._count.events <= 1 &&
+    existingCustom._count.certificates === 0
+      ? existingCustom
+      : null;
+
+  await db.$transaction(async (tx) => {
+    await tx.event.update({
+      where: { id: eventId },
+      data: {
+        kkm: data.kkm,
+        certificateEnabled: data.certificateEnabled,
+        certificateTemplateId: data.certificateEnabled
+          ? (data.certificateTemplateId ?? null)
+          : null,
+        certificateTitle: data.certificateTitle,
+        certificateIssuer: data.certificateIssuer,
+        certificateSigner: data.certificateSigner,
+        draftStep: Math.max(event.draftStep, 5),
+      },
+    });
+    if (removableCustom) {
+      await tx.certificateTemplate.deleteMany({
+        where: { id: removableCustom.id },
+      });
+      if (removableCustom.file) {
+        await tx.file.deleteMany({ where: { id: removableCustom.file.id } });
+      }
+    }
   });
+  if (removableCustom?.file) {
+    await deleteObject(removableCustom.file.key).catch(() => {});
+  }
   return { ok: true, eventId };
 }
 
@@ -372,15 +586,46 @@ export async function deleteEventAction(
     where: { eventId },
     select: { materialId: true },
   });
+  const customTemplate = event.certificateTemplateId
+    ? await db.certificateTemplate.findFirst({
+        where: {
+          id: event.certificateTemplateId,
+          layout: "custom",
+          events: { every: { id: eventId } },
+          certificates: { none: {} },
+        },
+        select: { id: true, file: { select: { id: true, key: true } } },
+      })
+    : null;
   // Syarat "tanpa peserta" ikut dicek saat menghapus, supaya pendaftaran yang masuk bersamaan tidak ikut terhapus.
-  const deleted = await db.event.deleteMany({
-    where: { id: eventId, enrollments: { none: {} } },
+  const deleted = await db.$transaction(async (tx) => {
+    const { count } = await tx.event.deleteMany({
+      where: { id: eventId, enrollments: { none: {} } },
+    });
+    if (count === 0 || !customTemplate) return count;
+    // Templat unggahan hanya milik acara ini; tanpa acaranya, templat dan berkasnya tidak terpakai lagi.
+    await tx.certificateTemplate.deleteMany({
+      where: { id: customTemplate.id },
+    });
+    if (customTemplate.file) {
+      await tx.file.deleteMany({ where: { id: customTemplate.file.id } });
+    }
+    return count;
   });
-  if (deleted.count === 0) {
+  if (deleted === 0) {
     return {
       error:
         "Acara baru saja diikuti peserta dan tidak bisa dihapus. Arsipkan saja.",
     };
+  }
+  if (customTemplate?.file) {
+    const { id: fileId, key } = customTemplate.file;
+    await deleteObject(key).catch((error: unknown) => {
+      console.error(
+        `Objek templat sertifikat ${fileId} gagal dihapus dari storage.`,
+        error instanceof Error ? `${error.name}: ${error.message}` : "unknown",
+      );
+    });
   }
   await notifyUnreachableMaterials(
     attached.map((m) => m.materialId),
@@ -392,14 +637,37 @@ export async function deleteEventAction(
 
 export async function closeEventAction(
   eventId: string,
+  reason: string,
 ): Promise<EventActionState> {
   const { event } = await requireOwnEvent(eventId);
   if (event.status !== "PUBLISHED")
     return { error: "Hanya acara terbit yang bisa ditutup." };
+  const parsed = closeEventReasonSchema.safeParse(reason);
+  if (!parsed.success) {
+    const message = parsed.error.issues[0]?.message ?? "Isi alasan penutupan.";
+    return { error: message, fieldErrors: { closeReason: message } };
+  }
   await db.event.update({
     where: { id: eventId },
-    data: { status: "CLOSED", closedAt: new Date() },
+    data: {
+      status: "CLOSED",
+      closedAt: new Date(),
+      closeReason: parsed.data,
+    },
   });
+  const participants = await db.enrollment.findMany({
+    where: { eventId },
+    select: { userId: true },
+  });
+  await notify(
+    participants.map((p) => p.userId),
+    "event.closed",
+    {
+      eventId,
+      eventTitle: event.title,
+      reason: parsed.data,
+    },
+  );
   refresh();
   return { ok: true };
 }
@@ -466,6 +734,25 @@ export async function editPublishedEventAction(
     else if (due.dueAt > data.endsAt)
       fieldErrors[key] = "Tenggat melewati tanggal selesai acara";
     else changed.push({ id: due.id, dueAt: due.dueAt, title: milestone.title });
+  }
+  // Urutan tenggat antar-milestone; hanya pasangan yang melibatkan tenggat yang diubah.
+  const changedIds = new Set(changed.map((m) => m.id));
+  const ordered = [...current].sort((x, y) => x.order - y.order);
+  const finalDues = ordered.map(
+    (m) => changed.find((c) => c.id === m.id)?.dueAt ?? m.dueAt,
+  );
+  for (const position of milestoneDueOrderViolations(finalDues)) {
+    let before = position - 1;
+    while (before > 0 && !finalDues[before]) before--;
+    const later = ordered[position]!;
+    const earlier = ordered[before]!;
+    if (changedIds.has(later.id)) {
+      fieldErrors[`milestones.${current.indexOf(later)}.dueAt`] ??=
+        MILESTONE_DUE_ORDER_ERROR;
+    } else if (changedIds.has(earlier.id)) {
+      fieldErrors[`milestones.${current.indexOf(earlier)}.dueAt`] ??=
+        "Tenggat harus sebelum tanggal tenggat milestone berikutnya";
+    }
   }
   if (Object.keys(fieldErrors).length > 0) {
     return { error: "Periksa kembali isian yang ditandai.", fieldErrors };

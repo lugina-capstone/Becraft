@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { eventPhase, unlockedMilestoneIndex } from "@/lib/event-rules";
 import { hasStarted } from "@/lib/participant-access";
+import { isRevisionOverdue } from "@/lib/submission-helpers";
 
 export type MilestoneView = Awaited<
   ReturnType<typeof loadWorkspace>
@@ -18,7 +19,20 @@ export async function loadWorkspace(eventId: string, userId: string) {
   const enrollment = await db.enrollment.findUnique({
     where: { eventId_userId: { eventId, userId } },
     include: {
-      team: { select: { name: true } },
+      team: {
+        select: {
+          id: true,
+          name: true,
+          leaderId: true,
+          members: {
+            orderBy: { createdAt: "asc" },
+            select: {
+              userId: true,
+              user: { select: { name: true, avatarFileId: true } },
+            },
+          },
+        },
+      },
       certificate: { select: { number: true, finalScore: true } },
     },
   });
@@ -27,13 +41,28 @@ export async function loadWorkspace(eventId: string, userId: string) {
     where: { id: eventId, status: { not: "DRAFT" } },
     include: {
       field: { select: { name: true } },
-      creator: { select: { id: true, name: true } },
+      creator: {
+        select: {
+          id: true,
+          name: true,
+          avatarFileId: true,
+          membership: { select: { role: true } },
+        },
+      },
       organization: { select: { name: true, status: true } },
       materials: {
         where: { material: { status: { not: "DRAFT" } } },
         include: {
           material: {
-            select: { id: true, title: true, description: true, status: true },
+            select: {
+              id: true,
+              title: true,
+              description: true,
+              status: true,
+              coverColor: true,
+              trainer: { select: { name: true } },
+              sections: { select: { durationMinutes: true } },
+            },
           },
         },
       },
@@ -66,14 +95,48 @@ export async function loadWorkspace(eventId: string, userId: string) {
               file: {
                 select: { id: true, name: true, size: true, contentType: true },
               },
+              files: {
+                orderBy: { position: "asc" },
+                include: {
+                  file: {
+                    select: {
+                      id: true,
+                      name: true,
+                      size: true,
+                      contentType: true,
+                    },
+                  },
+                },
+              },
               revisionRequest: {
-                include: { requestedBy: { select: { name: true } } },
+                include: {
+                  requestedBy: { select: { name: true, avatarFileId: true } },
+                },
               },
               grade: {
                 include: {
                   scores: {
                     include: {
                       criterion: { select: { name: true, order: true } },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          submissionDrafts: {
+            where: { userId },
+            take: 1,
+            include: {
+              files: {
+                orderBy: { position: "asc" },
+                include: {
+                  file: {
+                    select: {
+                      id: true,
+                      name: true,
+                      size: true,
+                      contentType: true,
                     },
                   },
                 },
@@ -100,18 +163,26 @@ export async function loadWorkspace(eventId: string, userId: string) {
 
   const milestones = event.milestones.map((m, index) => {
     const latest = m.submissions[0] ?? null;
+    const draft = m.submissionDrafts[0] ?? null;
     const overdue = Boolean(m.dueAt && m.dueAt < now);
+    const revisionOverdue =
+      latest?.status === "REVISION_REQUESTED" &&
+      isRevisionOverdue(latest.revisionRequest?.dueAt, now);
     return {
       ...m,
       index,
       latest,
+      draft,
       locked: index > unlocked,
       overdue,
+      revisionOverdue,
       surveyDone: progress[index]!.surveyDone,
       canSubmit:
         !readOnly &&
         index <= unlocked &&
-        (latest === null ? !overdue : latest.status === "REVISION_REQUESTED"),
+        (latest === null
+          ? !overdue
+          : latest.status === "REVISION_REQUESTED" && !revisionOverdue),
     };
   });
   const submittedCount = progress.filter((p) => p.submitted).length;

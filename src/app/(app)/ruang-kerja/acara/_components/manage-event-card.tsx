@@ -5,6 +5,7 @@ import { EventMenu } from "@/app/(app)/ruang-kerja/acara/_components/event-menu"
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { EVENT_STEPS } from "@/components/ui/stepper";
 import type { EventStatus } from "@/generated/prisma/enums";
 import { COVER_CLASS, coverToneFor } from "@/lib/event-cover";
 import { eventPhase, eventPhaseLabels } from "@/lib/event-rules";
@@ -56,8 +57,10 @@ function ManageEventCard({
         )}
       >
         <div className="flex min-w-0 flex-1 flex-col gap-2">
-          <p className="truncate text-overline">
-            {event.field ?? "Bidang belum dipilih"}
+          <p className="truncate text-overline uppercase">
+            {isDraft
+              ? "Ruang Belajar / Draf"
+              : (event.field ?? "Bidang belum dipilih")}
           </p>
           <h2 className="line-clamp-2 text-display break-words">
             {event.title}
@@ -71,9 +74,9 @@ function ManageEventCard({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Badge tone={PHASE_TONE[phase]}>{eventPhaseLabels[phase]}</Badge>
           <span className="text-caption text-subtle">
-            {event.milestoneCount} milestone ·{" "}
-            {event.isTeam ? "Acara tim" : "Berurutan"}
-            {!isDraft && ` · ${event.participantCount} peserta`}
+            {isDraft
+              ? `${event.milestoneCount} milestone tersimpan · ${event.isTeam ? "Acara tim" : "Milestone berurutan"}`
+              : `${event.milestoneCount} milestone · ${event.isTeam ? "Acara tim" : "Berurutan"} · ${event.participantCount} peserta`}
           </span>
         </div>
         {event.description && (
@@ -83,11 +86,12 @@ function ManageEventCard({
         )}
         {isDraft ? (
           <div className="flex flex-col gap-2 rounded-lg bg-muted p-3">
-            <div className="flex items-center justify-between text-caption">
-              <span className="text-caption-strong text-label">
-                Langkah {event.draftStep} dari 5
+            <div className="flex items-center justify-between gap-2 text-caption">
+              <span className="truncate text-caption-strong text-label">
+                Terakhir dibuka: langkah {event.draftStep} —{" "}
+                {EVENT_STEPS[event.draftStep - 1] ?? "Informasi acara"}
               </span>
-              <span className="text-subtle">
+              <span className="shrink-0 text-subtle">
                 {Math.round(((event.draftStep - 1) / 5) * 100)}% lengkap
               </span>
             </div>
@@ -120,7 +124,7 @@ function ManageEventCard({
               size: "sm",
             })}
           >
-            {isDraft ? "Lanjutkan" : "Lihat rincian"}
+            {isDraft ? "Lanjutkan draf" : "Lihat rincian"}
             {isDraft ? (
               <PlayIcon aria-hidden="true" />
             ) : (
@@ -131,8 +135,12 @@ function ManageEventCard({
             id={event.id}
             title={event.title}
             status={event.status}
+            phase={phase}
             participantCount={event.participantCount}
             draftStep={event.draftStep}
+            milestoneCount={event.milestoneCount}
+            updatedAtLabel={formatDate(event.updatedAt)}
+            endsAtLabel={event.endsAt ? formatDate(event.endsAt) : undefined}
           />
         </div>
       </div>

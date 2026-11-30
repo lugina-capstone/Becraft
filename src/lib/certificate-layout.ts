@@ -1,0 +1,183 @@
+import { z } from "zod";
+
+export const MAX_CERTIFICATE_TEMPLATE_SIZE = 5 * 1024 * 1024;
+
+export const CERTIFICATE_TEMPLATE_MIME_TYPES = [
+  "application/pdf",
+  "image/png",
+  "image/jpeg",
+] as const;
+
+export type CertificateTemplateMimeType =
+  (typeof CERTIFICATE_TEMPLATE_MIME_TYPES)[number];
+
+export const CERTIFICATE_FIELD_KEYS = [
+  "recipientName",
+  "eventTitle",
+  "issuedDate",
+  "finalScore",
+] as const;
+
+export type CertificateFieldKey = (typeof CERTIFICATE_FIELD_KEYS)[number];
+export type CertificateTextAlign = "left" | "center" | "right";
+
+export interface CertificateFieldPlacement {
+  x: number;
+  y: number;
+  fontSize: number;
+  align: CertificateTextAlign;
+  color: string;
+}
+
+export type CertificateLayoutConfig = Record<
+  CertificateFieldKey,
+  CertificateFieldPlacement
+>;
+
+export const CERTIFICATE_FIELD_META: readonly {
+  key: CertificateFieldKey;
+  order: number;
+  label: string;
+  description: string;
+  bold: boolean;
+}[] = [
+  {
+    key: "recipientName",
+    order: 1,
+    label: "Nama peserta",
+    description: "Nama lengkap penerima sertifikat",
+    bold: true,
+  },
+  {
+    key: "eventTitle",
+    order: 2,
+    label: "Judul acara",
+    description: "Nama acara yang diselesaikan",
+    bold: true,
+  },
+  {
+    key: "issuedDate",
+    order: 3,
+    label: "Tanggal terbit",
+    description: "Tanggal sertifikat terbit otomatis",
+    bold: false,
+  },
+  {
+    key: "finalScore",
+    order: 4,
+    label: "Nilai akhir",
+    description: "Skor akhir pencapaian peserta",
+    bold: false,
+  },
+];
+
+export const CERTIFICATE_COLOR_SWATCHES = [
+  { hex: "#1D4ED8", label: "Biru utama" },
+  { hex: "#0F172A", label: "Gelap" },
+  { hex: "#334155", label: "Abu gelap" },
+  { hex: "#047857", label: "Hijau" },
+  { hex: "#B45309", label: "Emas gelap" },
+  { hex: "#FFFFFF", label: "Putih" },
+] as const;
+
+/** Tata letak bawaan pemetaan 4 bidang pada templat A4 lanskap (persen 0–100). */
+export const DEFAULT_CERTIFICATE_LAYOUT: CertificateLayoutConfig = {
+  recipientName: {
+    x: 50,
+    y: 42,
+    fontSize: 24,
+    align: "center",
+    color: "#1D4ED8",
+  },
+  eventTitle: {
+    x: 50,
+    y: 56,
+    fontSize: 16,
+    align: "center",
+    color: "#0F172A",
+  },
+  issuedDate: {
+    x: 26,
+    y: 79,
+    fontSize: 12,
+    align: "center",
+    color: "#334155",
+  },
+  finalScore: {
+    x: 74,
+    y: 79,
+    fontSize: 12,
+    align: "center",
+    color: "#334155",
+  },
+};
+
+const HEX_COLOR_RE = /^#[0-9A-Fa-f]{6}$/;
+
+export const certificateFieldPlacementSchema = z.object({
+  x: z.coerce.number().min(5).max(95),
+  y: z.coerce.number().min(5).max(95),
+  fontSize: z.coerce.number().int().min(10).max(48),
+  align: z.enum(["left", "center", "right"]),
+  color: z
+    .string()
+    .trim()
+    .regex(HEX_COLOR_RE, { error: "Warna teks harus format heksadesimal" })
+    .transform((v) => v.toUpperCase()),
+});
+
+export const certificateLayoutConfigSchema = z.object({
+  recipientName: certificateFieldPlacementSchema,
+  eventTitle: certificateFieldPlacementSchema,
+  issuedDate: certificateFieldPlacementSchema,
+  finalScore: certificateFieldPlacementSchema,
+});
+
+/** Membaca JSON tata letak templat kustom dengan fallback aman ke nilai bawaan. */
+export function parseCertificateLayoutConfig(
+  raw: unknown,
+): CertificateLayoutConfig {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return structuredClone(DEFAULT_CERTIFICATE_LAYOUT);
+  }
+  const record = raw as Record<string, unknown>;
+  const result = {} as CertificateLayoutConfig;
+  for (const key of CERTIFICATE_FIELD_KEYS) {
+    const parsed = certificateFieldPlacementSchema.safeParse(record[key]);
+    result[key] = parsed.success
+      ? parsed.data
+      : { ...DEFAULT_CERTIFICATE_LAYOUT[key] };
+  }
+  return result;
+}
+
+/** Konversi warna heksadesimal #RRGGBB menjadi rasio RGB 0–1 untuk pdf-lib. */
+export function hexToRgbRatio(hex: string): {
+  r: number;
+  g: number;
+  b: number;
+} {
+  const safe = HEX_COLOR_RE.test(hex) ? hex : "#0F172A";
+  return {
+    r: Number.parseInt(safe.slice(1, 3), 16) / 255,
+    g: Number.parseInt(safe.slice(3, 5), 16) / 255,
+    b: Number.parseInt(safe.slice(5, 7), 16) / 255,
+  };
+}
+
+export function isAllowedCertificateMime(
+  mime: string,
+): mime is CertificateTemplateMimeType {
+  return (CERTIFICATE_TEMPLATE_MIME_TYPES as readonly string[]).includes(mime);
+}
+
+/** Membatasi angka koordinat/ukuran dalam rentang yang valid. */
+export function clampPercent(value: number): number {
+  if (!Number.isFinite(value)) return 50;
+  return Math.round(Math.min(95, Math.max(5, value)));
+}
+
+export function clampFontSize(value: number): number {
+  if (!Number.isFinite(value)) return 14;
+  return Math.round(Math.min(48, Math.max(10, value)));
+}

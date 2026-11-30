@@ -1,12 +1,10 @@
 "use client";
 
 import {
-  ArrowLeftIcon,
   ArrowRightIcon,
   BellIcon,
   CircleCheckIcon,
   PaperclipIcon,
-  SaveIcon,
   SendIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -33,6 +31,7 @@ import {
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
+  AlertDialogMedia,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -71,7 +70,10 @@ function MaterialWizard({ data, step }: { data: Data; step: number }) {
   const [confirm, setConfirm] = React.useState(false);
   const [pending, startTransition] = React.useTransition();
   const draft = data.status === "DRAFT";
-  const heading = HEADINGS[step - 1]!;
+  const heading =
+    step === 1 && !draft
+      ? { ...HEADINGS[0]!, title: "Edit materi" }
+      : HEADINGS[step - 1]!;
   const edited =
     <T,>(set: (value: T) => void) =>
     (value: T) => {
@@ -172,60 +174,63 @@ function MaterialWizard({ data, step }: { data: Data; step: number }) {
 
   return (
     <div className="-mx-4 -mb-6 flex min-h-full flex-col sm:-mx-8 lg:-mx-12 lg:-mb-8">
-      <div className="flex flex-1 flex-col gap-6 px-4 pb-8 sm:px-8 lg:px-12">
-        <nav
-          className="text-small text-muted-foreground"
-          aria-label="Breadcrumb"
-        >
-          <Link href="/ruang-kerja/materi" className="hover:text-foreground">
-            Materi
-          </Link>{" "}
-          /{" "}
-          {data.materialId
-            ? draft
-              ? "Lanjutkan draf"
-              : "Edit materi"
-            : "Unggah materi"}
-        </nav>
-        <header className="flex flex-col gap-1">
-          <h1 className="text-display text-foreground">{heading.title}</h1>
-          <p className="text-body text-muted-foreground">
-            {heading.description}
-          </p>
-        </header>
-        <Stepper steps={MATERIAL_STEPS} current={step} />
-        {step === 1 && (
-          <StepInfo
-            data={data}
-            categories={categories}
-            value={info}
-            onChange={edited(setInfo)}
-            sectionCount={sections.length}
-            errors={errors}
-          />
-        )}
-        {step === 2 && (
-          <StepContent
-            value={sections}
-            onChange={edited(setSections)}
-            errors={errors}
-          />
-        )}
-        {step === 3 && (
-          <StepReview
-            data={data}
-            info={info}
-            categories={categories}
-            sections={sections}
-            value={publish}
-            onChange={edited(setPublish)}
-            errors={errors}
-          />
-        )}
+      <div className="flex flex-1 flex-col px-4 pb-8 sm:px-8 lg:px-12">
+        <div className="flex flex-col gap-6">
+          <nav
+            className="text-small text-muted-foreground"
+            aria-label="Breadcrumb"
+          >
+            <Link href="/ruang-kerja/materi" className="hover:text-foreground">
+              Materi
+            </Link>{" "}
+            /{" "}
+            {data.materialId
+              ? draft
+                ? "Lanjutkan draf"
+                : "Edit materi"
+              : "Unggah materi"}
+          </nav>
+          <header className="flex flex-col gap-1">
+            <h1 className="text-display text-foreground">{heading.title}</h1>
+            <p className="text-body text-muted-foreground">
+              {heading.description}
+            </p>
+          </header>
+          <Stepper steps={MATERIAL_STEPS} current={step} variant="line" />
+          {step === 1 && (
+            <StepInfo
+              data={data}
+              categories={categories}
+              value={info}
+              onChange={edited(setInfo)}
+              sectionCount={sections.length}
+              errors={errors}
+            />
+          )}
+          {step === 2 && (
+            <StepContent
+              value={sections}
+              onChange={edited(setSections)}
+              errors={errors}
+            />
+          )}
+          {step === 3 && (
+            <StepReview
+              data={data}
+              info={info}
+              categories={categories}
+              sections={sections}
+              value={publish}
+              onChange={edited(setPublish)}
+              errors={errors}
+            />
+          )}
+        </div>
       </div>
       <WizardActionBar
         step={step}
         total={3}
+        align="end"
         back={
           <Link
             href={
@@ -235,10 +240,9 @@ function MaterialWizard({ data, step }: { data: Data; step: number }) {
                   ? `/ruang-kerja/materi/${data.materialId}`
                   : "/ruang-kerja/materi"
             }
-            className={buttonVariants({ variant: "ghost" })}
+            className={buttonVariants({ variant: "secondary" })}
           >
-            <ArrowLeftIcon aria-hidden="true" />
-            {step > 1 ? "Kembali" : "Batal"}
+            Kembali
           </Link>
         }
       >
@@ -247,7 +251,6 @@ function MaterialWizard({ data, step }: { data: Data; step: number }) {
           disabled={pending}
           onClick={() => run("draft")}
         >
-          <SaveIcon aria-hidden="true" />
           {draft ? "Simpan draf" : "Simpan"}
         </Button>
         {step < 3 ? (
@@ -265,6 +268,9 @@ function MaterialWizard({ data, step }: { data: Data; step: number }) {
       <AlertDialog open={confirm} onOpenChange={setConfirm}>
         <AlertDialogContent>
           <AlertDialogHeader>
+            <AlertDialogMedia>
+              <SendIcon aria-hidden="true" />
+            </AlertDialogMedia>
             <AlertDialogTitle>Terbitkan “{info.title}”?</AlertDialogTitle>
             <AlertDialogDescription>
               Materi langsung bisa diikuti peserta.
@@ -299,7 +305,7 @@ function MaterialWizard({ data, step }: { data: Data; step: number }) {
               </li>
             )}
           </ul>
-          <AlertDialogFooter>
+          <AlertDialogFooter className="sm:[&>*]:flex-1">
             <AlertDialogCancel disabled={pending}>Batal</AlertDialogCancel>
             <AlertDialogAction disabled={pending} onClick={confirmPublish}>
               <SendIcon aria-hidden="true" />

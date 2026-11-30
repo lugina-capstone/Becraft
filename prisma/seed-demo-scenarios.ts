@@ -122,6 +122,8 @@ export async function seedScenarios(
       text?: boolean;
       survey?: boolean;
       revisionNote?: string;
+      revisionFocusPoints?: { title: string; detail?: string }[];
+      revisionDueAt?: Date;
       daysAgo?: number;
     } = {},
   ) {
@@ -150,6 +152,8 @@ export async function seedScenarios(
           submissionId: submission.id,
           requestedById: options.graderId ?? budi.id,
           note: options.revisionNote,
+          focusPoints: options.revisionFocusPoints ?? [],
+          dueAt: options.revisionDueAt ?? null,
         },
       });
     }
@@ -567,7 +571,7 @@ export async function seedScenarios(
     },
   });
 
-  // --- Acara selesai: dibuat Guru lain, dinilai Asesor, ada lulus, tidak lulus, dan akun terhapus ---
+  // --- Acara selesai: dibuat dan dinilai Guru lain, ada lulus, tidak lulus, dan akun terhapus ---
   const infografis = await db.event.create({
     data: {
       organizationId: demoOrg.id,
@@ -607,14 +611,14 @@ export async function seedScenarios(
     await submit(riset!, user.id, {
       scores: first,
       rubric: rubrikInfografis,
-      graderId: rina.id,
+      graderId: sari.id,
       daysAgo: 36,
       text: index === 1,
     });
     await submit(infografisFinal!, user.id, {
       scores: second,
       rubric: rubrikInfografis,
-      graderId: rina.id,
+      graderId: sari.id,
       daysAgo: 13,
     });
     const finalScore = (percent(first) + percent(second)) / 2;
@@ -840,7 +844,23 @@ export async function seedScenarios(
   });
   await submit(proposal!, rizky.id, {
     graderId: rina.id,
-    revisionNote: "Jelaskan pengguna sasaran dan masalah yang diselesaikan.",
+    revisionNote:
+      "Jelaskan pengguna sasaran dan masalah yang diselesaikan secara lebih terstruktur.",
+    revisionFocusPoints: [
+      {
+        title: "Tambahkan minimal 3 temuan masalah utama",
+        detail: "Hubungkan setiap masalah dengan pengguna sasaran di kampus.",
+      },
+      {
+        title: "Urutkan prioritas solusi",
+        detail: "Jelaskan fitur inti yang perlu dikerjakan lebih dahulu.",
+      },
+      {
+        title: "Lampirkan alur penggunaan singkat",
+        detail: "Sertakan sketsa atau diagram alur dari awal hingga selesai.",
+      },
+    ],
+    revisionDueAt: daysFromNow(7),
     daysAgo: 3,
   });
 

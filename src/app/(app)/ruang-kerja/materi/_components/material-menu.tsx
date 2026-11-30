@@ -87,7 +87,7 @@ function useMaterialActions({
 
   const dialogs = (
     <Dialog open={dialog !== null} onOpenChange={(o) => !o && setDialog(null)}>
-      <DialogContent>
+      <DialogContent showCloseButton={dialog !== "blocked"}>
         {dialog === "archive" && (
           <>
             <DialogHeader>
@@ -170,7 +170,7 @@ function useMaterialActions({
                 },
               ]}
             />
-            <DialogFooter>
+            <DialogFooter className="sm:[&>*]:flex-1">
               <Button variant="secondary" onClick={() => setDialog(null)}>
                 Batal
               </Button>

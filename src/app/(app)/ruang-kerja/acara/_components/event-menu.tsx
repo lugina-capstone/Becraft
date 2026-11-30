@@ -40,7 +40,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { IconBox } from "@/components/ui/icon-box";
 import { MenuItem } from "@/components/ui/menu-item";
+import { Textarea } from "@/components/ui/textarea";
 import type { EventStatus } from "@/generated/prisma/enums";
+import type { EventPhase } from "@/lib/event-rules";
 
 type Kind = "edit" | "close" | "archive" | "delete" | null;
 
@@ -48,8 +50,12 @@ export type EventMenuProps = {
   id: string;
   title: string;
   status: EventStatus;
+  phase?: EventPhase;
   participantCount: number;
   draftStep: number;
+  milestoneCount?: number;
+  updatedAtLabel?: string;
+  endsAtLabel?: string;
 };
 
 /** Menu kelola acara di Acara Saya + dialog konfirmasi. */
@@ -57,14 +63,26 @@ function EventMenu({
   id,
   title,
   status,
+  phase,
   participantCount,
   draftStep,
+  milestoneCount,
+  updatedAtLabel,
+  endsAtLabel,
 }: EventMenuProps) {
   const router = useRouter();
   const [dialog, setDialog] = React.useState<Kind>(null);
+  const [closeReason, setCloseReason] = React.useState("");
+  const [closeError, setCloseError] = React.useState<string | null>(null);
   const [pending, startTransition] = React.useTransition();
   const isDraft = status === "DRAFT";
   const deleteBlocked = !isDraft && participantCount > 0;
+
+  function openDialog(next: Kind) {
+    setCloseReason("");
+    setCloseError(null);
+    setDialog(next);
+  }
 
   function run(
     action: () => Promise<{ ok?: boolean; error?: string }>,
@@ -72,9 +90,14 @@ function EventMenu({
   ) {
     startTransition(async () => {
       const result = await action();
-      if (result.error) return void toast.error(result.error);
+      if (result.error) {
+        if (dialog === "close") setCloseError(result.error);
+        return void toast.error(result.error);
+      }
       toast.success(message);
       setDialog(null);
+      setCloseReason("");
+      setCloseError(null);
     });
   }
 
@@ -112,39 +135,63 @@ function EventMenu({
       icon: LockIcon,
       tone: "warning",
       title: "Tutup acara lebih awal?",
-      description: `${title} akan berakhir sekarang.`,
+      description: endsAtLabel
+        ? `Acara ditutup sebelum tenggat ${endsAtLabel}.`
+        : `${title} akan berakhir sekarang.`,
       items: [
         {
           icon: LockIcon,
           tone: "warning",
-          text: "Peserta tidak bisa mengumpulkan atau merevisi karya lagi.",
+          text: "Peserta tidak dapat lagi mengumpulkan tugas atau revisi.",
         },
         {
           icon: CircleCheckIcon,
           tone: "success",
-          text: "Anda tetap bisa menilai karya yang sudah masuk.",
+          text: "Tugas yang sudah dikumpulkan tetap bisa Anda nilai.",
+        },
+        {
+          icon: BellIcon,
+          tone: "info",
+          text: "Sertifikat terbit untuk peserta yang mencapai KKM setelah semua milestone dinilai.",
         },
       ],
       confirm: "Tutup acara",
       danger: true,
-      onConfirm: () =>
-        run(() => closeEventAction(id), "Acara ditutup lebih awal."),
+      onConfirm: () => {
+        if (closeReason.trim().length < 10) {
+          setCloseError("Alasan penutupan minimal 10 karakter.");
+          return;
+        }
+        setCloseError(null);
+        run(
+          () => closeEventAction(id, closeReason),
+          "Acara ditutup lebih awal.",
+        );
+      },
     },
     archive: {
       icon: ArchiveIcon,
       tone: "neutral",
-      title: "Arsipkan acara?",
-      description: `${title} disembunyikan dari Jelajah dan daftar acara aktif.`,
+      title: `Arsipkan ${title}?`,
+      description:
+        phase === "finished" || status === "CLOSED"
+          ? "Acara yang sudah selesai dapat diarsipkan agar daftar acara tetap rapi."
+          : "Acara yang diarsipkan akan disembunyikan dari daftar aktif dan Jelajah, sementara data peserta tetap tersimpan.",
       items: [
-        {
-          icon: CircleCheckIcon,
-          tone: "success",
-          text: "Nilai, sertifikat, dan karya peserta tetap tersimpan.",
-        },
         {
           icon: LockIcon,
           tone: "warning",
-          text: "Acara yang diarsipkan menjadi hanya-baca.",
+          text: "Acara disembunyikan dari Jelajah dan daftar aktif.",
+        },
+        {
+          icon: CircleCheckIcon,
+          tone: "success",
+          text: "Nilai, karya, dan sertifikat peserta tetap tersimpan di portofolio.",
+        },
+        {
+          icon: ArchiveIcon,
+          tone: "info",
+          text: "Acara yang sudah memiliki peserta tidak dapat dihapus, hanya diarsipkan.",
         },
       ],
       confirm: "Arsipkan",
@@ -155,7 +202,9 @@ function EventMenu({
       icon: Trash2Icon,
       tone: "danger",
       title: isDraft ? "Hapus draf acara?" : "Hapus acara?",
-      description: `${title} akan dihapus permanen beserta milestone dan pengaturannya.`,
+      description: isDraft
+        ? `Draf ${title} beserta seluruh pengaturan milestone yang tersimpan akan dihapus secara permanen.`
+        : `${title} akan dihapus permanen beserta milestone dan pengaturannya.`,
       items: [
         {
           icon: Trash2Icon,
@@ -163,7 +212,7 @@ function EventMenu({
           text: "Tindakan ini tidak dapat dibatalkan.",
         },
       ],
-      confirm: "Hapus",
+      confirm: isDraft ? "Ya, hapus draf" : "Hapus",
       danger: true,
       onConfirm: () =>
         run(
@@ -201,7 +250,7 @@ function EventMenu({
                     icon={PencilIcon}
                     label="Edit acara"
                     description="Hanya bagian yang belum berjalan"
-                    onClick={() => setDialog("edit")}
+                    onClick={() => openDialog("edit")}
                   />
                   <MenuItem
                     icon={CalendarClockIcon}
@@ -215,22 +264,29 @@ function EventMenu({
               <MenuItem
                 icon={status === "ARCHIVED" ? EyeIcon : UsersIcon}
                 label={
-                  status === "ARCHIVED" ? "Lihat rincian" : "Pantau progres"
+                  status === "ARCHIVED" ? "Lihat rincian" : "Lihat peserta"
                 }
                 onClick={() =>
                   router.push(
                     status === "ARCHIVED"
                       ? `/ruang-kerja/acara/${id}`
-                      : `/ruang-kerja/tugas/${id}`,
+                      : `/ruang-kerja/peserta?acara=${id}`,
                   )
                 }
               />
+              {status !== "ARCHIVED" && (
+                <MenuItem
+                  icon={EyeIcon}
+                  label="Pantau progres"
+                  onClick={() => router.push(`/ruang-kerja/tugas/${id}`)}
+                />
+              )}
               {status !== "ARCHIVED" && <DropdownMenuSeparator />}
               {status === "PUBLISHED" && (
                 <MenuItem
                   icon={LockIcon}
                   label="Tutup acara lebih awal"
-                  onClick={() => setDialog("close")}
+                  onClick={() => openDialog("close")}
                 />
               )}
               {status !== "ARCHIVED" && (
@@ -238,7 +294,7 @@ function EventMenu({
                   icon={ArchiveIcon}
                   label="Arsipkan acara"
                   description="Sembunyikan dari Jelajah"
-                  onClick={() => setDialog("archive")}
+                  onClick={() => openDialog("archive")}
                 />
               )}
             </>
@@ -251,7 +307,7 @@ function EventMenu({
             }
             danger
             disabled={deleteBlocked}
-            onClick={() => setDialog("delete")}
+            onClick={() => openDialog("delete")}
           />
         </DropdownMenuContent>
       </DropdownMenu>
@@ -267,7 +323,50 @@ function EventMenu({
               <DialogTitle>{active.title}</DialogTitle>
               <DialogDescription>{active.description}</DialogDescription>
             </DialogHeader>
-            <ConsequenceList items={[...active.items]} />
+            {dialog === "delete" && isDraft ? (
+              <div className="flex flex-col gap-1 rounded-xl border border-border bg-muted/50 p-3.5">
+                <span className="text-small-strong text-foreground">
+                  {title}
+                </span>
+                <span className="text-caption text-muted-foreground">
+                  {milestoneCount ?? 0} milestone tersimpan
+                  {updatedAtLabel ? ` · Diperbarui ${updatedAtLabel}` : ""}
+                </span>
+              </div>
+            ) : (
+              <ConsequenceList items={[...active.items]} />
+            )}
+            {dialog === "close" && (
+              <div className="flex flex-col gap-1.5">
+                <label
+                  htmlFor={`close-reason-${id}`}
+                  className="text-small-strong text-foreground"
+                >
+                  Alasan penutupan <span className="text-danger-500">*</span>
+                </label>
+                <Textarea
+                  id={`close-reason-${id}`}
+                  rows={3}
+                  maxLength={500}
+                  placeholder="Contoh: Jadwal sekolah berubah karena ujian akhir semester."
+                  value={closeReason}
+                  onChange={(e) => {
+                    setCloseReason(e.target.value);
+                    if (closeError) setCloseError(null);
+                  }}
+                  aria-invalid={Boolean(closeError)}
+                />
+                {closeError ? (
+                  <p role="alert" className="text-caption text-danger-600">
+                    {closeError}
+                  </p>
+                ) : (
+                  <p className="text-caption text-muted-foreground">
+                    Alasan ini akan dikirim ke notifikasi peserta terdaftar.
+                  </p>
+                )}
+              </div>
+            )}
             <DialogFooter className="grid grid-cols-2 gap-3">
               <Button variant="secondary" onClick={() => setDialog(null)}>
                 Batal

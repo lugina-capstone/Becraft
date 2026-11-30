@@ -210,6 +210,7 @@ export async function changeMemberRoleAction(
     organizationId,
     organizationName: member.organization.name,
     role: roleLabels[parsed.data],
+    actorName: user.name,
   });
   refresh();
   return { ok: true };
@@ -220,7 +221,8 @@ export async function setMemberAdminAction(
   membershipId: string,
   isAdmin: boolean,
 ): Promise<OrgActionState> {
-  const { organizationId } = await requireOrganizationAdmin("member:manage");
+  const { user, organizationId } =
+    await requireOrganizationAdmin("member:manage");
   let target: Awaited<ReturnType<typeof activeMemberOf>> = null;
   const result = await guarded(() =>
     db.$transaction(async (tx) => {
@@ -254,7 +256,11 @@ export async function setMemberAdminAction(
     await notify(
       [member.userId],
       isAdmin ? "member.admin-granted" : "member.admin-revoked",
-      { organizationId, organizationName: member.organization.name },
+      {
+        organizationId,
+        organizationName: member.organization.name,
+        actorName: user.name,
+      },
     );
     refresh();
   }
@@ -357,6 +363,8 @@ export async function removeMemberAction(
       await tx.trainerRequest.deleteMany({
         where: { userId: current.userId, status: "PENDING" },
       });
+      // Draf nilai hanya terlihat pemiliknya; setelah keluar, tidak ada yang bisa membukanya lagi.
+      await tx.gradeDraft.deleteMany({ where: { graderId: current.userId } });
       transferred = await transferEvents(
         tx,
         organizationId,
@@ -458,6 +466,7 @@ export async function reviewTrainerRequestAction(
     {
       organizationId,
       organizationName: request.organization.name,
+      actorName: user.name,
       reason: parsedReason?.data,
     },
   );
@@ -517,6 +526,7 @@ export async function leaveOrganizationAction(): Promise<OrgActionState> {
       await tx.trainerRequest.deleteMany({
         where: { userId: user.id, status: "PENDING" },
       });
+      await tx.gradeDraft.deleteMany({ where: { graderId: user.id } });
       receiverId = admins.find((a) => a.userId !== user.id)?.userId ?? null;
       if (receiverId)
         transferred = await transferEvents(
@@ -591,6 +601,13 @@ export async function transferEventAction(
         throw new RuleError(
           "Pengelola acara sudah berubah. Muat ulang halaman.",
         );
+      // Pembuat lama tidak lagi menilai acara ini; draf nilainya tidak boleh tertinggal.
+      await tx.gradeDraft.deleteMany({
+        where: {
+          graderId: event.creatorId,
+          submission: { milestone: { eventId: event.id } },
+        },
+      });
     }, SERIALIZABLE),
   );
   if (!result.ok) return result;

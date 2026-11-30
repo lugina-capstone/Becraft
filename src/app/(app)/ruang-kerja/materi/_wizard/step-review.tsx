@@ -221,6 +221,8 @@ function StepReview({
             description={info.description}
             organization={data.organization.name}
             organizationLogo={data.organization.logoUrl}
+            trainer={data.trainerName}
+            levelLabel={materialLevelLabels[info.level]}
             sections={sections.length}
             duration={formatDuration(minutes)}
             learners={data.learners}

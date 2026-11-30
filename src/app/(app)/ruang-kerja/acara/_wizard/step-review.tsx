@@ -10,7 +10,13 @@ import { Alert } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
 import { MilestoneCard } from "@/components/ui/milestone-card";
 import { OrgLogo } from "@/components/ui/org-logo";
-import { formatDate, formatDateTime, parseWibInput } from "@/lib/format";
+import {
+  formatDate,
+  formatDateTime,
+  isValidDate,
+  parseWibInput,
+} from "@/lib/format";
+import { milestoneDueOrderViolations } from "@/lib/event-rules";
 import { formatLabels } from "@/lib/validations/event";
 
 /** Langkah 5: tinjau seluruh isian sebelum terbit. */
@@ -32,13 +38,15 @@ function StepReview({
       Ubah
     </Link>
   );
+  const startDate = info.startsAt ? parseWibInput(info.startsAt) : null;
+  const endDate = info.endsAt ? parseWibInput(info.endsAt) : null;
   const rows: [string, string][] = [
     ["Judul", info.title],
     ["Bidang", field],
     [
       "Periode",
-      info.startsAt && info.endsAt
-        ? `${formatDate(parseWibInput(info.startsAt))} – ${formatDate(parseWibInput(info.endsAt))}`
+      startDate && endDate && isValidDate(startDate) && isValidDate(endDate)
+        ? `${formatDate(startDate)} – ${formatDate(endDate)}`
         : "–",
     ],
     [
@@ -51,7 +59,9 @@ function StepReview({
     [
       "Sertifikat",
       data.certificate.certificateEnabled
-        ? data.certificate.certificateTitle
+        ? data.certificate.certificateMode === "template"
+          ? `Templat kustom${data.certificate.customTemplateFile ? ` · ${data.certificate.customTemplateFile.name}` : ""}`
+          : data.certificate.certificateTitle
         : "Tidak aktif",
     ],
   ];
@@ -65,8 +75,18 @@ function StepReview({
       "Setiap milestone memakai rubrik",
       data.milestones.every((m) => m.rubricId),
     ],
+    [
+      "Tenggat milestone berurutan",
+      milestoneDueOrderViolations(
+        data.milestones.map((m) => {
+          const due = m.dueAt ? parseWibInput(m.dueAt) : null;
+          return due && isValidDate(due) ? due : null;
+        }),
+      ).length === 0,
+    ],
     ["Survei milestone disiapkan otomatis", true],
   ] as const;
+  const ready = data.issues.length === 0 && checks.every(([, ok]) => ok);
 
   return (
     <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
@@ -110,7 +130,11 @@ function StepReview({
               order={i + 1}
               title={m.title}
               description={m.instructions || undefined}
-              deadline={m.dueAt ? formatDateTime(parseWibInput(m.dueAt)) : "–"}
+              deadline={
+                m.dueAt && isValidDate(parseWibInput(m.dueAt))
+                  ? formatDateTime(parseWibInput(m.dueAt))
+                  : "–"
+              }
               formats={m.formats.map((f) => formatLabels[f])}
               hasSurvey
               status={
@@ -150,7 +174,7 @@ function StepReview({
           </p>
         </SectionCard>
         <SectionCard
-          title="Siap diterbitkan"
+          title={ready ? "Siap diterbitkan" : "Belum siap diterbitkan"}
           bodyClassName="gap-2 px-4 pb-5 sm:px-5"
         >
           {checks.map(([label, ok]) => (
