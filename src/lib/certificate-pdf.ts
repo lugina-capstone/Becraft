@@ -178,7 +178,10 @@ async function renderTelkomCertificatePdf(data: CertificateData) {
     nameSize -= 1;
   }
   let nameLines = wrapLines(name, bold, nameSize, maxWidth);
-  while (nameLines.length > 2 && nameSize > 12) {
+  const nameOverflows = () =>
+    nameLines.length > 2 ||
+    nameLines.some((l) => bold.widthOfTextAtSize(l, nameSize) > maxWidth);
+  while (nameOverflows() && nameSize > 8) {
     nameSize -= 1;
     nameLines = wrapLines(name, bold, nameSize, maxWidth);
   }
