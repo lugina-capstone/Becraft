@@ -32,6 +32,10 @@ export type CertificateViewerData = {
   signer: string;
   finalScoreLabel: string;
   pdfHref: string;
+  /** Kunci tampilan bawaan, mis. "telkom". */
+  layout?: string;
+  /** Tanggal terbit panjang untuk tampilan Telkom, mis. "12 Desember 2026". */
+  issuedLongDateLabel?: string;
   customTemplate?: CertificateCustomTemplateView | null;
 };
 
@@ -128,6 +132,47 @@ export function CustomCertificateCanvas({
   );
 }
 
+/** Tampilan bawaan "Telkom University": latar desain kampus, ukuran teks mengikuti lebar kanvas. */
+function TelkomCertificateCanvas({ data }: { data: CertificateViewerData }) {
+  return (
+    <article
+      aria-label="Sertifikat"
+      className="@container relative aspect-[1.414] w-full overflow-hidden bg-card text-center text-black shadow-sm"
+    >
+      <img
+        src="/images/sertifikat-telkom.jpg"
+        alt=""
+        className="absolute inset-0 size-full"
+      />
+      <span className="absolute top-[18.6%] left-[10%] text-[1.45cqw] leading-none">
+        No: {data.number}
+      </span>
+      <div className="absolute inset-x-[9%] top-[22.8%] flex flex-col items-center gap-[2.2cqw] leading-none">
+        <span className="text-[1.9cqw]">Diberikan Kepada</span>
+        <span className="text-[3.8cqw] font-bold uppercase">
+          {data.recipient}
+        </span>
+      </div>
+      <div className="absolute inset-x-[9%] top-[40.8%] flex flex-col items-center gap-[0.7cqw] text-[1.9cqw] leading-tight">
+        <span>
+          Sebagai <strong>Peserta</strong> dalam kegiatan:
+        </span>
+        <span className="line-clamp-2">{data.eventTitle}</span>
+        <span className="line-clamp-2">
+          yang diselenggarakan oleh {data.issuer}.
+        </span>
+      </div>
+      <div className="absolute inset-x-[9%] top-[65%] flex flex-col items-center gap-[0.6cqw] text-[1.9cqw] leading-none">
+        <span>{data.issuedLongDateLabel ?? data.issuedDateLabel}</span>
+        <span>Penanggung jawab</span>
+      </div>
+      <span className="absolute inset-x-[9%] top-[84.6%] text-[1.9cqw] leading-none underline">
+        {data.signer}
+      </span>
+    </article>
+  );
+}
+
 /** Penampil pratinjau sertifikat A4 lanskap dengan kontrol zoom 50%–150% dan tombol unduh PDF. */
 export function CertificateViewer({ data }: { data: CertificateViewerData }) {
   const [zoom, setZoom] = React.useState(100);
@@ -194,6 +239,8 @@ export function CertificateViewer({ data }: { data: CertificateViewerData }) {
               finalScoreLabel={data.finalScoreLabel}
               pdfHref={data.pdfHref}
             />
+          ) : data.layout === "telkom" ? (
+            <TelkomCertificateCanvas data={data} />
           ) : (
             <article
               aria-label="Sertifikat"

@@ -36,6 +36,7 @@ export type WizardMilestone = {
   formats: ("PDF" | "IMAGE" | "TEXT" | "LINK")[];
   dueAt: string;
   rubricId: string | null;
+  surveyEnabled: boolean;
   attachments: { id: string; name: string; size: number }[];
 };
 
@@ -74,7 +75,11 @@ export type WizardData = {
     customTemplateLayout: CertificateLayoutConfig;
   };
   fields: SubjectFieldOption[];
-  materials: (WizardOption & { level: string; category: string })[];
+  materials: (WizardOption & {
+    level: string;
+    category: string;
+    author: string;
+  })[];
   rubrics: WizardRubric[];
   templates: WizardOption[];
   issues: string[];
@@ -114,6 +119,7 @@ export async function loadWizard(input: {
           title: true,
           level: true,
           category: { select: { name: true } },
+          trainer: { select: { name: true } },
         },
       }),
       db.rubric.findMany({
@@ -210,6 +216,7 @@ export async function loadWizard(input: {
         formats: m.formats,
         dueAt: toLocalInput(m.dueAt),
         rubricId: m.rubricId,
+        surveyEnabled: m.surveyEnabled,
         attachments: m.attachments.map((a) => a.file),
       })) ?? [],
     certificate: {
@@ -236,6 +243,7 @@ export async function loadWizard(input: {
       name: m.title,
       level: m.level,
       category: m.category.name,
+      author: m.trainer.name,
     })),
     rubrics: rubrics.map((r) => ({
       id: r.id,

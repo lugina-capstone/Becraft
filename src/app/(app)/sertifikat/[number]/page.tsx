@@ -6,7 +6,12 @@ import { notFound } from "next/navigation";
 import { CertificateViewer } from "@/app/(app)/sertifikat/[number]/_components/certificate-viewer";
 import { buttonVariants } from "@/components/ui/button";
 import { loadCertificate, previewCustomTemplate } from "@/lib/certificate";
-import { formatDate, formatDateTime, formatScore } from "@/lib/format";
+import {
+  formatDate,
+  formatDateTime,
+  formatLongDate,
+  formatScore,
+} from "@/lib/format";
 import { requireUser } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Sertifikat" };
@@ -76,6 +81,11 @@ export default async function CertificatePage({
           signer: data.signer,
           finalScoreLabel: formatScore(data.finalScore),
           pdfHref: `/api/sertifikat/${encodeURIComponent(data.number)}/pdf`,
+          layout: data.layout,
+          issuedLongDateLabel: formatLongDate(data.issuedAt).replace(
+            /^[^,]+, /,
+            "",
+          ),
           customTemplate,
         }}
       />

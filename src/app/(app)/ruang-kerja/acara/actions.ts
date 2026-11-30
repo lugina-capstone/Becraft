@@ -245,6 +245,7 @@ export async function saveMilestonesAction(
         instructions: m.instructions,
         formats: m.formats,
         dueAt: m.dueAt,
+        surveyEnabled: m.surveyEnabled,
       };
       const saved = m.id
         ? await tx.milestone.update({
@@ -556,7 +557,7 @@ export async function publishEventAction(
 
   await db.$transaction(async (tx) => {
     const milestones = await tx.milestone.findMany({
-      where: { eventId, survey: null },
+      where: { eventId, survey: null, surveyEnabled: true },
     });
     for (const m of milestones) {
       await tx.survey.create({

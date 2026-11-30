@@ -255,7 +255,7 @@ function StepInfo({
                       {material.name}
                     </span>
                     <span className="text-caption text-muted-foreground">
-                      {material.category}
+                      {material.category} · Dibuat oleh {material.author}
                     </span>
                   </span>
                 </label>
