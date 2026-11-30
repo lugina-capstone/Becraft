@@ -113,7 +113,7 @@ export default async function MaterialDetailPage({
         );
 
   return (
-    <div className="flex w-full max-w-250 flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <nav className="text-small text-muted-foreground" aria-label="Breadcrumb">
         <Link href="/ruang-kerja/materi" className="hover:text-foreground">
           Materi

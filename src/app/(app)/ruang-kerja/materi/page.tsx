@@ -128,7 +128,7 @@ export default async function MaterialsPage({
 
   if (all === 0) {
     return (
-      <div className="flex w-full max-w-250 flex-col gap-6">
+      <div className="flex flex-col gap-6">
         <PageHeader
           title="Materi pembelajaran"
           description="Bahan belajar mandiri tanpa milestone, tenggat, tugas, maupun penilaian."
@@ -176,7 +176,7 @@ export default async function MaterialsPage({
   }
 
   return (
-    <div className="flex w-full max-w-250 flex-col gap-6">
+    <div className="flex flex-col gap-6">
       {justPublished && <PublishedToast title={justPublished.title} />}
       <nav className="text-small text-muted-foreground" aria-label="Breadcrumb">
         <Link href="/ruang-kerja" className="hover:text-foreground">

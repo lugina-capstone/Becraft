@@ -172,7 +172,7 @@ function MaterialWizard({ data, step }: { data: Data; step: number }) {
   return (
     <div className="-mx-4 -mb-6 flex min-h-full flex-col sm:-mx-8 lg:-mx-12 lg:-mb-8">
       <div className="flex flex-1 flex-col px-4 pb-8 sm:px-8 lg:px-12">
-        <div className="flex w-full max-w-250 flex-col gap-6">
+        <div className="flex flex-col gap-6">
           <nav
             className="text-small text-muted-foreground"
             aria-label="Breadcrumb"

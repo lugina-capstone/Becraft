@@ -120,7 +120,7 @@ export async function TrainerHome({
     .slice(0, ACTIVITY_LIMIT);
 
   return (
-    <div className="flex w-full max-w-250 flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <section className="flex flex-col gap-5 rounded-2xl bg-primary-600 p-5 text-inverse sm:p-7 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex max-w-xl flex-col gap-2">
           <p className="text-overline text-primary-100">
