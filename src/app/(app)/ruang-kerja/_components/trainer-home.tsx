@@ -3,6 +3,7 @@ import {
   BookOpenIcon,
   CalendarIcon,
   CalendarPlusIcon,
+  CircleCheckIcon,
   ClipboardCheckIcon,
   ClockIcon,
   PlusIcon,
@@ -12,6 +13,7 @@ import {
 import Link from "next/link";
 
 import { PhaseBadge } from "@/app/(app)/jelajah/_components/phase-badge";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { IconBox } from "@/components/ui/icon-box";
@@ -21,6 +23,7 @@ import { db } from "@/lib/db";
 import { eventPhase } from "@/lib/event-rules";
 import { daysAgo, formatDate, formatRelative, greeting } from "@/lib/format";
 import { countPendingReview } from "@/lib/review-queue";
+import { ROLE_NOTICE_TYPES, trainerRoleNotice } from "@/lib/trainer-welcome";
 
 const linkClass = "flex items-center gap-1 text-small-strong text-primary-600";
 
@@ -49,6 +52,19 @@ export async function TrainerHome({
 }) {
   const ownEvent = { organizationId, creatorId: userId };
   const ownMaterial = { organizationId, trainerId: userId };
+  // State "Peran baru": Trainer hasil perubahan peran yang belum punya materi sama sekali.
+  if ((await db.material.count({ where: ownMaterial })) === 0) {
+    const notice = trainerRoleNotice(
+      await db.notification.findMany({
+        where: { userId, type: { in: [...ROLE_NOTICE_TYPES] } },
+        orderBy: { createdAt: "desc" },
+        take: 10,
+        select: { type: true, payload: true, createdAt: true },
+      }),
+      organizationId,
+    );
+    if (notice) return <TrainerWelcome firstName={firstName} {...notice} />;
+  }
   const weekAgo = daysAgo(7);
   const [
     events,
@@ -377,6 +393,115 @@ export async function TrainerHome({
           </section>
         </div>
       </div>
+    </div>
+  );
+}
+
+const WELCOME_CARDS = [
+  {
+    href: "/ruang-kerja/acara",
+    icon: CalendarIcon,
+    tone: "blue",
+    title: "Acara",
+    body: "Buat acara, milestone, rubrik, dan sertifikat — sama seperti Guru/Asesor.",
+    fresh: false,
+  },
+  {
+    href: "/ruang-kerja/tugas",
+    icon: ClipboardCheckIcon,
+    tone: "peach",
+    title: "Penilaian",
+    body: "Pantau progres, beri nilai, dan minta revisi peserta.",
+    fresh: false,
+  },
+  {
+    href: "/ruang-kerja/materi",
+    icon: BookOpenIcon,
+    tone: "sage",
+    title: "Materi",
+    body: "Unggah materi mandiri tanpa milestone; lampirkan ke acara bila perlu.",
+    fresh: true,
+  },
+] as const;
+
+/** Beranda setelah peran diubah menjadi Trainer, sampai materi pertama dibuat. */
+function TrainerWelcome({
+  firstName,
+  actorName,
+  changedAt,
+}: {
+  firstName: string;
+  actorName: string | null;
+  changedAt: Date;
+}) {
+  return (
+    <div className="flex flex-col gap-6">
+      <div
+        role="status"
+        className="flex gap-3 rounded-xl border border-success-200 bg-success-50 px-4 py-3"
+      >
+        <CircleCheckIcon
+          aria-hidden="true"
+          className="mt-0.5 size-4.5 shrink-0 text-success-600"
+        />
+        <div className="flex flex-col gap-0.5">
+          <p className="text-small-strong text-success-700">
+            Peran Anda kini Trainer
+          </p>
+          <p className="text-small text-success-700">
+            Diubah oleh{" "}
+            {actorName ? `${actorName} (Admin Organisasi)` : "Admin Organisasi"}{" "}
+            pada {formatDate(changedAt)}.
+          </p>
+        </div>
+      </div>
+      <section className="flex flex-col gap-2 rounded-2xl bg-primary-600 p-5 text-inverse sm:p-7">
+        <p className="text-overline text-primary-100 uppercase">
+          Peran baru · Trainer
+        </p>
+        <h1 className="text-display">Selamat datang, {firstName}.</h1>
+        <p className="max-w-xl text-small text-primary-100">
+          Mulai unggah materi pembelajaran pertama Anda. Fitur Guru/Asesor tetap
+          bisa dipakai seperti biasa.
+        </p>
+        <div className="mt-2 flex flex-wrap gap-3">
+          <Link
+            href="/ruang-kerja/materi/baru"
+            className={buttonVariants({ variant: "secondary" })}
+          >
+            <UploadIcon aria-hidden="true" />
+            Unggah materi
+          </Link>
+          <Link
+            href="/ruang-kerja/acara"
+            className={buttonVariants({ variant: "secondary" })}
+          >
+            <CalendarIcon aria-hidden="true" />
+            Lihat acara saya
+          </Link>
+        </div>
+      </section>
+      <ul className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        {WELCOME_CARDS.map((card) => (
+          <li key={card.title}>
+            <Link
+              href={card.href}
+              className="flex h-full flex-col gap-3 rounded-2xl border border-border bg-card p-5 transition-colors hover:border-primary-200"
+            >
+              <span className="flex items-start justify-between gap-2">
+                <IconBox icon={card.icon} tone={card.tone} />
+                <Badge tone={card.fresh ? "success" : "neutral"}>
+                  {card.fresh ? "Baru" : "Tetap"}
+                </Badge>
+              </span>
+              <span className="text-h3 text-foreground">{card.title}</span>
+              <span className="text-small text-muted-foreground">
+                {card.body}
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

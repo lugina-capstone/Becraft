@@ -7,6 +7,7 @@ import {
   PencilLineIcon,
   UploadIcon,
   UsersIcon,
+  VideoIcon,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -27,6 +28,7 @@ import { MaterialMenu } from "@/app/(app)/ruang-kerja/materi/_components/materia
 import { PublishedToast } from "@/app/(app)/ruang-kerja/materi/_components/published-toast";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
+import { IconBox } from "@/components/ui/icon-box";
 import { PageHeader } from "@/components/ui/page-header";
 import { Progress } from "@/components/ui/progress";
 import { StatCard } from "@/components/ui/stat-card";
@@ -129,14 +131,39 @@ export default async function MaterialsPage({
   if (all === 0) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader
-          title="Materi pembelajaran"
-          description="Bahan belajar mandiri tanpa milestone, tenggat, tugas, maupun penilaian."
-        />
-        <section className="flex flex-col items-center gap-5 rounded-2xl border border-border bg-card px-5 py-10 text-center sm:px-10">
-          <span className="flex size-14 items-center justify-center rounded-2xl bg-primary-50 text-primary-600">
-            <BookOpenIcon aria-hidden="true" className="size-7" />
-          </span>
+        <nav
+          className="text-small text-muted-foreground"
+          aria-label="Breadcrumb"
+        >
+          <Link href="/ruang-kerja" className="hover:text-foreground">
+            Ruang kerja
+          </Link>{" "}
+          / Materi
+        </nav>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <PageHeader
+            title="Materi pembelajaran"
+            description="Bahan belajar mandiri tanpa milestone, tenggat, tugas, maupun penilaian."
+          />
+          <Link
+            href={`${PATH}/baru`}
+            className={buttonVariants({ className: "w-fit shrink-0" })}
+          >
+            <UploadIcon aria-hidden="true" />
+            Unggah materi
+          </Link>
+        </div>
+        <section className="flex flex-col items-center gap-5 rounded-2xl border border-border bg-linear-to-br from-card to-primary-50 px-5 py-10 text-center sm:px-10">
+          <div className="flex items-center" aria-hidden="true">
+            <IconBox icon={VideoIcon} tone="peach" className="-mr-2" />
+            <IconBox
+              icon={BookOpenIcon}
+              tone="blue"
+              size="xl"
+              className="z-10"
+            />
+            <IconBox icon={FileTextIcon} tone="sage" className="-ml-2" />
+          </div>
           <div className="flex max-w-lg flex-col gap-2">
             <h2 className="text-h1 text-foreground">Belum ada materi</h2>
             <p className="text-small text-muted-foreground">
@@ -160,7 +187,10 @@ export default async function MaterialsPage({
                 "Progres tercatat tanpa nilai dan sertifikat.",
               ],
             ].map(([title, text]) => (
-              <div key={title} className="rounded-xl border border-border p-4">
+              <div
+                key={title}
+                className="rounded-xl border border-border bg-card p-4"
+              >
                 <p className="text-small-strong text-foreground">{title}</p>
                 <p className="text-caption text-muted-foreground">{text}</p>
               </div>

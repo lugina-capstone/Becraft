@@ -210,6 +210,7 @@ export async function changeMemberRoleAction(
     organizationId,
     organizationName: member.organization.name,
     role: roleLabels[parsed.data],
+    actorName: user.name,
   });
   refresh();
   return { ok: true };
