@@ -140,9 +140,12 @@ export async function notificationsFor(userId: string, take = 8) {
     const payload = row.payload as NotificationPayload;
     let teamInvite: NotificationTeamInvite | undefined;
     if (row.type === "team.invited") {
-      const matched =
-        (payload.inviteId ? inviteById.get(payload.inviteId) : undefined) ??
-        (payload.eventId ? inviteByEvent.get(payload.eventId) : undefined);
+      // Notifikasi lama tanpa inviteId dicocokkan lewat acaranya; yang punya inviteId hanya ke undangannya sendiri.
+      const matched = payload.inviteId
+        ? inviteById.get(payload.inviteId)
+        : payload.eventId
+          ? inviteByEvent.get(payload.eventId)
+          : undefined;
       if (matched && !usedInviteIds.has(matched.id)) {
         usedInviteIds.add(matched.id);
         teamInvite = toTeamInvite(matched, payload.userName);
