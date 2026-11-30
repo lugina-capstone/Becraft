@@ -5,7 +5,6 @@ import { DownloadIcon, FileTextIcon, MinusIcon, PlusIcon } from "lucide-react";
 import * as React from "react";
 
 import { buttonVariants } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import {
   CERTIFICATE_FIELD_META,
   type CertificateFieldKey,
@@ -134,13 +133,31 @@ export function CustomCertificateCanvas({
 }
 
 /**
- * Ukuran nama (cqw) mengikuti PDF: mengecil sampai 2,85 agar muat satu baris,
- * lebih panjang dari itu dipecah paling banyak dua baris.
+ * Baris dan ukuran nama (cqw) mengikuti PDF: mengecil sampai 2,85 agar muat satu baris,
+ * lebih panjang dari itu dipecah per kata menjadi paling banyak dua baris.
  */
-function telkomNameStyle(name: string) {
-  const oneLine = 82 / (name.length * 0.7);
-  if (oneLine >= 2.85) return { size: Math.min(3.8, oneLine), lines: 1 };
-  return { size: Math.min(2.85, (2 * 82) / (name.length * 0.8)), lines: 2 };
+function telkomNameLayout(name: string) {
+  const words = name.trim().split(/\s+/);
+  // Perkiraan lebar rata-rata huruf kapital tebal terhadap ukuran huruf.
+  const capacity = (size: number) => 82 / (0.75 * size);
+  const wrap = (size: number) => {
+    const lines: string[] = [];
+    for (const word of words) {
+      const last = lines.at(-1);
+      if (last !== undefined && `${last} ${word}`.length <= capacity(size)) {
+        lines[lines.length - 1] = `${last} ${word}`;
+      } else {
+        lines.push(word);
+      }
+    }
+    return lines;
+  };
+  for (let size = 3.8; size > 0.8; size -= 0.05) {
+    const lines = wrap(size);
+    const fits = lines.every((line) => line.length <= capacity(size));
+    if (fits && lines.length <= (size > 2.85 ? 1 : 2)) return { size, lines };
+  }
+  return { size: 0.8, lines: wrap(0.8).slice(0, 2) };
 }
 
 /** Tampilan bawaan "Telkom University": latar desain kampus, ukuran teks mengikuti lebar kanvas. */
@@ -158,7 +175,7 @@ export function TelkomCertificateCanvas({
     | "issuedLongDateLabel"
   >;
 }) {
-  const name = telkomNameStyle(data.recipient);
+  const name = telkomNameLayout(data.recipient);
   return (
     <article
       aria-label="Sertifikat"
@@ -176,14 +193,11 @@ export function TelkomCertificateCanvas({
         <span className="text-[1.9cqw]">Diberikan Kepada</span>
         <span
           style={{ fontSize: `${name.size}cqw` }}
-          className={cn(
-            "font-bold uppercase",
-            name.lines === 1
-              ? "whitespace-nowrap"
-              : "line-clamp-2 leading-tight text-balance",
-          )}
+          className="flex flex-col items-center gap-[0.25em] font-bold whitespace-nowrap uppercase"
         >
-          {data.recipient}
+          {name.lines.map((line, index) => (
+            <span key={index}>{line}</span>
+          ))}
         </span>
       </div>
       <div className="absolute inset-x-[9%] top-[40.8%] flex flex-col items-center gap-[0.7cqw] text-[1.9cqw] leading-tight">
