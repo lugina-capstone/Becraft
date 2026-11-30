@@ -101,12 +101,12 @@ export default async function UnsubmittedTaskPage({
   return (
     <div className="flex flex-col gap-6">
       <nav className="text-small text-muted-foreground" aria-label="Breadcrumb">
-        <Link href="/ruang-kerja/acara" className="hover:text-foreground">
-          Acara Saya
+        <Link href="/ruang-kerja/tugas" className="hover:text-foreground">
+          Tugas &amp; Penilaian
         </Link>{" "}
         /{" "}
         <Link
-          href={`/ruang-kerja/acara/${id}`}
+          href={`/ruang-kerja/tugas/${id}`}
           className="hover:text-foreground"
         >
           {event.title}

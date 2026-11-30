@@ -346,17 +346,10 @@ export default async function ProgressPage({
   return (
     <div className="flex flex-col gap-6">
       <nav className="text-small text-muted-foreground" aria-label="Breadcrumb">
-        <Link href="/ruang-kerja/acara" className="hover:text-foreground">
-          Acara Saya
+        <Link href="/ruang-kerja/tugas" className="hover:text-foreground">
+          Tugas &amp; Penilaian
         </Link>{" "}
-        /{" "}
-        <Link
-          href={`/ruang-kerja/acara/${id}`}
-          className="hover:text-foreground"
-        >
-          {event.title}
-        </Link>{" "}
-        / Pantau Progres
+        / {event.title} / Pantau Progres
       </nav>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex flex-col gap-1">
