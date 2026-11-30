@@ -168,12 +168,26 @@ async function renderTelkomCertificatePdf(data: CertificateData) {
     color: black,
   });
   center("Diberikan Kepada", 149, 16, regular);
+  // Nama mengecil sampai 24 pt agar muat satu baris; lebih panjang dari itu dipecah paling banyak dua baris.
+  const name = data.recipient.toUpperCase();
   let nameSize = 32;
-  const name = latin1(data.recipient.toUpperCase());
-  while (nameSize > 16 && bold.widthOfTextAtSize(name, nameSize) > maxWidth) {
+  while (
+    nameSize > 24 &&
+    bold.widthOfTextAtSize(latin1(name), nameSize) > maxWidth
+  ) {
     nameSize -= 1;
   }
-  center(name, 208, nameSize, bold);
+  let nameLines = wrapLines(name, bold, nameSize, maxWidth);
+  while (nameLines.length > 2 && nameSize > 12) {
+    nameSize -= 1;
+    nameLines = wrapLines(name, bold, nameSize, maxWidth);
+  }
+  if (nameLines.length < 2) {
+    center(name, 208, nameSize, bold);
+  } else {
+    center(nameLines[0], 196, nameSize, bold);
+    center(nameLines[1], 196 + nameSize * 1.25, nameSize, bold);
+  }
 
   const prefix = "Sebagai ";
   const role = "Peserta";

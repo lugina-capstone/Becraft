@@ -5,6 +5,7 @@ import { DownloadIcon, FileTextIcon, MinusIcon, PlusIcon } from "lucide-react";
 import * as React from "react";
 
 import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   CERTIFICATE_FIELD_META,
   type CertificateFieldKey,
@@ -132,9 +133,15 @@ export function CustomCertificateCanvas({
   );
 }
 
-/** Ukuran nama (cqw) yang mengecil agar tetap satu baris, seperti pada PDF. */
-const telkomNameSize = (name: string) =>
-  Math.min(3.8, 82 / (name.length * 0.7));
+/**
+ * Ukuran nama (cqw) mengikuti PDF: mengecil sampai 2,85 agar muat satu baris,
+ * lebih panjang dari itu dipecah paling banyak dua baris.
+ */
+function telkomNameStyle(name: string) {
+  const oneLine = 82 / (name.length * 0.7);
+  if (oneLine >= 2.85) return { size: Math.min(3.8, oneLine), lines: 1 };
+  return { size: Math.min(2.85, (2 * 82) / (name.length * 0.8)), lines: 2 };
+}
 
 /** Tampilan bawaan "Telkom University": latar desain kampus, ukuran teks mengikuti lebar kanvas. */
 export function TelkomCertificateCanvas({
@@ -151,6 +158,7 @@ export function TelkomCertificateCanvas({
     | "issuedLongDateLabel"
   >;
 }) {
+  const name = telkomNameStyle(data.recipient);
   return (
     <article
       aria-label="Sertifikat"
@@ -167,8 +175,13 @@ export function TelkomCertificateCanvas({
       <div className="absolute inset-x-[9%] top-[22.8%] flex flex-col items-center gap-[2.2cqw] leading-none">
         <span className="text-[1.9cqw]">Diberikan Kepada</span>
         <span
-          style={{ fontSize: `${telkomNameSize(data.recipient)}cqw` }}
-          className="font-bold whitespace-nowrap uppercase"
+          style={{ fontSize: `${name.size}cqw` }}
+          className={cn(
+            "font-bold uppercase",
+            name.lines === 1
+              ? "whitespace-nowrap"
+              : "line-clamp-2 leading-tight text-balance",
+          )}
         >
           {data.recipient}
         </span>
