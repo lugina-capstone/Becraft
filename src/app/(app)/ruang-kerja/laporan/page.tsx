@@ -6,6 +6,7 @@ import {
   InfoIcon,
 } from "lucide-react";
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import Link from "next/link";
 
 import { PAGE_SIZE, pageOf, param } from "@/app/(app)/_components/href";
@@ -50,8 +51,12 @@ export default async function ReportPage({
   const user = await requirePermission("assessment:manage");
   const events = await assessableEvents(user.membership!.organization.id);
   const sp = await searchParams;
-  const event =
-    events.find((e) => e.id === param(sp, "acara")) ?? events[0] ?? null;
+  const requestedId = param(sp, "acara");
+  const event = requestedId
+    ? events.find((e) => e.id === requestedId)
+    : (events[0] ?? null);
+  // ID yang tidak dikenal tidak diganti diam-diam dengan acara lain.
+  if (event === undefined) notFound();
 
   if (!event) {
     return (
