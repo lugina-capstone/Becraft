@@ -12,6 +12,6 @@
 
 ## Checklist
 
-- [ ] `npm run lint`, `npm run format:check`, `npm run typecheck`, dan `npm run build` berhasil
+- [ ] `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm test`, dan `npm run build` berhasil
 - [ ] Memakai token tema dan komponen `src/components/ui`, tanpa warna hardcode
 - [ ] Empty, loading, dan error state sudah ditangani (jika relevan)
