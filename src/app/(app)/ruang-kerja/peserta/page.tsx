@@ -48,7 +48,10 @@ export default async function ParticipantsPage({
   searchParams,
 }: PageProps<"/ruang-kerja/peserta">) {
   const user = await requirePermission("assessment:manage");
-  const events = await assessableEvents(user.membership!.organization.id);
+  const events = await assessableEvents(
+    user.membership!.organization.id,
+    user.id,
+  );
   const sp = await searchParams;
   const selectedId = param(sp, "acara");
 

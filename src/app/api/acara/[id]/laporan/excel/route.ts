@@ -26,6 +26,7 @@ export async function GET(
           where: {
             id,
             organizationId: user.membership.organization.id,
+            creatorId: user.id,
             status: { not: "DRAFT" },
           },
           select: {

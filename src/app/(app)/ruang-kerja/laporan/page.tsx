@@ -49,7 +49,10 @@ export default async function ReportPage({
   searchParams,
 }: PageProps<"/ruang-kerja/laporan">) {
   const user = await requirePermission("assessment:manage");
-  const events = await assessableEvents(user.membership!.organization.id);
+  const events = await assessableEvents(
+    user.membership!.organization.id,
+    user.id,
+  );
   const sp = await searchParams;
   const requestedId = param(sp, "acara");
   const event = requestedId

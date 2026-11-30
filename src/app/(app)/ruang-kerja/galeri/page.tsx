@@ -63,6 +63,7 @@ export default async function GalleryPage({
       AND: [
         {
           organizationId,
+          creatorId: user.id,
           status: { not: "DRAFT" },
           ...(q
             ? { title: { contains: q, mode: "insensitive" as const } }

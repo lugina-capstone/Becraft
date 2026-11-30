@@ -126,10 +126,10 @@ export const kkmStatusLabel: Record<KkmStatus, string> = {
   belum: "Belum lengkap",
 };
 
-/** Event terbit/ditutup/diarsipkan di organisasi pengajar (untuk pilihan filter). */
-export function assessableEvents(organizationId: string) {
+/** Event terbit/ditutup/diarsipkan buatan pengajar itu sendiri (untuk pilihan filter). */
+export function assessableEvents(organizationId: string, creatorId: string) {
   return db.event.findMany({
-    where: { organizationId, status: { not: "DRAFT" } },
+    where: { organizationId, creatorId, status: { not: "DRAFT" } },
     orderBy: [{ startsAt: "desc" }, { createdAt: "desc" }],
     select: {
       id: true,

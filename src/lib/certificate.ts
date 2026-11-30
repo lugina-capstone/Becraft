@@ -39,7 +39,7 @@ export async function loadCertificate(number: string, user: CurrentUser) {
                   name: true,
                   members: {
                     where: { userId: user.id, status: "ACTIVE" },
-                    select: { id: true },
+                    select: { isAdmin: true },
                   },
                 },
               },
@@ -55,7 +55,10 @@ export async function loadCertificate(number: string, user: CurrentUser) {
   const canView =
     enrollment.userId === user.id ||
     user.role === "ADMINISTRATOR" ||
-    event.organization.members.length > 0;
+    // Di organisasi: hanya pembuat acara atau Admin Organisasi.
+    event.organization.members.some(
+      (m) => m.isAdmin || event.creatorId === user.id,
+    );
   if (!canView) return null;
 
   const tpl = certificate.template ?? event.certificateTemplate;

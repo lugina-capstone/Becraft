@@ -27,6 +27,23 @@ export async function GET(
       members: { some: { userId: user.id, status: "ACTIVE" as const } },
     },
   };
+  // Kiriman peserta hanya untuk pembuat acara (anggota aktif) dan Admin Organisasi.
+  const isEventGrader = {
+    OR: [
+      { creatorId: user.id, ...isOrgMember },
+      {
+        organization: {
+          members: {
+            some: {
+              userId: user.id,
+              status: "ACTIVE" as const,
+              isAdmin: true,
+            },
+          },
+        },
+      },
+    ],
+  };
   const canRead =
     file.ownerId === user.id ||
     user.role === "ADMINISTRATOR" ||
@@ -41,10 +58,13 @@ export async function GET(
       },
     })) > 0 ||
     (await db.submission.count({
-      where: { fileId: id, milestone: { event: isOrgMember } },
+      where: { fileId: id, milestone: { event: isEventGrader } },
     })) > 0 ||
     (await db.submissionFile.count({
-      where: { fileId: id, submission: { milestone: { event: isOrgMember } } },
+      where: {
+        fileId: id,
+        submission: { milestone: { event: isEventGrader } },
+      },
     })) > 0 ||
     (await db.user.count({
       where: { avatarFileId: id, status: "ACTIVE" },

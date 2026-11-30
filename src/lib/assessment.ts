@@ -13,12 +13,17 @@ import {
 import { notify } from "@/lib/notifications";
 import { requirePermission } from "@/lib/session";
 
-/** Pengajar dengan izin menilai dan acara terbit di organisasinya; 404 jika bukan. */
+/** Pengajar dengan izin menilai dan acara terbit buatannya sendiri; 404 jika bukan. */
 export async function requireAssessableEvent(eventId: string) {
   const user = await requirePermission("assessment:manage");
   const organizationId = user.membership!.organization.id;
   const event = await db.event.findFirst({
-    where: { id: eventId, organizationId, status: { not: "DRAFT" } },
+    where: {
+      id: eventId,
+      organizationId,
+      creatorId: user.id,
+      status: { not: "DRAFT" },
+    },
   });
   if (!event) notFound();
   return { user, organizationId, event };
