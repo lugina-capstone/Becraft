@@ -131,6 +131,7 @@ function EventWizard({ data, step }: { data: WizardData; step: number }) {
         certificateTitle: certificate.certificateTitle,
         certificateIssuer: certificate.certificateIssuer,
         certificateSigner: certificate.certificateSigner,
+        certificateSignatureFileId: certificate.signatureFile?.id ?? null,
         customTemplateFileId: certificate.customTemplateFile?.id ?? null,
         customTemplateLayout: certificate.customTemplateLayout,
       });

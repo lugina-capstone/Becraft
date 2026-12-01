@@ -29,10 +29,41 @@ export interface CertificateFieldPlacement {
   color: string;
 }
 
+/** Posisi gambar tanda tangan: titik tengah (persen 0–100) dan lebar (persen lebar halaman). */
+export interface CertificateSignaturePlacement {
+  x: number;
+  y: number;
+  width: number;
+}
+
 export type CertificateLayoutConfig = Record<
   CertificateFieldKey,
   CertificateFieldPlacement
->;
+> & {
+  /** `false` menyembunyikan bidang "Nilai akhir" dari sertifikat. */
+  showFinalScore: boolean;
+  signature: CertificateSignaturePlacement;
+};
+
+export const MAX_CERTIFICATE_SIGNATURE_SIZE = 1024 * 1024;
+export const CERTIFICATE_SIGNATURE_MIME_TYPES = [
+  "image/png",
+  "image/jpeg",
+] as const;
+
+export function isAllowedSignatureMime(mime: string) {
+  return (CERTIFICATE_SIGNATURE_MIME_TYPES as readonly string[]).includes(mime);
+}
+
+/** Rasio tinggi terhadap lebar kotak tanda tangan; gambar dimuat utuh di dalamnya. */
+export const CERTIFICATE_SIGNATURE_BOX_RATIO = 0.4;
+
+/** Bidang teks yang dicetak pada templat kustom; "Nilai akhir" dilewati bila disembunyikan. */
+export function visibleCertificateFields(config: CertificateLayoutConfig) {
+  return CERTIFICATE_FIELD_META.filter(
+    (field) => field.key !== "finalScore" || config.showFinalScore,
+  );
+}
 
 export const CERTIFICATE_FIELD_META: readonly {
   key: CertificateFieldKey;
@@ -110,6 +141,8 @@ export const DEFAULT_CERTIFICATE_LAYOUT: CertificateLayoutConfig = {
     align: "center",
     color: "#334155",
   },
+  showFinalScore: true,
+  signature: { x: 50, y: 70, width: 18 },
 };
 
 const HEX_COLOR_RE = /^#[0-9A-Fa-f]{6}$/;
@@ -126,11 +159,21 @@ export const certificateFieldPlacementSchema = z.object({
     .transform((v) => v.toUpperCase()),
 });
 
+export const certificateSignaturePlacementSchema = z.object({
+  x: z.coerce.number().min(5).max(95),
+  y: z.coerce.number().min(5).max(95),
+  width: z.coerce.number().int().min(8).max(40),
+});
+
 export const certificateLayoutConfigSchema = z.object({
   recipientName: certificateFieldPlacementSchema,
   eventTitle: certificateFieldPlacementSchema,
   issuedDate: certificateFieldPlacementSchema,
   finalScore: certificateFieldPlacementSchema,
+  showFinalScore: z.boolean().default(true),
+  signature: certificateSignaturePlacementSchema.default({
+    ...DEFAULT_CERTIFICATE_LAYOUT.signature,
+  }),
 });
 
 /** Membaca JSON tata letak templat kustom dengan fallback aman ke nilai bawaan. */
@@ -148,6 +191,13 @@ export function parseCertificateLayoutConfig(
       ? parsed.data
       : { ...DEFAULT_CERTIFICATE_LAYOUT[key] };
   }
+  result.showFinalScore = record.showFinalScore !== false;
+  const signature = certificateSignaturePlacementSchema.safeParse(
+    record.signature,
+  );
+  result.signature = signature.success
+    ? signature.data
+    : { ...DEFAULT_CERTIFICATE_LAYOUT.signature };
   return result;
 }
 
@@ -175,6 +225,12 @@ export function isAllowedCertificateMime(
 export function clampPercent(value: number): number {
   if (!Number.isFinite(value)) return 50;
   return Math.round(Math.min(95, Math.max(5, value)));
+}
+
+export function clampSignatureWidth(value: number): number {
+  if (!Number.isFinite(value))
+    return DEFAULT_CERTIFICATE_LAYOUT.signature.width;
+  return Math.round(Math.min(40, Math.max(8, value)));
 }
 
 export function clampFontSize(value: number): number {

@@ -235,6 +235,8 @@ model Event {
   certificateTitle      String?
   certificateIssuer     String?
   certificateSigner     String?
+  /// Gambar tanda tangan penanggung jawab (PNG/JPG, maks. 1 MB) yang dicetak di sertifikat.
+  certificateSignatureFileId String? @unique
   publishedAt           DateTime?
   closedAt              DateTime?
   /// Alasan penutupan acara lebih awal oleh pembuat (#43).
@@ -249,6 +251,7 @@ model Event {
   transferredFrom       User?                @relation("EventTransferredFrom", fields: [transferredFromId], references: [id], onDelete: SetNull)
   field                 SubjectField?        @relation(fields: [fieldId], references: [id], onDelete: Restrict)
   certificateTemplate   CertificateTemplate? @relation(fields: [certificateTemplateId], references: [id], onDelete: SetNull)
+  certificateSignature  File?                @relation("EventCertificateSignature", fields: [certificateSignatureFileId], references: [id], onDelete: SetNull)
   milestones            Milestone[]
   materials             EventMaterial[]
   enrollments           Enrollment[]
@@ -934,6 +937,7 @@ model File {
   submissionDraftFile  SubmissionDraftFile? @relation("SubmissionDraftAttachment")
   materialSection      MaterialSection?     @relation("MaterialSectionFile")
   certificateTemplate  CertificateTemplate? @relation("CertificateTemplateFile")
+  eventSignature       Event?               @relation("EventCertificateSignature")
 
   @@index([ownerId])
   @@map("files")

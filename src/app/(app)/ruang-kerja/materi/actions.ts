@@ -54,6 +54,7 @@ export async function discardMaterialUploadAction(fileId: string) {
       submissionDraftFile: null,
       materialSection: null,
       certificateTemplate: null,
+      eventSignature: null,
     },
     select: { id: true, key: true },
   });

@@ -73,6 +73,7 @@ export type WizardData = {
       contentType: string;
     } | null;
     customTemplateLayout: CertificateLayoutConfig;
+    signatureFile: { id: string; name: string; size: number } | null;
   };
   fields: SubjectFieldOption[];
   materials: (WizardOption & {
@@ -163,6 +164,9 @@ export async function loadWizard(input: {
                   },
                 },
               },
+              certificateSignature: {
+                select: { id: true, name: true, size: true },
+              },
               materials: {
                 where: { material: { status: "PUBLISHED" } },
                 select: { materialId: true },
@@ -240,6 +244,7 @@ export async function loadWizard(input: {
       customTemplateLayout: isCustomTemplate
         ? parseCertificateLayoutConfig(event!.certificateTemplate!.layoutConfig)
         : structuredClone(DEFAULT_CERTIFICATE_LAYOUT),
+      signatureFile: event?.certificateSignature ?? null,
     },
     fields,
     materials: materials.map((m) => ({

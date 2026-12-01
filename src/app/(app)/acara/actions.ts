@@ -130,6 +130,7 @@ async function validateSubmissionFiles(
       organizationLogo: { select: { id: true } },
       userAvatar: { select: { id: true } },
       certificateTemplate: { select: { id: true } },
+      eventSignature: { select: { id: true } },
     },
   });
   if (files.length !== fileIds.length)
@@ -146,6 +147,7 @@ async function validateSubmissionFiles(
       file.organizationLogo ||
       file.userAvatar ||
       file.certificateTemplate ||
+      file.eventSignature ||
       usedInOtherDraft
     ) {
       return "Berkas sudah digunakan di tempat lain. Unggah ulang.";

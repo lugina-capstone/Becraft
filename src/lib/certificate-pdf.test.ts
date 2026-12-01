@@ -23,6 +23,7 @@ const data = {
   issuer: "Becraft",
   signer: "Bu Sari",
   layout: "custom",
+  signature: null as CertificateData["signature"],
   customTemplate: {
     fileId: "file-1",
     fileKey: "files/guru-1/templat.pdf",
@@ -31,8 +32,20 @@ const data = {
   },
 } satisfies CertificateData;
 
+// PNG 1×1 piksel.
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+  "base64",
+);
+const signature = {
+  fileId: "file-ttd",
+  fileKey: "files/guru-1/ttd.png",
+  contentType: "image/png",
+};
+
 afterEach(() => {
   vi.restoreAllMocks();
+  mocks.readObjectBytes.mockReset();
 });
 
 describe("renderCertificatePdf", () => {
@@ -57,5 +70,34 @@ describe("renderCertificatePdf", () => {
 
     // Latar desain ikut tertanam, jadi berkasnya jauh lebih besar dari templat teks biasa.
     expect(pdf.length).toBeGreaterThan(50_000);
+  });
+
+  it.each(["classic", "telkom"])(
+    "menanamkan tanda tangan pada templat bawaan %s",
+    async (layout) => {
+      const base = { ...data, layout, customTemplate: null };
+      const plain = await renderCertificatePdf(base);
+      mocks.readObjectBytes.mockResolvedValue(PNG);
+
+      const signed = await renderCertificatePdf({ ...base, signature });
+
+      expect(mocks.readObjectBytes).toHaveBeenCalledWith(signature.fileKey);
+      expect(signed.length).toBeGreaterThan(plain.length);
+    },
+  );
+
+  it("tetap menerbitkan PDF saat berkas tanda tangan gagal dibaca", async () => {
+    mocks.readObjectBytes.mockRejectedValue(new Error("NoSuchKey"));
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const pdf = await renderCertificatePdf({
+      ...data,
+      layout: "classic",
+      customTemplate: null,
+      signature,
+    });
+
+    expect(pdf.length).toBeGreaterThan(0);
+    expect(logged.mock.calls[0]!.join(" ")).toContain("Tanda tangan");
   });
 });

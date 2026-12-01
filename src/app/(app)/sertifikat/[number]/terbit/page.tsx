@@ -40,6 +40,9 @@ export default async function CertificateIssuedPage({
   const encodedNumber = encodeURIComponent(data.number);
   const viewHref = `/sertifikat/${encodedNumber}`;
   const pdfHref = `/api/sertifikat/${encodedNumber}/pdf`;
+  const signatureSrc = data.signature
+    ? `/api/files/${data.signature.fileId}`
+    : null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -111,6 +114,7 @@ export default async function CertificateIssuedPage({
                 issuedDateLabel={formatDate(data.issuedAt)}
                 finalScoreLabel={formatScore(data.finalScore)}
                 pdfHref={pdfHref}
+                signatureSrc={signatureSrc}
               />
             ) : data.layout === "telkom" ? (
               <TelkomCertificateCanvas
@@ -125,6 +129,7 @@ export default async function CertificateIssuedPage({
                     /^[^,]+, /,
                     "",
                   ),
+                  signatureSrc,
                 }}
               />
             ) : (
@@ -175,7 +180,15 @@ export default async function CertificateIssuedPage({
                       {formatDate(data.issuedAt)}
                     </span>
                   </div>
-                  <div className="flex flex-col">
+                  <div className="flex flex-col items-center">
+                    {signatureSrc && (
+                      // eslint-disable-next-line @next/next/no-img-element -- tanda tangan memakai endpoint file terautentikasi.
+                      <img
+                        src={signatureSrc}
+                        alt="Tanda tangan penanggung jawab"
+                        className="h-8 w-24 object-contain sm:h-10 sm:w-32"
+                      />
+                    )}
                     <span className="font-semibold text-foreground">
                       {data.signer}
                     </span>

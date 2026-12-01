@@ -6,6 +6,7 @@ import {
   DEFAULT_CERTIFICATE_LAYOUT,
   hexToRgbRatio,
   parseCertificateLayoutConfig,
+  visibleCertificateFields,
 } from "@/lib/certificate-layout";
 import { certificateSchema } from "@/lib/validations/event";
 
@@ -89,5 +90,37 @@ describe("certificateSchema mode details & template", () => {
       customTemplateLayout: DEFAULT_CERTIFICATE_LAYOUT,
     });
     expect(valid.success).toBe(true);
+  });
+
+  it("menampilkan nilai akhir dan memakai posisi tanda tangan bawaan untuk tata letak lama", () => {
+    const parsed = parseCertificateLayoutConfig({
+      recipientName: DEFAULT_CERTIFICATE_LAYOUT.recipientName,
+    });
+    expect(parsed.showFinalScore).toBe(true);
+    expect(parsed.signature).toEqual(DEFAULT_CERTIFICATE_LAYOUT.signature);
+    expect(visibleCertificateFields(parsed).map((f) => f.key)).toContain(
+      "finalScore",
+    );
+  });
+
+  it("menyembunyikan nilai akhir dan membaca posisi tanda tangan", () => {
+    const parsed = parseCertificateLayoutConfig({
+      showFinalScore: false,
+      signature: { x: 30, y: 80, width: 25 },
+    });
+    expect(parsed.showFinalScore).toBe(false);
+    expect(parsed.signature).toEqual({ x: 30, y: 80, width: 25 });
+    expect(visibleCertificateFields(parsed).map((f) => f.key)).toEqual([
+      "recipientName",
+      "eventTitle",
+      "issuedDate",
+    ]);
+  });
+
+  it("menolak lebar tanda tangan di luar batas dan kembali ke bawaan", () => {
+    const parsed = parseCertificateLayoutConfig({
+      signature: { x: 30, y: 80, width: 90 },
+    });
+    expect(parsed.signature).toEqual(DEFAULT_CERTIFICATE_LAYOUT.signature);
   });
 });

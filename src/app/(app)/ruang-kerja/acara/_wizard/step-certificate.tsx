@@ -41,11 +41,16 @@ import {
 import {
   CERTIFICATE_COLOR_SWATCHES,
   CERTIFICATE_FIELD_META,
+  CERTIFICATE_SIGNATURE_BOX_RATIO,
   clampFontSize,
   clampPercent,
+  clampSignatureWidth,
   DEFAULT_CERTIFICATE_LAYOUT,
   isAllowedCertificateMime,
+  isAllowedSignatureMime,
+  MAX_CERTIFICATE_SIGNATURE_SIZE,
   MAX_CERTIFICATE_TEMPLATE_SIZE,
+  visibleCertificateFields,
   type CertificateFieldKey,
   type CertificateFieldPlacement,
   type CertificateTextAlign,
@@ -89,10 +94,18 @@ function StepCertificate({
     React.useState<CertificateFieldKey>("recipientName");
   const [uploading, setUploading] = React.useState(false);
   const [uploadError, setUploadError] = React.useState<string | null>(null);
+  const [signatureSelected, setSignatureSelected] = React.useState(false);
+  const [signatureUploading, setSignatureUploading] = React.useState(false);
+  const [signatureError, setSignatureError] = React.useState<string | null>(
+    null,
+  );
+  const signatureInputRef = React.useRef<HTMLInputElement>(null);
   const [canvasWidth, setCanvasWidth] = React.useState(640);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
   const canvasRef = React.useRef<HTMLDivElement>(null);
-  const draggingRef = React.useRef<CertificateFieldKey | null>(null);
+  const draggingRef = React.useRef<CertificateFieldKey | "signature" | null>(
+    null,
+  );
 
   React.useEffect(() => {
     const node = canvasRef.current;
@@ -115,6 +128,10 @@ function StepCertificate({
     (t) => t.id === value.certificateTemplateId,
   )?.layout;
   const layout = value.customTemplateLayout;
+  const signatureFile = value.signatureFile;
+  const signatureSrc = signatureFile ? `/api/files/${signatureFile.id}` : null;
+  const visibleFields = visibleCertificateFields(layout);
+  const signatureActive = signatureSelected && Boolean(signatureFile);
   const activePlacement = layout[selectedField];
   const activeMeta = CERTIFICATE_FIELD_META.find(
     (m) => m.key === selectedField,
@@ -142,6 +159,129 @@ function StepCertificate({
       },
     });
   }
+
+  function updateSignaturePlacement(
+    patch: Partial<Certificate["customTemplateLayout"]["signature"]>,
+  ) {
+    onChange({
+      ...value,
+      customTemplateLayout: {
+        ...layout,
+        signature: { ...layout.signature, ...patch },
+      },
+    });
+  }
+
+  async function handleSignatureUpload(file: File | undefined) {
+    if (!file) return;
+    setSignatureError(null);
+    if (!isAllowedSignatureMime(file.type)) {
+      setSignatureError("Format tanda tangan harus PNG atau JPG.");
+      return;
+    }
+    if (file.size > MAX_CERTIFICATE_SIGNATURE_SIZE) {
+      setSignatureError("Ukuran berkas tanda tangan melebihi batas 1 MB.");
+      return;
+    }
+    setSignatureUploading(true);
+    const result = await uploadFileWithReason(file);
+    setSignatureUploading(false);
+    if (!result.file) {
+      setSignatureError(
+        result.reason === "invalid"
+          ? INVALID_FILE_MESSAGE
+          : "Gagal mengunggah tanda tangan. Coba lagi.",
+      );
+      return;
+    }
+    set("signatureFile", {
+      id: result.file.id,
+      name: result.file.name,
+      size: result.file.size,
+    });
+  }
+
+  const signatureField = (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor="cert-signature">Tanda tangan penanggung jawab</Label>
+      <p className="text-caption text-muted-foreground">
+        Opsional. PNG atau JPG, maksimal 1 MB. PNG berlatar transparan
+        disarankan agar menyatu dengan desain sertifikat.
+      </p>
+      <input
+        ref={signatureInputRef}
+        id="cert-signature"
+        type="file"
+        accept=".png,.jpg,.jpeg,image/png,image/jpeg"
+        className="sr-only"
+        onChange={(e) => {
+          void handleSignatureUpload(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
+      {signatureFile && signatureSrc ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/40 px-4 py-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <img
+              src={signatureSrc}
+              alt="Tanda tangan penanggung jawab"
+              className="h-12 w-24 shrink-0 rounded-lg border border-border bg-card object-contain p-1"
+            />
+            <div className="min-w-0">
+              <p className="truncate text-small-strong text-foreground">
+                {signatureFile.name}
+              </p>
+              <p className="text-caption text-muted-foreground">
+                {formatFileSize(signatureFile.size)}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={signatureUploading}
+              onClick={() => signatureInputRef.current?.click()}
+            >
+              <UploadIcon aria-hidden="true" />
+              Ganti
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={signatureUploading}
+              onClick={() => {
+                setSignatureError(null);
+                setSignatureSelected(false);
+                set("signatureFile", null);
+              }}
+            >
+              <Trash2Icon aria-hidden="true" />
+              Hapus
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <Button
+          type="button"
+          variant="secondary"
+          className="w-fit"
+          disabled={signatureUploading}
+          onClick={() => signatureInputRef.current?.click()}
+        >
+          <UploadIcon aria-hidden="true" />
+          {signatureUploading ? "Mengunggah..." : "Unggah tanda tangan"}
+        </Button>
+      )}
+      {(signatureError || errors.certificateSignatureFileId) && (
+        <Alert tone="danger">
+          {signatureError ?? errors.certificateSignatureFileId}
+        </Alert>
+      )}
+    </div>
+  );
 
   function resetLayout() {
     set("customTemplateLayout", structuredClone(DEFAULT_CERTIFICATE_LAYOUT));
@@ -187,7 +327,11 @@ function StepCertificate({
     if (rect.width === 0 || rect.height === 0) return;
     const nextX = clampPercent(((clientX - rect.left) / rect.width) * 100);
     const nextY = clampPercent(((clientY - rect.top) / rect.height) * 100);
-    updateFieldPlacement(fieldKey, { x: nextX, y: nextY });
+    if (fieldKey === "signature") {
+      updateSignaturePlacement({ x: nextX, y: nextY });
+    } else {
+      updateFieldPlacement(fieldKey, { x: nextX, y: nextY });
+    }
   }
 
   const fontScale = canvasWidth / A4_WIDTH_PT;
@@ -344,6 +488,7 @@ function StepCertificate({
                       />
                     </FormField>
                   </div>
+                  {signatureField}
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <FormField
                       id="cert-event"
@@ -464,6 +609,32 @@ function StepCertificate({
                     )}
                   </div>
 
+                  {signatureField}
+
+                  <label className="flex items-start gap-3 rounded-lg border border-border p-3.5">
+                    <Checkbox
+                      checked={layout.showFinalScore}
+                      onCheckedChange={(checked) => {
+                        if (!checked && selectedField === "finalScore") {
+                          setSelectedField("recipientName");
+                        }
+                        set("customTemplateLayout", {
+                          ...layout,
+                          showFinalScore: checked,
+                        });
+                      }}
+                    />
+                    <span>
+                      <span className="block text-small-strong text-foreground">
+                        Tampilkan nilai akhir di sertifikat
+                      </span>
+                      <span className="text-caption text-muted-foreground">
+                        Matikan jika sertifikat tidak perlu mencantumkan nilai
+                        akhir peserta.
+                      </span>
+                    </span>
+                  </label>
+
                   {/* Editor Pemetaan Posisi */}
                   <div className="flex flex-col gap-4 rounded-xl border border-border bg-muted/20 p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -488,14 +659,18 @@ function StepCertificate({
                     </div>
 
                     <div className="flex flex-wrap gap-2">
-                      {CERTIFICATE_FIELD_META.map((field) => {
-                        const isSelected = field.key === selectedField;
+                      {visibleFields.map((field) => {
+                        const isSelected =
+                          !signatureActive && field.key === selectedField;
                         const p = layout[field.key];
                         return (
                           <button
                             key={field.key}
                             type="button"
-                            onClick={() => setSelectedField(field.key)}
+                            onClick={() => {
+                              setSignatureSelected(false);
+                              setSelectedField(field.key);
+                            }}
                             className={cn(
                               "inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-small transition-colors outline-none focus-visible:shadow-focus-ring",
                               isSelected
@@ -520,6 +695,23 @@ function StepCertificate({
                           </button>
                         );
                       })}
+                      {signatureFile && (
+                        <button
+                          type="button"
+                          onClick={() => setSignatureSelected(true)}
+                          className={cn(
+                            "inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-small transition-colors outline-none focus-visible:shadow-focus-ring",
+                            signatureActive
+                              ? "border-primary-500 bg-primary-50 text-small-strong text-primary-700"
+                              : "border-border bg-card text-foreground hover:bg-muted",
+                          )}
+                        >
+                          <span>Tanda tangan</span>
+                          <span className="text-caption text-muted-foreground">
+                            ({layout.signature.x}%, {layout.signature.y}%)
+                          </span>
+                        </button>
+                      )}
                     </div>
 
                     {/* Interactive A4 Landscape Canvas */}
@@ -569,9 +761,10 @@ function StepCertificate({
 
                       {/* Subtle interactive guide layer */}
                       <div className="absolute inset-0">
-                        {CERTIFICATE_FIELD_META.map((field) => {
+                        {visibleFields.map((field) => {
                           const p = layout[field.key];
-                          const isSelected = field.key === selectedField;
+                          const isSelected =
+                            !signatureActive && field.key === selectedField;
                           const translateX =
                             p.align === "left"
                               ? "0%"
@@ -585,11 +778,15 @@ function StepCertificate({
                               aria-label={`Seret posisi ${field.label}`}
                               onPointerDown={(e) => {
                                 e.preventDefault();
+                                setSignatureSelected(false);
                                 setSelectedField(field.key);
                                 draggingRef.current = field.key;
                                 e.currentTarget.setPointerCapture(e.pointerId);
                               }}
-                              onClick={() => setSelectedField(field.key)}
+                              onClick={() => {
+                                setSignatureSelected(false);
+                                setSelectedField(field.key);
+                              }}
                               style={{
                                 left: `${p.x}%`,
                                 top: `${p.y}%`,
@@ -613,11 +810,117 @@ function StepCertificate({
                             </button>
                           );
                         })}
+                        {signatureFile && signatureSrc && (
+                          <button
+                            type="button"
+                            aria-label="Seret posisi tanda tangan"
+                            onPointerDown={(e) => {
+                              e.preventDefault();
+                              setSignatureSelected(true);
+                              draggingRef.current = "signature";
+                              e.currentTarget.setPointerCapture(e.pointerId);
+                            }}
+                            onClick={() => setSignatureSelected(true)}
+                            style={{
+                              left: `${layout.signature.x}%`,
+                              top: `${layout.signature.y}%`,
+                              width: `${layout.signature.width}%`,
+                              aspectRatio: `1 / ${CERTIFICATE_SIGNATURE_BOX_RATIO}`,
+                            }}
+                            className={cn(
+                              "absolute -translate-x-1/2 -translate-y-1/2 cursor-grab rounded transition-shadow active:cursor-grabbing",
+                              signatureActive
+                                ? "ring-2 ring-primary-500 ring-offset-1"
+                                : "ring-1 ring-primary-300/70 hover:ring-primary-500",
+                            )}
+                          >
+                            <span className="pointer-events-none absolute -top-3.5 left-1/2 -translate-x-1/2 rounded bg-primary-600 px-1 py-0.5 text-[9px] leading-none font-semibold whitespace-nowrap text-white opacity-95 sm:-top-4 sm:px-1.5 sm:text-[10px]">
+                              Tanda tangan
+                            </span>
+                            <img
+                              src={signatureSrc}
+                              alt=""
+                              className="pointer-events-none size-full object-contain"
+                            />
+                          </button>
+                        )}
                       </div>
                     </div>
 
+                    {signatureActive && (
+                      <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-small-strong text-foreground">
+                            Tanda tangan
+                          </span>
+                          <span className="inline-flex items-center gap-1 text-caption text-muted-foreground">
+                            <MoveIcon aria-hidden="true" className="size-3.5" />
+                            Seret langsung atau isi koordinat
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                          <div className="flex flex-col gap-1.5">
+                            <Label htmlFor="signature-pos-x">
+                              Posisi X (%)
+                            </Label>
+                            <Input
+                              id="signature-pos-x"
+                              type="number"
+                              min={5}
+                              max={95}
+                              value={layout.signature.x}
+                              onChange={(e) =>
+                                updateSignaturePlacement({
+                                  x: clampPercent(e.target.valueAsNumber),
+                                })
+                              }
+                            />
+                          </div>
+                          <div className="flex flex-col gap-1.5">
+                            <Label htmlFor="signature-pos-y">
+                              Posisi Y (%)
+                            </Label>
+                            <Input
+                              id="signature-pos-y"
+                              type="number"
+                              min={5}
+                              max={95}
+                              value={layout.signature.y}
+                              onChange={(e) =>
+                                updateSignaturePlacement({
+                                  y: clampPercent(e.target.valueAsNumber),
+                                })
+                              }
+                            />
+                          </div>
+                          <div className="flex flex-col gap-1.5">
+                            <Label htmlFor="signature-width">Lebar (%)</Label>
+                            <Input
+                              id="signature-width"
+                              type="number"
+                              min={8}
+                              max={40}
+                              value={layout.signature.width}
+                              onChange={(e) =>
+                                updateSignaturePlacement({
+                                  width: clampSignatureWidth(
+                                    e.target.valueAsNumber,
+                                  ),
+                                })
+                              }
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
                     {/* Inspector Controls for Selected Field */}
-                    <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4">
+                    <div
+                      className={cn(
+                        "flex flex-col gap-4 rounded-xl border border-border bg-card p-4",
+                        signatureActive && "hidden",
+                      )}
+                    >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <Badge size="sm" tone="primary">
@@ -782,6 +1085,7 @@ function StepCertificate({
                 eventTitle: title || "Judul acara",
                 issuer: value.certificateIssuer || data.organization.name,
                 signer: value.certificateSigner || data.creatorName,
+                signatureSrc,
                 issuedDateLabel: formatDate(new Date()),
                 issuedLongDateLabel: formatLongDate(new Date()).replace(
                   /^[^,]+, /,
@@ -806,6 +1110,21 @@ function StepCertificate({
               atas penyelesaian{" "}
               <span className="text-small-strong">{title || "acara"}</span>
             </p>
+            {value.certificateEnabled && signatureSrc && (
+              <div className="flex flex-col items-center">
+                <img
+                  src={signatureSrc}
+                  alt="Tanda tangan penanggung jawab"
+                  className="h-10 w-28 object-contain"
+                />
+                <p className="text-caption-strong text-foreground">
+                  {value.certificateSigner || data.creatorName}
+                </p>
+                <p className="text-caption text-muted-foreground">
+                  Penanggung jawab
+                </p>
+              </div>
+            )}
             <p className="text-caption text-subtle">
               {value.certificateIssuer || data.organization.name} ·{" "}
               {formatDate(new Date())}
@@ -822,7 +1141,7 @@ function StepCertificate({
               </Badge>
             </div>
             <dl className="flex flex-col gap-2 text-caption">
-              {CERTIFICATE_FIELD_META.map((field) => {
+              {visibleFields.map((field) => {
                 const p = layout[field.key];
                 return (
                   <div
@@ -838,6 +1157,15 @@ function StepCertificate({
                   </div>
                 );
               })}
+              {signatureFile && (
+                <div className="flex items-center justify-between gap-2 rounded-lg bg-muted/50 px-2.5 py-1.5">
+                  <dt className="text-foreground">Tanda tangan</dt>
+                  <dd className="text-muted-foreground">
+                    X {layout.signature.x}% · Y {layout.signature.y}% · lebar{" "}
+                    {layout.signature.width}%
+                  </dd>
+                </div>
+              )}
             </dl>
           </div>
         )}
