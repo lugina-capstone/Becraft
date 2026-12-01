@@ -81,7 +81,7 @@ export type WizardData = {
     author: string;
   })[];
   rubrics: WizardRubric[];
-  templates: WizardOption[];
+  templates: (WizardOption & { layout: string })[];
   issues: string[];
 };
 
@@ -262,7 +262,7 @@ export async function loadWizard(input: {
         levels: [c.level1, c.level2, c.level3, c.level4, c.level5],
       })),
     })),
-    templates: templates.map(({ id, name }) => ({ id, name })),
+    templates: templates.map(({ id, name, layout }) => ({ id, name, layout })),
     issues: event ? await publishIssues(event.id) : [],
   };
 }

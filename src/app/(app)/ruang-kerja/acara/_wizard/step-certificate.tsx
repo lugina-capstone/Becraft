@@ -19,6 +19,7 @@ import { SectionCard } from "@/app/(app)/_components/section-card";
 import type { Errors } from "@/app/(app)/ruang-kerja/acara/_wizard/event-wizard";
 import type { WizardData } from "@/app/(app)/ruang-kerja/acara/_wizard/load";
 import { SectionTitle } from "@/app/(app)/ruang-kerja/acara/_wizard/step-info";
+import { TelkomCertificateCanvas } from "@/app/(app)/sertifikat/[number]/_components/certificate-viewer";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -49,7 +50,7 @@ import {
   type CertificateFieldPlacement,
   type CertificateTextAlign,
 } from "@/lib/certificate-layout";
-import { formatDate, formatFileSize } from "@/lib/format";
+import { formatDate, formatFileSize, formatLongDate } from "@/lib/format";
 import {
   INVALID_FILE_MESSAGE,
   uploadFileWithReason,
@@ -110,6 +111,9 @@ function StepCertificate({
     onChange({ ...value, [key]: next });
 
   const templates = data.templates.map((t) => ({ value: t.id, label: t.name }));
+  const selectedTemplateLayout = data.templates.find(
+    (t) => t.id === value.certificateTemplateId,
+  )?.layout;
   const layout = value.customTemplateLayout;
   const activePlacement = layout[selectedField];
   const activeMeta = CERTIFICATE_FIELD_META.find(
@@ -767,7 +771,26 @@ function StepCertificate({
       </div>
 
       <aside className="flex flex-col gap-4 xl:sticky xl:top-24 xl:self-start">
-        {value.certificateMode === "details" || !value.certificateEnabled ? (
+        {value.certificateEnabled &&
+        value.certificateMode === "details" &&
+        selectedTemplateLayout === "telkom" ? (
+          <div className="overflow-hidden rounded-2xl border border-border shadow-xs">
+            <TelkomCertificateCanvas
+              data={{
+                number: `BCR-${new Date().getFullYear()}-XXXXXXXX`,
+                recipient: "Nama Peserta",
+                eventTitle: title || "Judul acara",
+                issuer: value.certificateIssuer || data.organization.name,
+                signer: value.certificateSigner || data.creatorName,
+                issuedDateLabel: formatDate(new Date()),
+                issuedLongDateLabel: formatLongDate(new Date()).replace(
+                  /^[^,]+, /,
+                  "",
+                ),
+              }}
+            />
+          </div>
+        ) : value.certificateMode === "details" || !value.certificateEnabled ? (
           <div className="flex flex-col items-center gap-2 rounded-2xl border-4 border-double border-primary-200 bg-card p-6 text-center shadow-xs">
             <AwardIcon aria-hidden="true" className="size-8 text-primary-500" />
             <p className="text-overline text-primary-500">
