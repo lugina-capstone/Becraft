@@ -16,6 +16,7 @@ import type { CertificateData } from "@/lib/certificate";
 import {
   CERTIFICATE_SIGNATURE_BOX_RATIO,
   hexToRgbRatio,
+  isOversizedSignaturePng,
   visibleCertificateFields,
   type CertificateFieldKey,
 } from "@/lib/certificate-layout";
@@ -39,9 +40,9 @@ async function embedSignature(pdf: PDFDocument, data: CertificateData) {
   if (!signature) return null;
   try {
     const bytes = await readObjectBytes(signature.fileKey);
-    return signature.contentType === "image/png"
-      ? await pdf.embedPng(bytes)
-      : await pdf.embedJpg(bytes);
+    if (signature.contentType !== "image/png") return await pdf.embedJpg(bytes);
+    if (isOversizedSignaturePng(bytes)) throw new Error("PNG terlalu besar");
+    return await pdf.embedPng(bytes);
   } catch (error) {
     console.error(
       `Tanda tangan sertifikat ${data.number} gagal dimuat; dicetak tanpa tanda tangan.`,

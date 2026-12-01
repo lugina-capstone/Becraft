@@ -172,9 +172,16 @@ describe("deleteEventAction", () => {
 });
 
 describe("saveCertificateAction: tanda tangan", () => {
-  const PNG_HEAD = Uint8Array.from([
-    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
-  ]);
+  /** 24 byte awal PNG dengan lebar dan tinggi di IHDR. */
+  const pngHead = (width: number, height: number) => {
+    const head = new Uint8Array(24);
+    head.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const view = new DataView(head.buffer);
+    view.setUint32(16, width);
+    view.setUint32(20, height);
+    return head;
+  };
+  const PNG_HEAD = pngHead(600, 240);
   const input = {
     kkm: 75,
     certificateEnabled: true,
@@ -225,6 +232,10 @@ describe("saveCertificateAction: tanda tangan", () => {
 
     mocks.db.file.findFirst.mockResolvedValue({ ...file, size: 1000 });
     mocks.readObjectHead.mockResolvedValue(Uint8Array.from([0x25, 0x50]));
+    expect((await saveCertificateAction("ev-1", input)).ok).toBeUndefined();
+
+    // PNG kecil di disk tetapi berdimensi sangat besar membebani memori saat PDF dibuat.
+    mocks.readObjectHead.mockResolvedValue(pngHead(20000, 20000));
     expect((await saveCertificateAction("ev-1", input)).ok).toBeUndefined();
     expect(mocks.db.event.update).not.toHaveBeenCalled();
   });

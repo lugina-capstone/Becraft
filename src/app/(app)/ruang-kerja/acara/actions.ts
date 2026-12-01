@@ -8,6 +8,7 @@ import {
   DEFAULT_CERTIFICATE_LAYOUT,
   isAllowedCertificateMime,
   isAllowedSignatureMime,
+  isOversizedSignaturePng,
   MAX_CERTIFICATE_SIGNATURE_SIZE,
   MAX_CERTIFICATE_TEMPLATE_SIZE,
 } from "@/lib/certificate-layout";
@@ -312,7 +313,7 @@ export async function saveRubricAssignmentsAction(
 }
 
 const SIGNATURE_ERROR =
-  "Tanda tangan harus berkas PNG atau JPG, maksimal 1 MB. Unggah ulang.";
+  "Tanda tangan harus berkas PNG atau JPG, maksimal 1 MB dan 2000 × 2000 piksel. Unggah ulang.";
 
 /** Berkas tanda tangan baru yang sah untuk acara, atau `null` jika tidak boleh dipakai. */
 async function usableSignatureFile(fileId: string, userId: string) {
@@ -341,8 +342,12 @@ async function usableSignatureFile(fileId: string, userId: string) {
     return null;
   }
   try {
-    const head = await readObjectHead(file.key, FILE_SIGNATURE_LENGTH);
-    return matchesFileSignature(file.contentType, head) ? file : null;
+    const head = await readObjectHead(file.key, 24);
+    if (!matchesFileSignature(file.contentType, head)) return null;
+    if (file.contentType === "image/png" && isOversizedSignaturePng(head)) {
+      return null;
+    }
+    return file;
   } catch {
     return null;
   }

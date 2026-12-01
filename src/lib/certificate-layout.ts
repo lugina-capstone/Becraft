@@ -51,6 +51,19 @@ export const CERTIFICATE_SIGNATURE_MIME_TYPES = [
   "image/jpeg",
 ] as const;
 
+/** Batas sisi gambar tanda tangan; PNG didekode penuh saat PDF dibuat, jadi ukurannya dibatasi. */
+export const MAX_CERTIFICATE_SIGNATURE_DIMENSION = 2000;
+
+/** `true` bila berkas PNG (dibaca dari 24 byte pertamanya) melebihi batas sisi tanda tangan. */
+export function isOversizedSignaturePng(head: Uint8Array) {
+  if (head.length < 24) return true;
+  const view = new DataView(head.buffer, head.byteOffset, head.byteLength);
+  return (
+    view.getUint32(16) > MAX_CERTIFICATE_SIGNATURE_DIMENSION ||
+    view.getUint32(20) > MAX_CERTIFICATE_SIGNATURE_DIMENSION
+  );
+}
+
 export function isAllowedSignatureMime(mime: string) {
   return (CERTIFICATE_SIGNATURE_MIME_TYPES as readonly string[]).includes(mime);
 }
