@@ -78,6 +78,8 @@ function EventWizard({ data, step }: { data: WizardData; step: number }) {
   const [fields, setFields] = React.useState(data.fields);
   const [errors, setErrors] = React.useState<Errors>({});
   const [pending, startTransition] = React.useTransition();
+  // Unggahan yang belum selesai belum masuk ke isian, jadi simpan dan lanjut ditahan dulu.
+  const [uploading, setUploading] = React.useState(false);
   const heading = HEADINGS[step - 1]!;
   const edited =
     <T,>(set: (value: T) => void) =>
@@ -216,6 +218,7 @@ function EventWizard({ data, step }: { data: WizardData; step: number }) {
             title={info.title}
             value={certificate}
             onChange={edited(setCertificate)}
+            onUploadingChange={setUploading}
             errors={errors}
           />
         )}
@@ -247,7 +250,7 @@ function EventWizard({ data, step }: { data: WizardData; step: number }) {
         {step < 5 && (
           <Button
             variant="secondary"
-            disabled={pending}
+            disabled={pending || uploading}
             onClick={() => run("draft")}
           >
             <SaveIcon aria-hidden="true" />
@@ -255,7 +258,7 @@ function EventWizard({ data, step }: { data: WizardData; step: number }) {
           </Button>
         )}
         {step < 5 ? (
-          <Button disabled={pending} onClick={() => run("next")}>
+          <Button disabled={pending || uploading} onClick={() => run("next")}>
             {NEXT_LABEL[step - 1]}
             <ArrowRightIcon aria-hidden="true" />
           </Button>

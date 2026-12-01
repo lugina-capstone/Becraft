@@ -82,8 +82,11 @@ function StepCertificate({
   title,
   value,
   onChange,
+  onUploadingChange,
   errors,
 }: {
+  /** Dipanggil saat unggahan templat atau tanda tangan mulai dan selesai. */
+  onUploadingChange?: (uploading: boolean) => void;
   data: WizardData;
   title: string;
   value: Certificate;
@@ -119,6 +122,12 @@ function StepCertificate({
     observer.observe(node);
     return () => observer.disconnect();
   }, [value.certificateMode, value.certificateEnabled]);
+
+  const anyUploading = uploading || signatureUploading;
+  React.useEffect(() => {
+    onUploadingChange?.(anyUploading);
+    return () => onUploadingChange?.(false);
+  }, [anyUploading, onUploadingChange]);
 
   const set = <K extends keyof Certificate>(key: K, next: Certificate[K]) =>
     onChange({ ...value, [key]: next });
@@ -205,8 +214,8 @@ function StepCertificate({
     <div className="flex flex-col gap-2">
       <Label htmlFor="cert-signature">Tanda tangan penanggung jawab</Label>
       <p className="text-caption text-muted-foreground">
-        Opsional. PNG atau JPG, maksimal 1 MB. PNG berlatar transparan
-        disarankan agar menyatu dengan desain sertifikat.
+        Opsional. PNG atau JPG, maksimal 1 MB dan 2000 × 2000 piksel. PNG
+        berlatar transparan disarankan agar menyatu dengan desain sertifikat.
       </p>
       <input
         ref={signatureInputRef}
@@ -284,7 +293,11 @@ function StepCertificate({
   );
 
   function resetLayout() {
-    set("customTemplateLayout", structuredClone(DEFAULT_CERTIFICATE_LAYOUT));
+    // Hanya posisi yang diatur ulang; pilihan menampilkan nilai akhir dipertahankan.
+    set("customTemplateLayout", {
+      ...structuredClone(DEFAULT_CERTIFICATE_LAYOUT),
+      showFinalScore: layout.showFinalScore,
+    });
   }
 
   async function handleTemplateUpload(file: File | undefined) {
