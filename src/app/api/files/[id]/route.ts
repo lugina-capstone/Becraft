@@ -7,7 +7,8 @@ import { createDownloadUrl, createPreviewUrl } from "@/lib/storage";
  * Download: redirect ke URL storage sementara. `?pratinjau=1` menampilkan PDF di browser; tipe lain tetap diunduh.
  * Boleh dibaca: pemilik, Administrator, peserta acara (lampiran milestone),
  * anggota aktif organisasi penyelenggara (lampiran dan karya peserta),
- * serta peserta materi dan anggota organisasi materi (berkas bagian materi).
+ * peserta materi dan anggota organisasi materi (berkas bagian materi),
+ * serta peserta acara dan anggota organisasi penyelenggara (tanda tangan sertifikat).
  */
 export async function GET(
   request: Request,
@@ -85,6 +86,13 @@ export async function GET(
           { events: { some: { enrollments: { some: { userId: user.id } } } } },
           { certificates: { some: { enrollment: { userId: user.id } } } },
         ],
+      },
+    })) > 0 ||
+    // Tanda tangan sertifikat: anggota organisasi penyelenggara dan peserta acaranya.
+    (await db.event.count({
+      where: {
+        certificateSignatureFileId: id,
+        OR: [isOrgMember, { enrollments: { some: { userId: user.id } } }],
       },
     })) > 0;
   if (!canRead) return apiError(404, "not_found", "File tidak ditemukan");

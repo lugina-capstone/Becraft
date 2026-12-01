@@ -32,6 +32,14 @@ export async function loadCertificate(number: string, user: CurrentUser) {
               field: { select: { name: true } },
               creator: { select: { name: true } },
               certificateTemplate: { select: TEMPLATE_SELECT },
+              certificateSignature: {
+                select: {
+                  id: true,
+                  key: true,
+                  contentType: true,
+                  status: true,
+                },
+              },
               _count: { select: { milestones: true } },
               organization: {
                 select: {
@@ -72,6 +80,16 @@ export async function loadCertificate(number: string, user: CurrentUser) {
         }
       : null;
 
+  const signatureFile = event.certificateSignature;
+  const signature =
+    signatureFile?.status === "UPLOADED"
+      ? {
+          fileId: signatureFile.id,
+          fileKey: signatureFile.key,
+          contentType: signatureFile.contentType,
+        }
+      : null;
+
   return {
     number: certificate.number,
     issuedAt: certificate.issuedAt,
@@ -89,6 +107,8 @@ export async function loadCertificate(number: string, user: CurrentUser) {
     signer: event.certificateSigner ?? event.creator?.name ?? "Penyelenggara",
     /** Kunci tampilan bawaan ("classic", "telkom", dst.); diabaikan bila templat kustom dipakai. */
     layout: tpl?.layout ?? "classic",
+    /** Gambar tanda tangan penanggung jawab, bila diunggah di acara. */
+    signature,
     customTemplate,
   };
 }

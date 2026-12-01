@@ -3,12 +3,21 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
-import { PDFDocument, rgb, StandardFonts, type PDFFont } from "pdf-lib";
+import {
+  PDFDocument,
+  rgb,
+  StandardFonts,
+  type PDFFont,
+  type PDFImage,
+  type PDFPage,
+} from "pdf-lib";
 
 import type { CertificateData } from "@/lib/certificate";
 import {
-  CERTIFICATE_FIELD_META,
+  CERTIFICATE_SIGNATURE_BOX_RATIO,
   hexToRgbRatio,
+  isOversizedSignaturePng,
+  visibleCertificateFields,
   type CertificateFieldKey,
 } from "@/lib/certificate-layout";
 import { formatDate, formatLongDate, formatScore } from "@/lib/format";
@@ -23,6 +32,41 @@ const A4_HEIGHT = 595.28;
 /** Font standar PDF hanya mendukung Latin-1; karakter lain diganti "?". */
 function latin1(text: string) {
   return text.replace(/[–—]/g, "-").replace(/[^\x20-\x7E\xA0-\xFF]/g, "?");
+}
+
+/** Gambar tanda tangan acara; `null` bila tidak ada atau berkasnya gagal dibaca (sertifikat tetap terbit). */
+async function embedSignature(pdf: PDFDocument, data: CertificateData) {
+  const signature = data.signature;
+  if (!signature) return null;
+  try {
+    const bytes = await readObjectBytes(signature.fileKey);
+    if (signature.contentType !== "image/png") return await pdf.embedJpg(bytes);
+    if (isOversizedSignaturePng(bytes)) throw new Error("PNG terlalu besar");
+    return await pdf.embedPng(bytes);
+  } catch (error) {
+    console.error(
+      `Tanda tangan sertifikat ${data.number} gagal dimuat; dicetak tanpa tanda tangan.`,
+      error instanceof Error ? `${error.name}: ${error.message}` : "unknown",
+    );
+    return null;
+  }
+}
+
+/** Menggambar gambar utuh di tengah kotak; `top` adalah jarak tepi atas kotak dari tepi atas halaman. */
+function drawContained(
+  page: PDFPage,
+  image: PDFImage,
+  box: { centerX: number; top: number; width: number; height: number },
+) {
+  const scale = Math.min(box.width / image.width, box.height / image.height);
+  const width = image.width * scale;
+  const height = image.height * scale;
+  page.drawImage(image, {
+    x: box.centerX - width / 2,
+    y: A4_HEIGHT - box.top - (box.height + height) / 2,
+    width,
+    height,
+  });
 }
 
 /** Menggambar 4 bidang dinamis di atas templat sertifikat kustom (PDF/JPG/PNG). */
@@ -76,7 +120,7 @@ async function renderCustomCertificatePdf(data: CertificateData) {
     finalScore: `Nilai akhir: ${formatScore(data.finalScore)}`,
   };
 
-  for (const field of CERTIFICATE_FIELD_META) {
+  for (const field of visibleCertificateFields(custom.layoutConfig)) {
     const placement = custom.layoutConfig[field.key];
     const font = field.bold ? bold : regular;
     const text = latin1(values[field.key]);
@@ -97,6 +141,19 @@ async function renderCustomCertificatePdf(data: CertificateData) {
       size: placement.fontSize,
       font,
       color: rgb(r, g, b),
+    });
+  }
+
+  const signature = await embedSignature(pdf, data);
+  if (signature) {
+    const placement = custom.layoutConfig.signature;
+    const width = (placement.width / 100) * A4_WIDTH;
+    const height = width * CERTIFICATE_SIGNATURE_BOX_RATIO;
+    drawContained(page, signature, {
+      centerX: (placement.x / 100) * A4_WIDTH,
+      top: (placement.y / 100) * A4_HEIGHT - height / 2,
+      width,
+      height,
     });
   }
 
@@ -233,6 +290,15 @@ async function renderTelkomCertificatePdf(data: CertificateData) {
     regular,
   );
   center("Penanggung jawab", 421, 16, regular);
+  const signature = await embedSignature(pdf, data);
+  if (signature) {
+    drawContained(page, signature, {
+      centerX: mid,
+      top: 430,
+      width: 200,
+      height: 68,
+    });
+  }
   const signerWidth = center(data.signer, 517, 16, regular);
   page.drawLine({
     start: { x: mid - signerWidth / 2, y: A4_HEIGHT - 520 },
@@ -304,8 +370,19 @@ export async function renderCertificatePdf(data: CertificateData) {
     MUTED,
   );
   center(data.eventTitle, height - 340, 20, bold);
-  center(data.signer, height - 395, 14, bold);
-  center("Penanggung jawab", height - 412, 10, regular, MUTED);
+  const signature = await embedSignature(pdf, data);
+  // Dengan tanda tangan, nama penanggung jawab turun agar gambar muat di atasnya.
+  const signerShift = signature ? 14 : 0;
+  if (signature) {
+    drawContained(page, signature, {
+      centerX: width / 2,
+      top: 352,
+      width: 170,
+      height: 44,
+    });
+  }
+  center(data.signer, height - 395 - signerShift, 14, bold);
+  center("Penanggung jawab", height - 412 - signerShift, 10, regular, MUTED);
   center("TANGGAL TERBIT", height - 455, 9, bold, MUTED, width * 0.3);
   center(
     formatDate(data.issuedAt),

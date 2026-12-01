@@ -6,7 +6,8 @@ import * as React from "react";
 
 import { buttonVariants } from "@/components/ui/button";
 import {
-  CERTIFICATE_FIELD_META,
+  CERTIFICATE_SIGNATURE_BOX_RATIO,
+  visibleCertificateFields,
   type CertificateFieldKey,
   type CertificateLayoutConfig,
 } from "@/lib/certificate-layout";
@@ -36,6 +37,8 @@ export type CertificateViewerData = {
   layout?: string;
   /** Tanggal terbit panjang untuk tampilan Telkom, mis. "12 Desember 2026". */
   issuedLongDateLabel?: string;
+  /** URL gambar tanda tangan penanggung jawab, bila ada. */
+  signatureSrc?: string | null;
   customTemplate?: CertificateCustomTemplateView | null;
 };
 
@@ -47,7 +50,9 @@ export function CustomCertificateCanvas({
   issuedDateLabel,
   finalScoreLabel,
   pdfHref,
+  signatureSrc,
 }: {
+  signatureSrc?: string | null;
   template: CertificateCustomTemplateView;
   recipient: string;
   eventTitle: string;
@@ -106,7 +111,7 @@ export function CustomCertificateCanvas({
         className="size-full object-fill"
       />
       <div className="pointer-events-none absolute inset-0">
-        {CERTIFICATE_FIELD_META.map((field) => {
+        {visibleCertificateFields(template.layoutConfig).map((field) => {
           const p = template.layoutConfig[field.key];
           const translateX =
             p.align === "left" ? "0%" : p.align === "right" ? "-100%" : "-50%";
@@ -127,6 +132,19 @@ export function CustomCertificateCanvas({
             </span>
           );
         })}
+        {signatureSrc && (
+          <img
+            src={signatureSrc}
+            alt="Tanda tangan penanggung jawab"
+            style={{
+              left: `${template.layoutConfig.signature.x}%`,
+              top: `${template.layoutConfig.signature.y}%`,
+              width: `${template.layoutConfig.signature.width}%`,
+              aspectRatio: `1 / ${CERTIFICATE_SIGNATURE_BOX_RATIO}`,
+            }}
+            className="absolute -translate-x-1/2 -translate-y-1/2 object-contain"
+          />
+        )}
       </div>
     </article>
   );
@@ -178,6 +196,7 @@ export function TelkomCertificateCanvas({
     | "signer"
     | "issuedDateLabel"
     | "issuedLongDateLabel"
+    | "signatureSrc"
   >;
 }) {
   const name = telkomNameLayout(data.recipient);
@@ -234,6 +253,13 @@ export function TelkomCertificateCanvas({
         <span>{data.issuedLongDateLabel ?? data.issuedDateLabel}</span>
         <span>Penanggung jawab</span>
       </div>
+      {data.signatureSrc && (
+        <img
+          src={data.signatureSrc}
+          alt="Tanda tangan penanggung jawab"
+          className="absolute top-[72.2%] left-1/2 h-[11.4%] w-[23.8%] -translate-x-1/2 object-contain"
+        />
+      )}
       <span className="absolute inset-x-[9%] top-[84.6%] text-[1.9cqw] leading-none underline">
         {data.signer}
       </span>
@@ -306,6 +332,7 @@ export function CertificateViewer({ data }: { data: CertificateViewerData }) {
               issuedDateLabel={data.issuedDateLabel}
               finalScoreLabel={data.finalScoreLabel}
               pdfHref={data.pdfHref}
+              signatureSrc={data.signatureSrc}
             />
           ) : data.layout === "telkom" ? (
             <TelkomCertificateCanvas data={data} />
@@ -353,7 +380,14 @@ export function CertificateViewer({ data }: { data: CertificateViewerData }) {
                     {data.issuedDateLabel}
                   </span>
                 </div>
-                <div className="flex flex-col">
+                <div className="flex flex-col items-center">
+                  {data.signatureSrc && (
+                    <img
+                      src={data.signatureSrc}
+                      alt="Tanda tangan penanggung jawab"
+                      className="h-8 w-24 object-contain sm:h-12 sm:w-36"
+                    />
+                  )}
                   <span className="font-semibold text-foreground">
                     {data.signer}
                   </span>

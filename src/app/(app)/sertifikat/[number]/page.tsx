@@ -86,6 +86,9 @@ export default async function CertificatePage({
             /^[^,]+, /,
             "",
           ),
+          signatureSrc: data.signature
+            ? `/api/files/${data.signature.fileId}`
+            : null,
           customTemplate,
         }}
       />

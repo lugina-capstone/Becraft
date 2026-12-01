@@ -7,6 +7,9 @@ import type { Prisma } from "@/generated/prisma/client";
 import {
   DEFAULT_CERTIFICATE_LAYOUT,
   isAllowedCertificateMime,
+  isAllowedSignatureMime,
+  isOversizedSignaturePng,
+  MAX_CERTIFICATE_SIGNATURE_SIZE,
   MAX_CERTIFICATE_TEMPLATE_SIZE,
 } from "@/lib/certificate-layout";
 import { db } from "@/lib/db";
@@ -309,6 +312,47 @@ export async function saveRubricAssignmentsAction(
   return { ok: true, eventId };
 }
 
+const SIGNATURE_ERROR =
+  "Tanda tangan harus berkas PNG atau JPG, maksimal 1 MB dan 2000 × 2000 piksel. Unggah ulang.";
+
+/** Berkas tanda tangan baru yang sah untuk acara, atau `null` jika tidak boleh dipakai. */
+async function usableSignatureFile(fileId: string, userId: string) {
+  const file = await db.file.findFirst({
+    where: {
+      id: fileId,
+      ownerId: userId,
+      status: "UPLOADED",
+      userAvatar: null,
+      organizationLogo: null,
+      milestoneAttachment: null,
+      submission: null,
+      submissionAttachment: null,
+      submissionDraftFile: null,
+      materialSection: null,
+      certificateTemplate: null,
+      eventSignature: null,
+    },
+    select: { id: true, key: true, size: true, contentType: true },
+  });
+  if (
+    !file ||
+    !isAllowedSignatureMime(file.contentType) ||
+    file.size > MAX_CERTIFICATE_SIGNATURE_SIZE
+  ) {
+    return null;
+  }
+  try {
+    const head = await readObjectHead(file.key, 24);
+    if (!matchesFileSignature(file.contentType, head)) return null;
+    if (file.contentType === "image/png" && isOversizedSignaturePng(head)) {
+      return null;
+    }
+    return file;
+  } catch {
+    return null;
+  }
+}
+
 export async function saveCertificateAction(
   eventId: string,
   input: unknown,
@@ -323,6 +367,28 @@ export async function saveCertificateAction(
     };
   }
   const data = parsed.data;
+
+  // Tanda tangan dilepas bila sertifikat dimatikan; berkas lama dihapus setelah acara tersimpan.
+  const signatureFileId = data.certificateEnabled
+    ? (data.certificateSignatureFileId ?? null)
+    : null;
+  if (signatureFileId && signatureFileId !== event.certificateSignatureFileId) {
+    if (!(await usableSignatureFile(signatureFileId, user.id))) {
+      return {
+        error: "Periksa kembali isian yang ditandai.",
+        fieldErrors: { certificateSignatureFileId: SIGNATURE_ERROR },
+      };
+    }
+  }
+  const oldSignature =
+    event.certificateSignatureFileId &&
+    event.certificateSignatureFileId !== signatureFileId
+      ? await db.file.findUnique({
+          where: { id: event.certificateSignatureFileId },
+          select: { id: true, key: true },
+        })
+      : null;
+
   const existingTemplate = event.certificateTemplateId
     ? await db.certificateTemplate.findUnique({
         where: { id: event.certificateTemplateId },
@@ -368,10 +434,12 @@ export async function saveCertificateAction(
         submissionDraftFile: { select: { draftId: true } },
         materialSection: { select: { id: true } },
         certificateTemplate: { select: { id: true } },
+        eventSignature: { select: { id: true } },
       },
     });
     const usedElsewhere =
       !file ||
+      Boolean(file.eventSignature) ||
       Boolean(file.userAvatar) ||
       Boolean(file.organizationLogo) ||
       Boolean(file.milestoneAttachment) ||
@@ -480,16 +548,23 @@ export async function saveCertificateAction(
             "Penyelenggara",
           certificateSigner:
             data.certificateSigner ?? event.certificateSigner ?? user.name,
+          certificateSignatureFileId: signatureFileId,
           draftStep: Math.max(event.draftStep, 5),
         },
       });
       if (oldFile) {
         await tx.file.deleteMany({ where: { id: oldFile.id } });
       }
+      if (oldSignature) {
+        await tx.file.deleteMany({ where: { id: oldSignature.id } });
+      }
     });
 
     if (oldFile) {
       await deleteObject(oldFile.key).catch(() => {});
+    }
+    if (oldSignature) {
+      await deleteObject(oldSignature.key).catch(() => {});
     }
     return { ok: true, eventId };
   }
@@ -529,9 +604,13 @@ export async function saveCertificateAction(
         certificateTitle: data.certificateTitle,
         certificateIssuer: data.certificateIssuer,
         certificateSigner: data.certificateSigner,
+        certificateSignatureFileId: signatureFileId,
         draftStep: Math.max(event.draftStep, 5),
       },
     });
+    if (oldSignature) {
+      await tx.file.deleteMany({ where: { id: oldSignature.id } });
+    }
     if (removableCustom) {
       await tx.certificateTemplate.deleteMany({
         where: { id: removableCustom.id },
@@ -543,6 +622,9 @@ export async function saveCertificateAction(
   });
   if (removableCustom?.file) {
     await deleteObject(removableCustom.file.key).catch(() => {});
+  }
+  if (oldSignature) {
+    await deleteObject(oldSignature.key).catch(() => {});
   }
   return { ok: true, eventId };
 }
@@ -598,11 +680,20 @@ export async function deleteEventAction(
         select: { id: true, file: { select: { id: true, key: true } } },
       })
     : null;
+  const signature = event.certificateSignatureFileId
+    ? await db.file.findUnique({
+        where: { id: event.certificateSignatureFileId },
+        select: { id: true, key: true },
+      })
+    : null;
   // Syarat "tanpa peserta" ikut dicek saat menghapus, supaya pendaftaran yang masuk bersamaan tidak ikut terhapus.
   const deleted = await db.$transaction(async (tx) => {
     const { count } = await tx.event.deleteMany({
       where: { id: eventId, enrollments: { none: {} } },
     });
+    if (count > 0 && signature) {
+      await tx.file.deleteMany({ where: { id: signature.id } });
+    }
     if (count === 0 || !customTemplate) return count;
     // Templat unggahan hanya milik acara ini; tanpa acaranya, templat dan berkasnya tidak terpakai lagi.
     await tx.certificateTemplate.deleteMany({
@@ -624,6 +715,14 @@ export async function deleteEventAction(
     await deleteObject(key).catch((error: unknown) => {
       console.error(
         `Objek templat sertifikat ${fileId} gagal dihapus dari storage.`,
+        error instanceof Error ? `${error.name}: ${error.message}` : "unknown",
+      );
+    });
+  }
+  if (signature) {
+    await deleteObject(signature.key).catch((error: unknown) => {
+      console.error(
+        `Objek tanda tangan sertifikat ${signature.id} gagal dihapus dari storage.`,
         error instanceof Error ? `${error.name}: ${error.message}` : "unknown",
       );
     });
