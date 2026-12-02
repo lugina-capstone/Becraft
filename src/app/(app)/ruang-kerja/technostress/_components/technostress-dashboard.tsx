@@ -16,7 +16,7 @@ import {
   SmileIcon,
   SparklesIcon,
   Trash2Icon,
-  Upload,
+  UploadCloudIcon,
   UploadIcon,
   UsersIcon,
 } from "lucide-react";
@@ -63,16 +63,16 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 
 import {
-  extractFrequencies,
-  parseTechnostressPayload,
+  analyzeTechnostress,
+  parseCustomStopwords,
   type NgramMode,
   type StressCategory,
-  type TechnostressRecord,
-  type WordFrequency,
+  type TechnostressAnalyzeResponse,
+  type TopNgramItem,
 } from "./technostress-data";
 
 type InputSource = "json" | "api";
-type SortOrder = "desc" | "asc" | "name";
+type SortOrder = "desc" | "asc";
 
 const CATEGORY_BAR_CLASS: Record<StressCategory, string> = {
   Tinggi: "bg-danger-500",
@@ -98,7 +98,6 @@ const NGRAM_LABELS: Record<NgramMode, string> = {
 const SORT_LABELS: Record<SortOrder, string> = {
   desc: "Skor Tertinggi ke Terendah",
   asc: "Skor Terendah ke Tertinggi",
-  name: "Berdasarkan Nama Siswa",
 };
 
 const MAX_WORDS_OPTIONS = ["20", "40", "60", "80", "100", "120"] as const;
@@ -114,68 +113,48 @@ function useDebouncedValue<T>(value: T, delayMs = 300): T {
   return debounced;
 }
 
-function WordCloudCanvas({
-  items,
-  variant,
+function WordCloudImageCard({
+  title,
+  src,
+  headerClass,
+  titleClass,
+  badgeTone,
+  badgeLabel,
 }: {
-  items: WordFrequency[];
-  variant: "high" | "low";
+  title: string;
+  src?: string | null;
+  headerClass: string;
+  titleClass: string;
+  badgeTone: "danger" | "primary" | "success" | "neutral";
+  badgeLabel: string;
 }) {
-  if (items.length === 0) {
-    return (
-      <div className="flex min-h-56 items-center justify-center rounded-xl border border-dashed border-border p-6 text-center text-body text-muted-foreground">
-        Tidak ada kata kunci yang cukup untuk kategori ini.
-      </div>
-    );
-  }
-
-  const maxCount = Math.max(...items.map((item) => item.count), 1);
-  const minCount = Math.min(...items.map((item) => item.count), 1);
-
   return (
-    <div className="flex min-h-56 flex-wrap items-center justify-center gap-x-3 gap-y-2.5 rounded-xl border border-border bg-card p-5">
-      {items.map((item, idx) => {
-        const ratio =
-          maxCount === minCount
-            ? 0.65
-            : (item.count - minCount) / (maxCount - minCount);
-        const tier =
-          ratio >= 0.75
-            ? "text-h2 font-bold"
-            : ratio >= 0.45
-              ? "text-h3 font-semibold"
-              : ratio >= 0.2
-                ? "text-body-strong"
-                : "text-small-medium";
-
-        const colorClass =
-          variant === "high"
-            ? idx % 3 === 0
-              ? "text-danger-600"
-              : idx % 3 === 1
-                ? "text-danger-500"
-                : "text-warning-700"
-            : idx % 3 === 0
-              ? "text-success-600"
-              : idx % 3 === 1
-                ? "text-tone-sage-fg"
-                : "text-primary-600";
-
-        return (
-          <span
-            key={item.phrase}
-            title={`${item.phrase} (${item.count}x)`}
-            className={cn(
-              "inline-flex cursor-default items-baseline gap-1 rounded-md px-1.5 py-0.5 leading-tight transition-transform hover:scale-105",
-              tier,
-              colorClass,
-            )}
-          >
-            <span>{item.phrase}</span>
-            <span className="text-caption opacity-65">({item.count})</span>
-          </span>
-        );
-      })}
+    <div className="flex flex-col gap-3">
+      <div
+        className={cn(
+          "flex items-center justify-between gap-2 rounded-lg border-l-4 px-3.5 py-2",
+          headerClass,
+        )}
+      >
+        <span className={cn("text-small-strong", titleClass)}>{title}</span>
+        <Badge tone={badgeTone} size="sm">
+          {badgeLabel}
+        </Badge>
+      </div>
+      {src ? (
+        <div className="overflow-hidden rounded-xl border border-border bg-card p-3">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={src}
+            alt={title}
+            className="h-auto w-full rounded-lg object-contain"
+          />
+        </div>
+      ) : (
+        <div className="flex min-h-56 items-center justify-center rounded-xl border border-dashed border-border p-6 text-center text-body text-muted-foreground">
+          Data belum cukup untuk membuat Word Cloud kategori ini.
+        </div>
+      )}
     </div>
   );
 }
@@ -185,7 +164,7 @@ function TopPhrasesChart({
   barClass,
   emptyLabel,
 }: {
-  items: WordFrequency[];
+  items: TopNgramItem[];
   barClass: string;
   emptyLabel: string;
 }) {
@@ -197,20 +176,20 @@ function TopPhrasesChart({
     );
   }
 
-  const max = Math.max(...items.map((item) => item.count), 1);
+  const max = Math.max(...items.map((item) => item.Frekuensi), 1);
 
   return (
     <div className="flex flex-col gap-2.5">
       {items.map((item) => {
-        const widthPct = Math.max(8, Math.round((item.count / max) * 100));
+        const widthPct = Math.max(8, Math.round((item.Frekuensi / max) * 100));
         return (
-          <div key={item.phrase} className="flex flex-col gap-1">
+          <div key={item.Frasa} className="flex flex-col gap-1">
             <div className="flex items-center justify-between gap-2 text-small">
               <span className="truncate font-medium text-foreground">
-                {item.phrase}
+                {item.Frasa}
               </span>
               <span className="shrink-0 text-caption-strong text-muted-foreground tabular-nums">
-                {item.count}x
+                {item.Frekuensi}x
               </span>
             </div>
             <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
@@ -276,20 +255,13 @@ function TechnostressSkeleton() {
 export function TechnostressDashboard() {
   const [source, setSource] = React.useState<InputSource>("api");
   const [isLoading, setIsLoading] = React.useState(false);
-  const loadingTimerRef = React.useRef<number | null>(null);
-  const [records, setRecords] = React.useState<TechnostressRecord[]>([]);
-  const [canRenderChart, setCanRenderChart] = React.useState(false);
-  const [canRenderWordcloud, setCanRenderWordcloud] = React.useState(false);
-  const [chartMissingParams, setChartMissingParams] = React.useState<string[]>(
-    [],
-  );
-  const [wordcloudMissingParams, setWordcloudMissingParams] = React.useState<
-    string[]
-  >([]);
+  const [rawPayload, setRawPayload] = React.useState<unknown>(null);
+  const [analysis, setAnalysis] =
+    React.useState<TechnostressAnalyzeResponse | null>(null);
   const [parseError, setParseError] = React.useState<string | null>(null);
   const [sourceNotice, setSourceNotice] = React.useState<string>("");
 
-  // Input JSON / API states (frontend-only)
+  // Input JSON / API states
   const [rawJson, setRawJson] = React.useState("");
   const [apiUrl, setApiUrl] = React.useState("");
 
@@ -304,64 +276,90 @@ export function TechnostressDashboard() {
   const [showRawTable, setShowRawTable] = React.useState(false);
   const [tableQuery, setTableQuery] = React.useState("");
 
-  const searchedRecords = React.useMemo(() => {
-    const q = tableQuery.trim().toLowerCase();
-    if (!q) return records;
-    return records.filter(
-      (row) =>
-        row.id.toLowerCase().includes(q) ||
-        row.name.toLowerCase().includes(q) ||
-        (row.essay_text ?? "").toLowerCase().includes(q),
-    );
-  }, [records, tableQuery]);
+  const debouncedStopwords = useDebouncedValue(customStopwords, 300);
+  const skipParamEffectRef = React.useRef(false);
 
-  React.useEffect(() => {
-    return () => {
-      if (loadingTimerRef.current !== null) {
-        window.clearTimeout(loadingTimerRef.current);
+  const runAnalyze = React.useCallback(
+    async (
+      payloadData: unknown,
+      noticeLabel: string,
+      options?: {
+        ngram?: NgramMode;
+        limit?: number;
+        stopwords?: string;
+        signal?: AbortSignal;
+      },
+    ) => {
+      setIsLoading(true);
+      setParseError(null);
+      try {
+        const result = await analyzeTechnostress(
+          {
+            data: payloadData,
+            ngram_mode: options?.ngram ?? ngramMode,
+            cloud_theme: "white",
+            max_words: options?.limit ?? maxWords,
+            custom_stopwords: parseCustomStopwords(
+              options?.stopwords ?? debouncedStopwords,
+            ),
+          },
+          options?.signal,
+        );
+        setAnalysis(result);
+        setSourceNotice(noticeLabel);
+      } catch (err) {
+        if (err instanceof DOMException && err.name === "AbortError") {
+          return;
+        }
+        setParseError(
+          err instanceof Error
+            ? err.message
+            : "Gagal menganalisis data ke server analitik.",
+        );
+      } finally {
+        setIsLoading(false);
       }
-    };
-  }, []);
+    },
+    [ngramMode, maxWords, debouncedStopwords],
+  );
 
-  const runWithLoading = React.useCallback((action: () => void) => {
-    if (loadingTimerRef.current !== null) {
-      window.clearTimeout(loadingTimerRef.current);
-    }
-    setIsLoading(true);
-    loadingTimerRef.current = window.setTimeout(() => {
-      action();
-      setIsLoading(false);
-      loadingTimerRef.current = null;
-    }, 400);
-  }, []);
-
-  const applyParsedJson = React.useCallback((raw: unknown, label: string) => {
-    const parsed = parseTechnostressPayload(raw);
-    if (!parsed.success) {
-      setParseError(parsed.errorMessage);
+  // Re-run analysis when extraction settings change while data is already loaded.
+  React.useEffect(() => {
+    if (rawPayload === null) return;
+    if (skipParamEffectRef.current) {
+      skipParamEffectRef.current = false;
       return;
     }
-    setParseError(null);
-    setRecords(parsed.records);
-    setCanRenderChart(parsed.canRenderChart);
-    setCanRenderWordcloud(parsed.canRenderWordcloud);
-    setChartMissingParams(parsed.chartMissingParams);
-    setWordcloudMissingParams(parsed.wordcloudMissingParams);
-    setSourceNotice(label);
-  }, []);
+
+    const controller = new AbortController();
+    void runAnalyze(
+      rawPayload,
+      sourceNotice || "Data berhasil dianalisis ulang.",
+      {
+        ngram: ngramMode,
+        limit: maxWords,
+        stopwords: debouncedStopwords,
+        signal: controller.signal,
+      },
+    );
+
+    return () => controller.abort();
+    // Hanya picu ulang saat parameter ekstraksi berubah.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ngramMode, maxWords, debouncedStopwords]);
+
+  const submitPayload = async (payloadData: unknown, noticeLabel: string) => {
+    skipParamEffectRef.current = true;
+    setRawPayload(payloadData);
+    await runAnalyze(payloadData, noticeLabel);
+  };
 
   const handleClearData = () => {
-    if (loadingTimerRef.current !== null) {
-      window.clearTimeout(loadingTimerRef.current);
-      loadingTimerRef.current = null;
-    }
     setIsLoading(false);
     setParseError(null);
-    setRecords([]);
-    setCanRenderChart(false);
-    setCanRenderWordcloud(false);
-    setChartMissingParams([]);
-    setWordcloudMissingParams([]);
+    setRawPayload(null);
+    setAnalysis(null);
+    setSourceNotice("");
     setTableQuery("");
   };
 
@@ -373,28 +371,22 @@ export function TechnostressDashboard() {
     try {
       const text = await file.text();
       const parsed = JSON.parse(text) as unknown;
-      runWithLoading(() =>
-        applyParsedJson(parsed, `Data dimuat dari berkas ${file.name}.`),
-      );
+      await submitPayload(parsed, `Data dimuat dari berkas ${file.name}.`);
     } catch {
-      runWithLoading(() => setParseError("Format berkas JSON tidak valid."));
+      setParseError("Format berkas JSON tidak valid.");
     }
   };
 
-  const handleProcessRawJson = () => {
+  const handleProcessRawJson = async () => {
     if (!rawJson.trim()) {
       setParseError("Tempelkan teks JSON terlebih dahulu sebelum memproses.");
       return;
     }
     try {
       const parsed = JSON.parse(rawJson) as unknown;
-      runWithLoading(() =>
-        applyParsedJson(parsed, "Data dimuat dari input teks JSON."),
-      );
+      await submitPayload(parsed, "Data dimuat dari input teks JSON.");
     } catch {
-      runWithLoading(() =>
-        setParseError("Gagal mem-parsing JSON. Periksa sintaks JSON Anda."),
-      );
+      setParseError("Gagal mem-parsing JSON. Periksa sintaks JSON Anda.");
     }
   };
 
@@ -413,10 +405,11 @@ export function TechnostressDashboard() {
         setParseError(
           `Endpoint API merespons dengan status ${response.status}.`,
         );
+        setIsLoading(false);
         return;
       }
       const parsed = (await response.json()) as unknown;
-      applyParsedJson(
+      await submitPayload(
         parsed,
         `Data berhasil dimuat dari endpoint ${targetUrl}.`,
       );
@@ -424,84 +417,87 @@ export function TechnostressDashboard() {
       setParseError(
         "Gagal menghubungi endpoint API. Periksa URL atau pastikan endpoint mengizinkan akses dari browser (CORS).",
       );
-    } finally {
       setIsLoading(false);
     }
   };
 
-  const total = records.length;
-  const highCount = records.filter((r) => r.kategori === "Tinggi").length;
-  const medCount = records.filter((r) => r.kategori === "Sedang").length;
-  const lowCount = records.filter((r) => r.kategori === "Rendah").length;
+  const students = React.useMemo(
+    () => analysis?.students ?? [],
+    [analysis?.students],
+  );
+  const summary = analysis?.summary;
+  const total = summary?.total_records ?? students.length;
+  const stressCounts = summary?.stress_counts ?? {};
+  const highCount =
+    stressCounts.Tinggi ??
+    students.filter((r) => r.kategori === "Tinggi").length;
+  const medCount =
+    stressCounts.Sedang ??
+    students.filter((r) => r.kategori === "Sedang").length;
+  const lowCount =
+    stressCounts.Rendah ??
+    students.filter((r) => r.kategori === "Rendah").length;
+
+  const canRenderChart = summary?.can_render_chart ?? false;
+  const canRenderWordcloud = summary?.can_render_wordcloud ?? false;
+  const chartMissingParams = summary?.chart_missing_params ?? [];
+  const wordcloudMissingParams = summary?.wordcloud_missing_params ?? [];
 
   const pct = (count: number) =>
     total > 0 ? `${Math.round((count / total) * 1000) / 10}%` : "0%";
 
+  const searchedStudents = React.useMemo(() => {
+    const q = tableQuery.trim().toLowerCase();
+    if (!q) return students;
+    return students.filter(
+      (row) =>
+        row.id.toLowerCase().includes(q) ||
+        row.name.toLowerCase().includes(q) ||
+        (row.essay_text ?? "").toLowerCase().includes(q),
+    );
+  }, [students, tableQuery]);
+
   const filteredAndSorted = React.useMemo(() => {
-    const filtered = records.filter(
+    const filtered = students.filter(
       (r) => r.kategori && selectedCategories.includes(r.kategori),
     );
-    return [...filtered].sort((a, b) => {
-      if (sortOrder === "desc") {
-        return (b.kalkulasi ?? 0) - (a.kalkulasi ?? 0);
-      }
-      if (sortOrder === "asc") {
-        return (a.kalkulasi ?? 0) - (b.kalkulasi ?? 0);
-      }
-      return a.name.localeCompare(b.name, "id");
-    });
-  }, [records, selectedCategories, sortOrder]);
+    return [...filtered].sort((a, b) =>
+      sortOrder === "desc"
+        ? (b.kalkulasi ?? 0) - (a.kalkulasi ?? 0)
+        : (a.kalkulasi ?? 0) - (b.kalkulasi ?? 0),
+    );
+  }, [students, selectedCategories, sortOrder]);
 
   const highStudents = React.useMemo(
-    () => records.filter((r) => r.kategori === "Tinggi"),
-    [records],
+    () => students.filter((r) => r.kategori === "Tinggi"),
+    [students],
   );
   const medStudents = React.useMemo(
-    () => records.filter((r) => r.kategori === "Sedang"),
-    [records],
+    () => students.filter((r) => r.kategori === "Sedang"),
+    [students],
   );
   const lowStudents = React.useMemo(
-    () => records.filter((r) => r.kategori === "Rendah"),
-    [records],
+    () => students.filter((r) => r.kategori === "Rendah"),
+    [students],
   );
 
-  const debouncedStopwords = useDebouncedValue(customStopwords, 300);
-
-  const highFreqs = React.useMemo(
-    () =>
-      extractFrequencies(
-        records,
-        "Tinggi",
-        ngramMode,
-        debouncedStopwords,
-        maxWords,
-      ),
-    [records, ngramMode, debouncedStopwords, maxWords],
-  );
-
-  const lowFreqs = React.useMemo(
-    () =>
-      extractFrequencies(
-        records,
-        "Rendah",
-        ngramMode,
-        debouncedStopwords,
-        maxWords,
-      ),
-    [records, ngramMode, debouncedStopwords, maxWords],
-  );
+  const highNgrams = analysis?.top_ngrams.high ?? [];
+  const mediumNgrams =
+    analysis?.top_ngrams.medium ?? analysis?.top_ngrams.sedang ?? [];
+  const lowNgrams = analysis?.top_ngrams.low ?? [];
+  const wordclouds = analysis?.wordclouds ?? {};
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         eyebrow="Ruang kerja · Analitik"
         title="Technostress Siswa"
-        description="Dashboard visualisasi tingkat stres teknologi dan analisis kata kunci esai siswa berbasis payload JSON."
+        description="Dashboard visualisasi tingkat stres teknologi dan analisis kata kunci esai siswa berbasis layanan analitik."
         actions={
           <Button
             variant="secondary"
             onClick={handleClearData}
-            disabled={isLoading || (records.length === 0 && !parseError)}
+            disabled={isLoading || (!analysis && !parseError)}
           >
             <Trash2Icon aria-hidden="true" className="size-4" />
             Kosongkan
@@ -509,11 +505,14 @@ export function TechnostressDashboard() {
         }
       />
 
-      {/* Panel Sumber Data (menggantikan sidebar Streamlit) */}
+      {/* Panel Sumber Data */}
       <Card>
         <CardHeader>
           <div className="flex items-center gap-2">
-            <Upload aria-hidden="true" className="size-4 text-primary-500" />
+            <UploadCloudIcon
+              aria-hidden="true"
+              className="size-4 text-primary-500"
+            />
             <CardTitle>Unggah Sumber Data</CardTitle>
           </div>
         </CardHeader>
@@ -563,12 +562,16 @@ export function TechnostressDashboard() {
                   <Textarea
                     id="technostress-json-paste"
                     rows={4}
-                    placeholder='{"data": [{"id": "S-001", "name": "Budi", "post_date": "2026-11-20", "kalkulasi": 4.2, "kategori": "Tinggi", "essay_1": "..."}]}'
+                    placeholder='{"data": [{"id": "RES-001", "name": "Aditya Pratama", "post_date": "2026-10-22 08:30:00", "kalkulasi": 4.3, "kategori": "Stress tinggi", "essay_1": "..."}]}'
                     value={rawJson}
                     onChange={(e) => setRawJson(e.target.value)}
                   />
                   <div className="flex justify-end">
-                    <Button type="button" onClick={handleProcessRawJson}>
+                    <Button
+                      type="button"
+                      onClick={handleProcessRawJson}
+                      disabled={isLoading}
+                    >
                       <UploadIcon aria-hidden="true" className="size-4" />
                       Proses JSON
                     </Button>
@@ -619,9 +622,21 @@ export function TechnostressDashboard() {
               </p>
               <p className="text-body text-muted-foreground">{parseError}</p>
             </div>
+            <div className="flex flex-wrap justify-center gap-2 pt-1">
+              <Button variant="secondary" onClick={handleClearData}>
+                Reset State
+              </Button>
+              <Button
+                onClick={handleFetchApi}
+                disabled={isLoading || !apiUrl.trim()}
+              >
+                <GlobeIcon aria-hidden="true" className="size-4" />
+                Tarik Data API
+              </Button>
+            </div>
           </CardContent>
         </Card>
-      ) : records.length === 0 ? (
+      ) : !analysis ? (
         <EmptyState
           icon={DatabaseIcon}
           title="Belum ada data technostress"
@@ -655,7 +670,7 @@ export function TechnostressDashboard() {
               </div>
               <CardDescription>
                 Sebaran tingkat stres siswa berdasarkan nilai kalkulasi
-                kuesioner numerik (skala Likert 1.00–5.00) dan kategorinya.
+                kuesioner numerik (skala Likert 1.00–5.00) dan kategori.
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-6">
@@ -702,9 +717,9 @@ export function TechnostressDashboard() {
                     />
                   </div>
 
-                  <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-                    <div className="flex flex-col gap-2">
-                      {/* <Label>Filter</Label> */}
+                  <div className="flex flex-col md:flex-row md:items-end md:justify-between">
+                    <div className="flex flex-col gap-1.5">
+                      {/* <Label>Filter Kategori di Grafik</Label> */}
                       <ChoiceChipGroup
                         multiple
                         value={selectedCategories}
@@ -723,7 +738,8 @@ export function TechnostressDashboard() {
                         </ChoiceChip>
                       </ChoiceChipGroup>
                     </div>
-                    <div className="flex flex-col gap-2 md:w-72">
+
+                    <div className="flex flex-col gap-1.5 md:w-72">
                       {/* <Label>Urutkan Siswa Berdasarkan</Label> */}
                       <Select
                         value={sortOrder}
@@ -739,9 +755,6 @@ export function TechnostressDashboard() {
                             {SORT_LABELS.desc}
                           </SelectItem>
                           <SelectItem value="asc">{SORT_LABELS.asc}</SelectItem>
-                          <SelectItem value="name">
-                            {SORT_LABELS.name}
-                          </SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -787,14 +800,12 @@ export function TechnostressDashboard() {
                               className="grid grid-cols-1 items-center gap-1.5 sm:grid-cols-[200px_1fr_76px] sm:gap-3"
                             >
                               <div className="flex items-center justify-between gap-2 sm:justify-start">
-                                {/* Nama Siswa */}
                                 <span className="truncate text-small-medium text-foreground">
                                   {student.name}
                                 </span>
-                                {/* ID Siswa */}
-                                {/* <span className="shrink-0 text-caption text-muted-foreground">
+                                <span className="shrink-0 text-caption text-muted-foreground">
                                   ({student.id})
-                                </span> */}
+                                </span>
                               </div>
                               <div className="relative h-3 w-full overflow-hidden rounded-full bg-muted">
                                 {/* Garis referensi batas 2.50 (50%) dan 3.50 (70%) */}
@@ -847,7 +858,9 @@ export function TechnostressDashboard() {
                             >
                               <span className="truncate">{s.name}</span>
                               <span className="shrink-0 text-caption text-muted-foreground tabular-nums">
-                                {s.id}
+                                {s.kalkulasi !== undefined
+                                  ? s.kalkulasi.toFixed(2)
+                                  : "-"}
                               </span>
                             </li>
                           ))}
@@ -869,7 +882,9 @@ export function TechnostressDashboard() {
                             >
                               <span className="truncate">{s.name}</span>
                               <span className="shrink-0 text-caption text-muted-foreground tabular-nums">
-                                {s.id}
+                                {s.kalkulasi !== undefined
+                                  ? s.kalkulasi.toFixed(2)
+                                  : "-"}
                               </span>
                             </li>
                           ))}
@@ -891,7 +906,9 @@ export function TechnostressDashboard() {
                             >
                               <span className="truncate">{s.name}</span>
                               <span className="shrink-0 text-caption text-muted-foreground tabular-nums">
-                                {s.id}
+                                {s.kalkulasi !== undefined
+                                  ? s.kalkulasi.toFixed(2)
+                                  : "-"}
                               </span>
                             </li>
                           ))}
@@ -918,8 +935,8 @@ export function TechnostressDashboard() {
               </div>
               <CardDescription>
                 Ekstraksi narasi esai siswa untuk membandingkan kata kunci
-                kendala pada kelompok stres tinggi vs pengalaman belajar pada
-                kelompok stres rendah.
+                kendala pada kelompok stres tinggi, sedang, rendah, serta
+                keseluruhan responden.
               </CardDescription>
             </CardHeader>
             <CardContent className="flex flex-col gap-6">
@@ -984,9 +1001,7 @@ export function TechnostressDashboard() {
                     </div>
 
                     <div className="flex flex-col gap-1.5">
-                      <Label htmlFor="technostress-stopwords">
-                        Stopword Tambahan
-                      </Label>
+                      <Label htmlFor="technostress-stopwords">Stopword</Label>
                       <Input
                         id="technostress-stopwords"
                         className="bg-card"
@@ -998,53 +1013,45 @@ export function TechnostressDashboard() {
                   </div>
 
                   <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                    <div className="flex flex-col gap-3">
-                      <div className="flex items-center justify-between gap-2 rounded-lg border-l-4 border-success-500 bg-success-50 px-3.5 py-2">
-                        <span className="text-small-strong text-success-700">
-                          Kelompok Technostress Rendah (Kepuasan &amp;
-                          Kemudahan)
-                        </span>
-                        <Badge tone="success" size="sm">
-                          {lowFreqs.length} kata/frasa
-                        </Badge>
-                      </div>
-                      <WordCloudCanvas items={lowFreqs} variant="low" />
-                    </div>
-
-                    <div className="flex flex-col gap-3">
-                      <div className="flex items-center justify-between gap-2 rounded-lg border-l-4 border-danger-500 bg-danger-50 px-3.5 py-2">
-                        <span className="text-small-strong text-danger-700">
-                          Kelompok Technostress Tinggi (Keluhan &amp; Kendala
-                          Utama)
-                        </span>
-                        <Badge tone="danger" size="sm">
-                          {highFreqs.length} kata/frasa
-                        </Badge>
-                      </div>
-                      <WordCloudCanvas items={highFreqs} variant="high" />
-                    </div>
+                    <WordCloudImageCard
+                      title="Kelompok Technostress Tinggi (Keluhan & Kendala Utama)"
+                      src={wordclouds.Tinggi}
+                      headerClass="border-danger-500 bg-danger-50"
+                      titleClass="text-danger-700"
+                      badgeTone="danger"
+                      badgeLabel={`${highCount} siswa`}
+                    />
+                    <WordCloudImageCard
+                      title="Kelompok Technostress Sedang (Adaptasi & Kendala Ringan)"
+                      src={wordclouds.Sedang}
+                      headerClass="border-primary-500 bg-primary-50"
+                      titleClass="text-primary-700"
+                      badgeTone="primary"
+                      badgeLabel={`${medCount} siswa`}
+                    />
+                    <WordCloudImageCard
+                      title="Kelompok Technostress Rendah (Kepuasan & Kemudahan)"
+                      src={wordclouds.Rendah}
+                      headerClass="border-success-500 bg-success-50"
+                      titleClass="text-success-700"
+                      badgeTone="success"
+                      badgeLabel={`${lowCount} siswa`}
+                    />
+                    <WordCloudImageCard
+                      title="Semua Responden (Gabungan Kata Kunci)"
+                      src={wordclouds.Semua}
+                      headerClass="border-border bg-muted"
+                      titleClass="text-foreground"
+                      badgeTone="neutral"
+                      badgeLabel={`${total} siswa`}
+                    />
                   </div>
 
                   <div className="flex flex-col gap-4 border-t border-border pt-5">
                     <h3 className="text-h3 text-foreground">
-                      Top 10 Frasa/ Kata Kunci Paling Sering Muncul
+                      Top 10 Frasa / Kata Kunci Paling Sering Muncul
                     </h3>
-                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                      <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-body-strong text-foreground">
-                            Top Frasa Stres Rendah
-                          </span>
-                          <Badge tone="success" size="sm">
-                            Positif
-                          </Badge>
-                        </div>
-                        <TopPhrasesChart
-                          items={lowFreqs.slice(0, 10)}
-                          barClass="bg-success-500"
-                          emptyLabel="Belum ada frasa pada kelompok stres rendah."
-                        />
-                      </div>
+                    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
                       <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-body-strong text-foreground">
@@ -1055,9 +1062,41 @@ export function TechnostressDashboard() {
                           </Badge>
                         </div>
                         <TopPhrasesChart
-                          items={highFreqs.slice(0, 10)}
+                          items={highNgrams}
                           barClass="bg-danger-500"
                           emptyLabel="Belum ada frasa pada kelompok stres tinggi."
+                        />
+                      </div>
+
+                      <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-body-strong text-foreground">
+                            Top Frasa Stres Sedang
+                          </span>
+                          <Badge tone="primary" size="sm">
+                            Adaptasi
+                          </Badge>
+                        </div>
+                        <TopPhrasesChart
+                          items={mediumNgrams}
+                          barClass="bg-primary-500"
+                          emptyLabel="Belum ada frasa pada kelompok stres sedang."
+                        />
+                      </div>
+
+                      <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-body-strong text-foreground">
+                            Top Frasa Stres Rendah
+                          </span>
+                          <Badge tone="success" size="sm">
+                            Positif
+                          </Badge>
+                        </div>
+                        <TopPhrasesChart
+                          items={lowNgrams}
+                          barClass="bg-success-500"
+                          emptyLabel="Belum ada frasa pada kelompok stres rendah."
                         />
                       </div>
                     </div>
@@ -1074,7 +1113,7 @@ export function TechnostressDashboard() {
                 <div className="flex flex-col gap-1">
                   <CardTitle>Inspeksi Data Responden Lengkap</CardTitle>
                   <CardDescription>
-                    Menampilkan {records.length} baris data responden beserta
+                    Menampilkan {students.length} baris data responden beserta
                     skor dan ringkasan esai.
                   </CardDescription>
                 </div>
@@ -1110,7 +1149,7 @@ export function TechnostressDashboard() {
                     className="sm:max-w-sm"
                   />
                   <span className="text-small text-muted-foreground">
-                    Menampilkan {searchedRecords.length} dari {records.length}{" "}
+                    Menampilkan {searchedStudents.length} dari {students.length}{" "}
                     responden
                   </span>
                 </div>
@@ -1131,26 +1170,25 @@ export function TechnostressDashboard() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {searchedRecords.length === 0 ? (
+                      {searchedStudents.length === 0 ? (
                         <TableRow>
                           <TableCell
                             colSpan={7}
                             className="py-8 text-center text-body text-muted-foreground"
                           >
                             Tidak ada responden yang cocok dengan pencarian
-                            &ldquo;
-                            {tableQuery.trim()}&rdquo;.
+                            &ldquo;{tableQuery.trim()}&rdquo;.
                           </TableCell>
                         </TableRow>
                       ) : (
-                        searchedRecords.map((row) => (
+                        searchedStudents.map((row) => (
                           <TableRow key={row.id}>
                             <TableCell className="font-medium tabular-nums">
                               {row.id}
                             </TableCell>
                             <TableCell>{row.name}</TableCell>
                             <TableCell className="whitespace-nowrap text-muted-foreground">
-                              {row.post_date}
+                              {row.post_date ?? "-"}
                             </TableCell>
                             <TableCell className="text-right tabular-nums">
                               {row.kalkulasi !== undefined
