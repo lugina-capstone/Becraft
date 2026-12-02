@@ -1,5 +1,6 @@
 import {
   BookOpenIcon,
+  BrainIcon,
   Building2Icon,
   CalendarDaysIcon,
   ChartLineIcon,
@@ -94,6 +95,11 @@ function workspaceNav(isTrainer: boolean): NavSection {
         icon: ClipboardCheckIcon,
       },
       { label: "Laporan", href: "/ruang-kerja/laporan", icon: ChartLineIcon },
+      {
+        label: "Technostress",
+        href: "/ruang-kerja/technostress",
+        icon: BrainIcon,
+      },
     ],
   };
 }
