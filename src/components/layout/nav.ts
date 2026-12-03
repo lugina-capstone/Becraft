@@ -7,6 +7,7 @@ import {
   ClipboardCheckIcon,
   CompassIcon,
   FolderOpenIcon,
+  GraduationCapIcon,
   LandmarkIcon,
   LayoutDashboardIcon,
   ListChecksIcon,
@@ -99,6 +100,11 @@ function workspaceNav(isTrainer: boolean): NavSection {
         label: "Technostress",
         href: "/ruang-kerja/technostress",
         icon: BrainIcon,
+      },
+      {
+        label: "UKK",
+        href: "/ruang-kerja/ukk",
+        icon: GraduationCapIcon,
       },
     ],
   };

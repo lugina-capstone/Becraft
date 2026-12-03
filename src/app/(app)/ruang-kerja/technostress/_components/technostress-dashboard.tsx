@@ -36,6 +36,15 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PageHeader } from "@/components/ui/page-header";
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
+} from "@/components/ui/pagination";
 import { SearchInput } from "@/components/ui/search-input";
 import {
   Select,
@@ -101,6 +110,95 @@ const SORT_LABELS: Record<SortOrder, string> = {
 };
 
 const MAX_WORDS_OPTIONS = ["20", "40", "60", "80", "100", "120"] as const;
+const TABLE_PAGE_SIZE = 10;
+
+function visiblePages(current: number, total: number): Array<number | "gap"> {
+  if (total <= 5) {
+    return Array.from({ length: total }, (_, i) => i + 1);
+  }
+  const pages = new Set<number>([1, total, current]);
+  if (current > 1) pages.add(current - 1);
+  if (current < total) pages.add(current + 1);
+  const sorted = Array.from(pages).sort((a, b) => a - b);
+  const out: Array<number | "gap"> = [];
+  for (let i = 0; i < sorted.length; i++) {
+    if (i > 0 && sorted[i] - sorted[i - 1] > 1) {
+      out.push("gap");
+    }
+    out.push(sorted[i]);
+  }
+  return out;
+}
+
+function TablePaginationBar({
+  page,
+  totalPages,
+  totalItems,
+  onPageChange,
+}: {
+  page: number;
+  totalPages: number;
+  totalItems: number;
+  onPageChange: (next: number) => void;
+}) {
+  if (totalPages <= 1) return null;
+
+  const start = (page - 1) * TABLE_PAGE_SIZE + 1;
+  const end = Math.min(page * TABLE_PAGE_SIZE, totalItems);
+
+  return (
+    <div className="flex flex-col items-center justify-between gap-3 pt-1 sm:flex-row">
+      <span className="text-small text-muted-foreground">
+        Menampilkan {start}–{end} dari {totalItems} responden (Halaman {page}{" "}
+        dari {totalPages})
+      </span>
+      <Pagination className="mx-0 w-auto">
+        <PaginationContent>
+          <PaginationItem>
+            <PaginationPrevious
+              href="#prev"
+              disabled={page <= 1}
+              onClick={(e) => {
+                e.preventDefault();
+                if (page > 1) onPageChange(page - 1);
+              }}
+            />
+          </PaginationItem>
+          {visiblePages(page, totalPages).map((entry, idx) =>
+            entry === "gap" ? (
+              <PaginationItem key={`gap-${idx}`}>
+                <PaginationEllipsis />
+              </PaginationItem>
+            ) : (
+              <PaginationItem key={entry}>
+                <PaginationLink
+                  href={`#page-${entry}`}
+                  isActive={entry === page}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onPageChange(entry);
+                  }}
+                >
+                  {entry}
+                </PaginationLink>
+              </PaginationItem>
+            ),
+          )}
+          <PaginationItem>
+            <PaginationNext
+              href="#next"
+              disabled={page >= totalPages}
+              onClick={(e) => {
+                e.preventDefault();
+                if (page < totalPages) onPageChange(page + 1);
+              }}
+            />
+          </PaginationItem>
+        </PaginationContent>
+      </Pagination>
+    </div>
+  );
+}
 
 function useDebouncedValue<T>(value: T, delayMs = 300): T {
   const [debounced, setDebounced] = React.useState(value);
@@ -275,6 +373,7 @@ export function TechnostressDashboard() {
   >(["Tinggi", "Sedang", "Rendah"]);
   const [showRawTable, setShowRawTable] = React.useState(false);
   const [tableQuery, setTableQuery] = React.useState("");
+  const [tablePage, setTablePage] = React.useState(1);
 
   const debouncedStopwords = useDebouncedValue(customStopwords, 300);
   const skipParamEffectRef = React.useRef(false);
@@ -456,6 +555,20 @@ export function TechnostressDashboard() {
         (row.essay_text ?? "").toLowerCase().includes(q),
     );
   }, [students, tableQuery]);
+
+  const tableTotalPages = Math.max(
+    1,
+    Math.ceil(searchedStudents.length / TABLE_PAGE_SIZE),
+  );
+  const currentTablePage = Math.min(tablePage, tableTotalPages);
+  const paginatedStudents = React.useMemo(
+    () =>
+      searchedStudents.slice(
+        (currentTablePage - 1) * TABLE_PAGE_SIZE,
+        currentTablePage * TABLE_PAGE_SIZE,
+      ),
+    [searchedStudents, currentTablePage],
+  );
 
   const filteredAndSorted = React.useMemo(() => {
     const filtered = students.filter(
@@ -1143,7 +1256,10 @@ export function TechnostressDashboard() {
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                   <SearchInput
                     value={tableQuery}
-                    onChange={(e) => setTableQuery(e.target.value)}
+                    onChange={(e) => {
+                      setTableQuery(e.target.value);
+                      setTablePage(1);
+                    }}
                     placeholder="Cari ID, nama siswa, atau gabungan esai…"
                     aria-label="Cari ID, nama siswa, atau gabungan esai"
                     className="sm:max-w-sm"
@@ -1170,7 +1286,7 @@ export function TechnostressDashboard() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {searchedStudents.length === 0 ? (
+                      {paginatedStudents.length === 0 ? (
                         <TableRow>
                           <TableCell
                             colSpan={7}
@@ -1181,7 +1297,7 @@ export function TechnostressDashboard() {
                           </TableCell>
                         </TableRow>
                       ) : (
-                        searchedStudents.map((row) => (
+                        paginatedStudents.map((row) => (
                           <TableRow key={row.id}>
                             <TableCell className="font-medium tabular-nums">
                               {row.id}
@@ -1216,6 +1332,12 @@ export function TechnostressDashboard() {
                     </TableBody>
                   </Table>
                 </div>
+                <TablePaginationBar
+                  page={currentTablePage}
+                  totalPages={tableTotalPages}
+                  totalItems={searchedStudents.length}
+                  onPageChange={setTablePage}
+                />
               </CardContent>
             )}
           </Card>
