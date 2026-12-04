@@ -122,6 +122,9 @@ export function LandingMotion() {
       if (!target) return;
       event.preventDefault();
       target.scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
+      if (window.location.hash !== `#${id}`) {
+        window.history.pushState(null, "", `#${id}`);
+      }
     };
 
     window.addEventListener("scroll", onScroll, { passive: true });

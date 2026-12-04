@@ -1404,9 +1404,6 @@
   .lp .stepper .ticks {
     width: 16px;
   }
-  .lp .nav-r .login {
-    display: none;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .lp *,
@@ -1416,6 +1413,7 @@
     transition: none !important;
   }
   .lp .rv,
+  .lp.js .rv,
   .lp .tile,
   .lp .hero-cta,
   .lp .ask {
@@ -1563,5 +1561,41 @@
   .lp .t3 .tobj {
     width: 96px;
     height: 77px;
+  }
+}
+.lp .hero-cta {
+  position: relative;
+  z-index: 3;
+}
+.lp .dock {
+  visibility: hidden;
+  transition:
+    0.45s var(--ease-standard),
+    visibility 0s 0.45s;
+}
+.lp .dock.on {
+  visibility: visible;
+  transition:
+    0.45s var(--ease-standard),
+    visibility 0s;
+}
+.lp .stepper {
+  visibility: hidden;
+  transition:
+    transform 0.6s var(--ease-standard),
+    visibility 0s 0.6s;
+}
+.lp .stepper.on {
+  visibility: visible;
+  transition:
+    transform 0.6s var(--ease-standard),
+    visibility 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp .mq {
+    overflow-x: auto;
+  }
+  .lp .mq .chip[aria-hidden] {
+    display: none;
   }
 }
