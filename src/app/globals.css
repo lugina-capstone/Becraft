@@ -56,6 +56,23 @@
   --color-tone-sand-fg: #7a6328;
   --color-tone-navy-fg: #1e3a5f;
 
+  /* Warna aksen landing page (`/`). */
+  --color-landing-bg: #f5f7fb;
+  --color-landing-ink: #0f1f4b;
+  --color-landing-muted: #5b6b8c;
+  --color-landing-line: #e3e8f2;
+  --color-landing-mist: #e6ebf5;
+  --color-landing-navy: #14275f;
+  --color-landing-sky: #c7d5ff;
+  --color-landing-sun: #f6d86b;
+  --color-landing-amber: #f0b429;
+  --color-landing-orange: #e2702a;
+  --color-landing-mint: #bfe3d0;
+  --color-landing-spring: #34d27f;
+  --color-landing-apricot: #f9c9a8;
+  --color-landing-iris: #d9ccf7;
+  --color-landing-violet: #7c5cf0;
+
   /* Text styles "Becraft/*" di Figma. */
   --text-hero: 2.25rem;
   --text-hero--line-height: 1.2;
