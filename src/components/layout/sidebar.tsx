@@ -110,6 +110,7 @@ function SidebarContent({
       <Link
         href={homeHref}
         aria-label="Becraft"
+        onClick={onNavigate}
         className="flex h-10.5 shrink-0 items-center"
       >
         <BecraftLogo variant="sidebar" />
