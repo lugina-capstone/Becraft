@@ -76,9 +76,6 @@ export default async function BerandaPage({
   const user = await requireHomeRole(["PESERTA"]);
   const sp = await searchParams;
   const tab = TABS.find((t) => t.value === param(sp, "tab")) ?? TABS[0]!;
-  const kind =
-    KINDS.find((k) => k.value === param(sp, "jenis"))?.value ?? "semua";
-  const kindParam = kind === "semua" ? undefined : kind;
   const page = pageOf(sp);
 
   const [
@@ -193,6 +190,11 @@ export default async function BerandaPage({
   });
 
   const isEmpty = items.length === 0;
+  // Tanpa acara, pilihan jenis tidak tampil, jadi filter dari URL diabaikan.
+  const kind = isEmpty
+    ? "semua"
+    : (KINDS.find((k) => k.value === param(sp, "jenis"))?.value ?? "semua");
+  const kindParam = kind === "semua" ? undefined : kind;
   const ongoingCount = items.filter((i) => i.phase === "ongoing").length;
   const upcomingCount = items.filter((i) => i.phase === "upcoming").length;
   const finishedCount = items.filter(
