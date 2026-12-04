@@ -2,9 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import {
   afterSignInHref,
+  alreadyRegisteredHref,
+  alreadyRegisteredMessage,
   destinationFor,
   destinationHref,
   safeCallbackPath,
+  signUpRouteOf,
 } from "@/lib/auth-routing";
 
 const member = (
@@ -100,5 +103,34 @@ describe("afterSignInHref", () => {
     expect(
       afterSignInHref({ type: "home", href: "/admin" }, "//evil.test"),
     ).toBe("/admin");
+  });
+});
+
+describe("akun Google yang sudah terdaftar", () => {
+  it("menandai beranda dengan jalur daftar yang dicoba", () => {
+    expect(
+      alreadyRegisteredHref({ type: "home", href: "/beranda" }, "organisasi"),
+    ).toBe("/beranda?terdaftar=organisasi");
+    expect(
+      alreadyRegisteredHref({ type: "status", status: "menunggu" }, "peserta"),
+    ).toBe("/masuk?status=menunggu");
+  });
+
+  it("menjelaskan kenapa formulir daftar tidak muncul", () => {
+    expect(alreadyRegisteredMessage("/beranda", "organisasi")).toMatch(
+      /sudah terdaftar sebagai Peserta/,
+    );
+    expect(alreadyRegisteredMessage("/ruang-kerja", "peserta")).toMatch(
+      /sudah terdaftar di organisasi/,
+    );
+    expect(alreadyRegisteredMessage("/beranda", "peserta")).toMatch(
+      /masuk ke akun yang sudah ada/,
+    );
+  });
+
+  it("hanya menerima jalur yang dikenal", () => {
+    expect(signUpRouteOf("organisasi")).toBe("organisasi");
+    expect(signUpRouteOf("lain")).toBeUndefined();
+    expect(signUpRouteOf(null)).toBeUndefined();
   });
 });

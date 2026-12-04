@@ -185,7 +185,7 @@ function SignUpForm({ googleEnabled }: { googleEnabled: boolean }) {
         <Button type="submit" size="lg" disabled={pending}>
           Daftar sekarang
         </Button>
-        {googleEnabled && <GoogleSignIn label="Daftar dengan Google" />}
+        {googleEnabled && <GoogleSignIn label="Daftar dengan Google" signUp />}
       </form>
       <p className="text-center text-small text-muted-foreground">
         Sudah memiliki akun?{" "}

@@ -44,6 +44,34 @@ export function destinationHref(destination: Destination) {
     : destination.href;
 }
 
+/** Jalur daftar yang dicoba dengan akun Google yang ternyata sudah terdaftar. */
+export type SignUpRoute = "peserta" | "organisasi";
+
+export function signUpRouteOf(value: unknown): SignUpRoute | undefined {
+  return value === "peserta" || value === "organisasi" ? value : undefined;
+}
+
+/** Tujuan akun yang sudah terdaftar; beranda diberi `?terdaftar=` agar alasannya dijelaskan. */
+export function alreadyRegisteredHref(
+  destination: Destination,
+  route: SignUpRoute,
+) {
+  return destination.type === "home"
+    ? `${destination.href}?terdaftar=${route}`
+    : destinationHref(destination);
+}
+
+/** Penjelasan kenapa formulir daftar tidak muncul, sesuai beranda tempat akun itu mendarat. */
+export function alreadyRegisteredMessage(pathname: string, route: SignUpRoute) {
+  const inOrganization = pathname.startsWith("/ruang-kerja");
+  const asParticipant = pathname.startsWith("/beranda");
+  if (asParticipant && route === "organisasi")
+    return "Email ini sudah terdaftar sebagai Peserta. Gunakan email lain untuk mendaftarkan organisasi.";
+  if (inOrganization && route === "peserta")
+    return "Email ini sudah terdaftar di organisasi. Gunakan email lain untuk mendaftar sebagai Peserta.";
+  return "Email ini sudah terdaftar. Anda masuk ke akun yang sudah ada.";
+}
+
 const ORIGIN = "http://becraft.invalid";
 
 /** Alamat tujuan dari `callbackURL` hanya dipakai bila berupa path di aplikasi ini, bukan layar akses akun. */

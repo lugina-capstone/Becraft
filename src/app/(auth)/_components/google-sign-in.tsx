@@ -14,10 +14,13 @@ function GoogleSignIn({
   label,
   callbackURL,
   organizationRoute,
+  signUp,
 }: {
   label: string;
   callbackURL?: string;
   organizationRoute?: "baru" | "gabung";
+  /** Tombol di formulir daftar Peserta: akun yang sudah terdaftar diberi penjelasan. */
+  signUp?: boolean;
 }) {
   const organizationURL =
     organizationRoute && `/daftar/google/organisasi/${organizationRoute}`;
@@ -37,7 +40,9 @@ function GoogleSignIn({
               organizationURL ??
               (callbackURL
                 ? `/masuk/lanjut?callbackURL=${encodeURIComponent(callbackURL)}`
-                : "/masuk/lanjut"),
+                : signUp
+                  ? "/masuk/lanjut?daftar=peserta"
+                  : "/masuk/lanjut"),
             newUserCallbackURL: organizationURL ?? "/daftar/google",
             errorCallbackURL: "/masuk",
           });
