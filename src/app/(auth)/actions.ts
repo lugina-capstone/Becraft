@@ -539,6 +539,8 @@ export async function registerOrganizationWithGoogleAction(
 ): Promise<FormState> {
   const user = await requireUser();
   if (!(await isNewGoogleAccount(user.id))) return NOT_NEW_GOOGLE_ACCOUNT;
+  const limited = await limitAuthAction("signUp");
+  if (limited) return { error: limited };
   const parsed = googleOrganizationSchema.safeParse(input);
   if (!parsed.success) return fieldErrorsOf(parsed.error);
   const { name, organizationName } = parsed.data;
@@ -565,6 +567,8 @@ export async function joinOrganizationWithGoogleAction(
 ): Promise<FormState> {
   const user = await requireUser();
   if (!(await isNewGoogleAccount(user.id))) return NOT_NEW_GOOGLE_ACCOUNT;
+  const limited = await limitAuthAction("signUp");
+  if (limited) return { error: limited };
   const parsed = googleJoinSchema.safeParse(input);
   if (!parsed.success) return fieldErrorsOf(parsed.error);
   const { name, code } = parsed.data;

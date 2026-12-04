@@ -33,6 +33,7 @@ vi.mock("@/lib/session", () => ({ requireUser: mocks.requireUser }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/storage", () => ({ deleteObject: mocks.deleteObject }));
 
+import { limitAuthAction } from "@/lib/auth-rate-limit";
 import {
   createOrganizationAction,
   deleteAccountAction,
@@ -266,6 +267,19 @@ describe("akun Google di jalur organisasi", () => {
       organizationType: expect.any(String),
     });
     expect(mocks.db.organization.create).not.toHaveBeenCalled();
+  });
+
+  it("membatasi jumlah percobaan kode organisasi", async () => {
+    vi.mocked(limitAuthAction).mockResolvedValueOnce(
+      "Terlalu banyak percobaan.",
+    );
+    const result = await joinOrganizationWithGoogleAction({
+      name: "Rina",
+      terms: true,
+      code: "ABC123",
+    });
+    expect(result?.error).toMatch(/Terlalu banyak/);
+    expect(mocks.db.organization.findUnique).not.toHaveBeenCalled();
   });
 
   it("menolak akun yang sudah terdaftar", async () => {
