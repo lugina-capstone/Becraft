@@ -57,6 +57,10 @@ export function signUpFormHref(route: SignUpRoute) {
   return route === "peserta" ? "/daftar" : `/daftar/organisasi/${route}`;
 }
 
+/** Cookie penanda bahwa browser ini baru saja mengklik "Daftar dengan Google". */
+export const GOOGLE_SIGN_UP_COOKIE = "becraft.daftar-google";
+export const GOOGLE_SIGN_UP_COOKIE_PATH = "/masuk/lanjut";
+
 /** Halaman "Lengkapi data" untuk akun Google baru di jalur itu. */
 export function googleCompletionHref(route: SignUpRoute) {
   return route === "peserta"
