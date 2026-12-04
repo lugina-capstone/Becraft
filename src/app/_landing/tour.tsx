@@ -3,6 +3,7 @@ import { CheckIcon } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
+import { JOIN_AS, TONE_CLASS } from "./content";
 import { LandingObject } from "./objects";
 
 function Banner({
@@ -92,28 +93,34 @@ export function LandingTour() {
         <section className="act" id="gabung">
           <div className="wrap">
             <Banner tone="b-sand" label="Gabung">
-              Masuk sekali dengan kode organisasi. Semua acara langsung terbuka.
+              Satu ruang untuk peserta yang belajar dan pengajar yang
+              membimbing.
             </Banner>
             <Feature
-              title="Daftar, masukkan kode dari sekolah atau lembaga, dan kamu langsung jadi anggota."
+              title="Daftar gratis sebagai peserta, atau bergabung sebagai pengajar lewat organisasimu."
               vizClassName="v-sand"
             >
               <div className="ui">
-                <small>Kode organisasi</small>
-                <div className="code">
-                  {"BC7K2M".split("").map((char, i) => (
-                    <b key={i}>{char}</b>
+                <small>Daftar sebagai</small>
+                <div className="pick">
+                  {JOIN_AS.map((item) => (
+                    <div key={item.title}>
+                      <span className={TONE_CLASS[item.tone]}>
+                        <LandingObject name={item.object} />
+                      </span>
+                      <p>
+                        {item.title}
+                        <em>{item.note}</em>
+                      </p>
+                      <CheckIcon className="size-4.5" strokeWidth={2.6} />
+                    </div>
                   ))}
-                </div>
-                <div className="okline">
-                  <CheckIcon className="size-4.5" strokeWidth={2.6} />
-                  Bergabung ke organisasi
                 </div>
               </div>
             </Feature>
             <Feature
               flip
-              title="Pilih acara yang dibuka guru atau trainer, sendiri atau bersama kelompok."
+              title="Peserta memilih acara dan materi yang dibuka pengajar, sendiri atau bersama kelompok."
               vizClassName="v-lilac"
             >
               <div className="stack">
@@ -176,11 +183,10 @@ export function LandingTour() {
               </div>
             </Feature>
             <Feature
-              title="Guru menilai dengan rubrik, memberi catatan, dan bisa meminta revisi."
+              title="Pengajar menilai dengan rubrik, memberi catatan, dan bisa meminta revisi."
               vizClassName="v-peach"
             >
-              <Pointer label="Guru" className="c-guru" />
-              <Pointer label="Asesor" className="c-asesor" />
+              <Pointer label="Pengajar" className="c-guru" />
               <div className="ui">
                 <small>Rubrik penilaian</small>
                 <div className="rub">

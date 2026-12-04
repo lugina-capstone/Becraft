@@ -14,7 +14,7 @@ export const HERO_PROMPTS = [
 ];
 
 export const STATEMENT =
-  "Becraft adalah ruang belajar berbasis proyek. Ikuti acara, kerjakan tiap milestone, terima nilai dan umpan balik, lalu bawa pulang portofolio dan sertifikat.";
+  "Becraft adalah ruang belajar berbasis proyek. Pengajar menyusun acara dan materi, peserta mengerjakan tiap milestone, menerima nilai dan umpan balik, lalu membawa pulang portofolio dan sertifikat.";
 
 type Tone = "blue" | "sun" | "apricot" | "iris" | "mint" | "navy";
 
@@ -81,22 +81,37 @@ export const ROLES: {
     object: "peserta",
   },
   {
-    title: "Guru / Asesor",
-    note: "Buat acara, nilai dengan rubrik, unduh laporan",
+    title: "Pengajar",
+    note: "Buat acara dan materi, nilai dengan rubrik, unduh laporan",
     tone: "mint",
     object: "pengajar",
-  },
-  {
-    title: "Trainer",
-    note: "Susun materi dan lampirkan ke acara",
-    tone: "apricot",
-    object: "materi",
   },
   {
     title: "Admin organisasi",
     note: "Kelola anggota, peran, dan kode organisasi",
     tone: "iris",
     object: "organisasi",
+  },
+];
+
+/** Dua pengguna utama pada babak "Gabung". */
+export const JOIN_AS: {
+  title: string;
+  note: string;
+  tone: Tone;
+  object: LandingObjectName;
+}[] = [
+  {
+    title: "Peserta",
+    note: "Ikut acara dan akses materi",
+    tone: "blue",
+    object: "peserta",
+  },
+  {
+    title: "Pengajar",
+    note: "Buat acara dan materi untuk peserta",
+    tone: "mint",
+    object: "pengajar",
   },
 ];
 
@@ -158,8 +173,7 @@ export const FOOTER_COLUMNS = [
     title: "Peran",
     links: [
       { href: "#peran", label: "Peserta" },
-      { href: "#peran", label: "Guru / Asesor" },
-      { href: "#peran", label: "Trainer" },
+      { href: "#peran", label: "Pengajar" },
       { href: "#peran", label: "Admin organisasi" },
     ],
   },

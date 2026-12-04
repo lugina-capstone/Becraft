@@ -103,8 +103,7 @@ export function LandingClosing() {
       <Pointer className="c-end-b" />
       <h2 className="rv">Proyek pertamamu tinggal satu klik lagi.</h2>
       <p className="rv d1">
-        Buat akun, masukkan kode organisasi, dan mulai kerjakan milestone
-        pertama.
+        Buat akun gratis, pilih acara, dan mulai kerjakan milestone pertama.
       </p>
       <Link className="pill p-blue rv d2" href="/daftar">
         Daftar gratis
