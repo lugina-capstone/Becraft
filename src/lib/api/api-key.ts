@@ -3,7 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 export const API_KEY_PREFIX = "bu_";
 
 /** Scope izin API key. Tambahkan scope baru bersama endpoint yang membutuhkannya. */
-export const apiScopes = ["health:read"] as const;
+export const apiScopes = ["health:read", "assessments:ui-ux:read"] as const;
 
 export type ApiScope = (typeof apiScopes)[number];
 

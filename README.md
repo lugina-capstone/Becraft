@@ -271,14 +271,15 @@ Di kode server, pakai `@/lib/storage` (`createUploadUrl`, `createDownloadUrl`, `
 Endpoint untuk tim FOMO dan COMMIT. Dokumentasi OpenAPI ada di `/api/v1/openapi.json`.
 
 - **Autentikasi:** header `Authorization: Bearer <API key>`. Key berawalan `bu_`; database hanya menyimpan hash SHA-256 dan 11 karakter awalnya.
-- **Scope:** setiap endpoint membutuhkan satu scope (`apiScopes` di `@/lib/api/api-key`). Saat ini hanya `health:read`.
+- **Scope:** setiap endpoint berautentikasi membutuhkan scope sendiri (`apiScopes` di `@/lib/api/api-key`).
 - **Rate limit:** default 60 request per menit per API key, bisa diubah per key. Setiap respons memuat `X-RateLimit-Limit`, `X-RateLimit-Remaining`, dan `X-RateLimit-Reset`; jika terlampaui, dibalas 429 dengan `Retry-After`.
 - **Error:** semua error berbentuk `{ "error": { "code", "message" } }`.
 
-| Endpoint                   | Scope         | Fungsi                       |
-| -------------------------- | ------------- | ---------------------------- |
-| `GET /api/v1/health`       | `health:read` | Cek koneksi dan API key      |
-| `GET /api/v1/openapi.json` | -             | Dokumentasi OpenAPI (publik) |
+| Endpoint                        | Scope                    | Fungsi                                                                     |
+| ------------------------------- | ------------------------ | -------------------------------------------------------------------------- |
+| `GET /api/v1/health`            | `health:read`            | Cek koneksi dan API key                                                    |
+| `GET /api/v1/openapi.json`      | -                        | Dokumentasi OpenAPI (publik)                                               |
+| `GET /api/v1/assessments/ui-ux` | `assessments:ui-ux:read` | [Draft QA ekspor nilai tugas UI/UX untuk COMMIT](docs/commit-ui-ux-api.md) |
 
 | Script                                           | Fungsi                                                               |
 | ------------------------------------------------ | -------------------------------------------------------------------- |
