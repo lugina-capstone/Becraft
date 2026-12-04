@@ -612,6 +612,16 @@ export async function signOutToSignUpAction() {
   redirect("/daftar");
 }
 
+/** Dari "Lengkapi data" jalur organisasi: keluar lalu kembali ke formulir jalur yang sama. */
+export async function signOutToOrganizationSignUpAction(route: unknown) {
+  const user = await requireUser();
+  await auth.api.signOut({ headers: await headers() });
+  await db.user.deleteMany({
+    where: { id: user.id, ...NEW_GOOGLE_ACCOUNT },
+  });
+  redirect(`/daftar/organisasi/${route === "gabung" ? "gabung" : "baru"}`);
+}
+
 export async function forgotPasswordAction(input: unknown): Promise<FormState> {
   const parsed = forgotPasswordSchema.safeParse(input);
   if (!parsed.success) return fieldErrorsOf(parsed.error);

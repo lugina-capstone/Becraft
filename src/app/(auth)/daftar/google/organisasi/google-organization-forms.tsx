@@ -18,8 +18,7 @@ import {
   joinOrganizationWithGoogleAction,
   registerOrganizationWithGoogleAction,
   setOrganizationLogoAction,
-  signOutAction,
-  signOutToSignUpAction,
+  signOutToOrganizationSignUpAction,
 } from "@/app/(auth)/actions";
 import { ConnectedAccount } from "@/app/(auth)/daftar/google/google-profile-form";
 import { SubmittedScreen } from "@/app/(auth)/daftar/organisasi/baru/organization-form";
@@ -63,30 +62,20 @@ function NameField({
   );
 }
 
-/** Keluar dari akun Google ini; akun yang belum lengkap ikut dihapus bila beralih ke formulir email. */
-function OtherAccountLinks() {
+/** Keluar dari akun Google ini dan kembali ke formulir jalur yang sama; akun yang belum lengkap dihapus. */
+function OtherAccountLink({ route }: { route: "baru" | "gabung" }) {
   return (
-    <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-      <form action={signOutAction}>
-        <button
-          type="submit"
-          className="text-small-strong text-primary-500 hover:underline"
-        >
-          Gunakan akun Google lain
-        </button>
-      </form>
-      <span aria-hidden="true" className="text-small text-subtle">
-        ·
-      </span>
-      <form action={signOutToSignUpAction}>
-        <button
-          type="submit"
-          className="text-small-medium text-muted-foreground hover:underline"
-        >
-          Daftar lewat formulir email
-        </button>
-      </form>
-    </div>
+    <form
+      action={signOutToOrganizationSignUpAction.bind(null, route)}
+      className="flex justify-center"
+    >
+      <button
+        type="submit"
+        className="text-small-strong text-primary-500 hover:underline"
+      >
+        Gunakan akun Google lain atau formulir email
+      </button>
+    </form>
   );
 }
 
@@ -173,7 +162,7 @@ function GoogleOrganizationForm({ name: initialName, email }: Account) {
           Kirim pengajuan
         </Button>
       </form>
-      <OtherAccountLinks />
+      <OtherAccountLink route="baru" />
     </AuthPanel>
   );
 }
@@ -273,7 +262,7 @@ function GoogleJoinForm({ name: initialName, email }: Account) {
           Gabung ke organisasi
         </Button>
       </form>
-      <OtherAccountLinks />
+      <OtherAccountLink route="gabung" />
     </AuthPanel>
   );
 }
