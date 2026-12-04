@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
     teamInvite: { updateMany: vi.fn() },
     certificate: { deleteMany: vi.fn() },
     gradeDraft: { deleteMany: vi.fn() },
-    user: { update: vi.fn() },
+    user: { update: vi.fn(), count: vi.fn() },
     file: { delete: vi.fn() },
     enrollment: { count: vi.fn() },
     $transaction: vi.fn(),
@@ -30,12 +30,15 @@ vi.mock("@/lib/notifications", () => ({
   notifyOrganizationAdmins: vi.fn(),
 }));
 vi.mock("@/lib/session", () => ({ requireUser: mocks.requireUser }));
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/storage", () => ({ deleteObject: mocks.deleteObject }));
 
 import {
   createOrganizationAction,
   deleteAccountAction,
   joinOrganizationAction,
+  joinOrganizationWithGoogleAction,
+  registerOrganizationWithGoogleAction,
 } from "@/app/(auth)/actions";
 
 beforeEach(() => {
@@ -180,5 +183,102 @@ describe("deleteAccountAction", () => {
     });
     expect((await deleteAccountAction(input))?.error).toMatch(/Hapus akun/);
     expect(mocks.db.$transaction).not.toHaveBeenCalled();
+  });
+});
+
+describe("akun Google di jalur organisasi", () => {
+  const organization = {
+    name: " Rina ",
+    terms: true,
+    organizationType: "LEMBAGA",
+    organizationName: "Lembaga Kursus Rina",
+  };
+
+  beforeEach(() => {
+    mocks.requireUser.mockResolvedValue({
+      id: "google",
+      email: "rina@gmail.com",
+      membership: null,
+    });
+    mocks.db.user.count.mockResolvedValue(1);
+    mocks.db.organization.create.mockResolvedValue({ id: "org" });
+  });
+
+  it("akun Google baru mendaftarkan organisasi tanpa kata sandi dan OTP", async () => {
+    const result = await registerOrganizationWithGoogleAction(organization);
+    expect(result).toEqual({ ok: true, email: "rina@gmail.com" });
+    expect(mocks.db.organization.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          name: "Lembaga Kursus Rina",
+          contactEmail: "rina@gmail.com",
+          members: {
+            create: { userId: "google", role: "TRAINER", isAdmin: true },
+          },
+        }),
+      }),
+    );
+    expect(mocks.db.user.update).toHaveBeenCalledWith({
+      where: { id: "google" },
+      data: { name: "Rina", profileCompletedAt: expect.any(Date) },
+    });
+  });
+
+  it("akun Google baru bergabung dengan kode organisasi yang aktif", async () => {
+    mocks.db.organization.findUnique.mockResolvedValue({
+      id: "org",
+      status: "APPROVED",
+    });
+    await joinOrganizationWithGoogleAction({
+      name: "Rina",
+      terms: true,
+      code: "abc123",
+    });
+    expect(mocks.db.organization.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { code: "ABC123" } }),
+    );
+    expect(mocks.db.membership.create).toHaveBeenCalledWith({
+      data: { userId: "google", organizationId: "org", role: "GURU" },
+    });
+  });
+
+  it("menolak kode organisasi yang belum disetujui", async () => {
+    mocks.db.organization.findUnique.mockResolvedValue({
+      id: "org",
+      status: "PENDING",
+    });
+    const result = await joinOrganizationWithGoogleAction({
+      name: "Rina",
+      terms: true,
+      code: "ABC123",
+    });
+    expect(result?.fieldErrors?.code).toBeDefined();
+    expect(mocks.db.membership.create).not.toHaveBeenCalled();
+  });
+
+  it("mewajibkan persetujuan ketentuan dan data organisasi", async () => {
+    const result = await registerOrganizationWithGoogleAction({
+      name: "Rina",
+      terms: false,
+    });
+    expect(result.fieldErrors).toMatchObject({
+      terms: expect.any(String),
+      organizationType: expect.any(String),
+    });
+    expect(mocks.db.organization.create).not.toHaveBeenCalled();
+  });
+
+  it("menolak akun yang sudah terdaftar", async () => {
+    mocks.db.user.count.mockResolvedValue(0);
+    const created = await registerOrganizationWithGoogleAction(organization);
+    const joined = await joinOrganizationWithGoogleAction({
+      name: "Rina",
+      terms: true,
+      code: "ABC123",
+    });
+    expect(created.error).toMatch(/sudah terdaftar/);
+    expect(joined?.error).toMatch(/sudah terdaftar/);
+    expect(mocks.db.organization.create).not.toHaveBeenCalled();
+    expect(mocks.db.membership.create).not.toHaveBeenCalled();
   });
 });

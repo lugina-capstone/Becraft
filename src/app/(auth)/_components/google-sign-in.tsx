@@ -6,14 +6,21 @@ import { AuthDivider } from "@/components/layout/auth-panel";
 import { GoogleButton } from "@/components/ui/google-button";
 import { authClient } from "@/lib/auth-client";
 
-/** Tombol Google; akun baru diarahkan ke "Lengkapi Data Google" (AA-03). */
+/**
+ * Tombol Google; akun baru diarahkan ke "Lengkapi Data Google" (AA-03).
+ * Dengan `organizationRoute`, akun baru melengkapi data di jalur organisasi itu.
+ */
 function GoogleSignIn({
   label,
   callbackURL,
+  organizationRoute,
 }: {
   label: string;
   callbackURL?: string;
+  organizationRoute?: "baru" | "gabung";
 }) {
+  const organizationURL =
+    organizationRoute && `/daftar/google/organisasi/${organizationRoute}`;
   const [pending, setPending] = React.useState(false);
   return (
     <>
@@ -25,10 +32,13 @@ function GoogleSignIn({
           setPending(true);
           const { error } = await authClient.signIn.social({
             provider: "google",
-            callbackURL: callbackURL
-              ? `/masuk/lanjut?callbackURL=${encodeURIComponent(callbackURL)}`
-              : "/masuk/lanjut",
-            newUserCallbackURL: "/daftar/google",
+            // Halaman jalur organisasi sendiri yang mengalihkan akun lama ke berandanya.
+            callbackURL:
+              organizationURL ??
+              (callbackURL
+                ? `/masuk/lanjut?callbackURL=${encodeURIComponent(callbackURL)}`
+                : "/masuk/lanjut"),
+            newUserCallbackURL: organizationURL ?? "/daftar/google",
             errorCallbackURL: "/masuk",
           });
           if (error) setPending(false);

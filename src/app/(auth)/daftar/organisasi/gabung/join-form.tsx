@@ -6,6 +6,7 @@ import * as React from "react";
 import { toast } from "sonner";
 
 import { BackButton, BackLink } from "@/app/(auth)/_components/back-link";
+import { GoogleSignIn } from "@/app/(auth)/_components/google-sign-in";
 import {
   OTP_ORGANIZATION_FOOTER,
   OtpStep,
@@ -27,7 +28,7 @@ import { InputWithIcon } from "@/components/ui/input";
 import { ORG_TYPES } from "@/components/ui/org-type-selected";
 import type { OrganizationType } from "@/generated/prisma/enums";
 
-type CodeCheck =
+export type CodeCheck =
   { valid: true; name: string; type: OrganizationType } | { valid: false };
 
 const INVALID_CODE =
@@ -61,7 +62,7 @@ function OrganizationPreview({
   );
 }
 
-function JoinForm() {
+function JoinForm({ googleEnabled }: { googleEnabled: boolean }) {
   const [values, setValues] = React.useState({
     name: "",
     email: "",
@@ -207,6 +208,12 @@ function JoinForm() {
           Lanjut verifikasi email
           <ArrowRightIcon aria-hidden="true" />
         </Button>
+        {googleEnabled && (
+          <GoogleSignIn
+            label="Daftar dengan Google"
+            organizationRoute="gabung"
+          />
+        )}
       </form>
       <p className="text-center text-small text-muted-foreground">
         Belum punya organisasi?{" "}
@@ -221,4 +228,4 @@ function JoinForm() {
   );
 }
 
-export { JoinForm };
+export { INVALID_CODE, JoinForm, OrganizationPreview };

@@ -13,6 +13,7 @@ import * as React from "react";
 import { toast } from "sonner";
 
 import { BackButton, BackLink } from "@/app/(auth)/_components/back-link";
+import { GoogleSignIn } from "@/app/(auth)/_components/google-sign-in";
 import { uploadOrganizationLogo } from "@/app/(auth)/_components/logo-picker";
 import {
   OrganizationFields,
@@ -157,7 +158,7 @@ function SubmittedScreen({
   );
 }
 
-function OrganizationForm() {
+function OrganizationForm({ googleEnabled }: { googleEnabled: boolean }) {
   const [personal, setPersonal] = React.useState({
     name: "",
     email: "",
@@ -297,6 +298,9 @@ function OrganizationForm() {
           Lanjut verifikasi email
           <ArrowRightIcon aria-hidden="true" />
         </Button>
+        {googleEnabled && (
+          <GoogleSignIn label="Daftar dengan Google" organizationRoute="baru" />
+        )}
       </form>
       <p className="text-center text-small text-muted-foreground">
         Sudah punya kode organisasi?{" "}

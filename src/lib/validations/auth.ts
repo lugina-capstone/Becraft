@@ -72,6 +72,17 @@ export const registerOrganizationSchema = signUpSchema.extend(
   organizationDataSchema.shape,
 );
 
+/** Akun Google baru di jalur organisasi: tanpa email dan kata sandi. */
+export const googleOrganizationSchema = z
+  .object({ name, terms })
+  .extend(organizationDataSchema.shape);
+
+export const googleJoinSchema = z.object({
+  name,
+  terms,
+  code: organizationCodeSchema,
+});
+
 export const forgotPasswordSchema = z.object({ email });
 
 export const resetPasswordSchema = z
