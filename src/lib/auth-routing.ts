@@ -45,6 +45,30 @@ export function destinationHref(destination: Destination) {
     : destination.href;
 }
 
+/** Formulir tempat "Daftar dengan Google" diklik. */
+export type SignUpRoute = "peserta" | "baru" | "gabung";
+
+export function signUpRouteOf(value: unknown): SignUpRoute | undefined {
+  return value === "peserta" || value === "baru" || value === "gabung"
+    ? value
+    : undefined;
+}
+
+export function signUpFormHref(route: SignUpRoute) {
+  return route === "peserta" ? "/daftar" : `/daftar/organisasi/${route}`;
+}
+
+/** Cookie penanda bahwa browser ini baru saja mengklik "Daftar dengan Google". */
+export const GOOGLE_SIGN_UP_COOKIE = "becraft.daftar-google";
+export const GOOGLE_SIGN_UP_COOKIE_PATH = "/masuk/lanjut";
+
+/** Halaman "Lengkapi data" untuk akun Google baru di jalur itu. */
+export function googleCompletionHref(route: SignUpRoute) {
+  return route === "peserta"
+    ? "/daftar/google"
+    : `/daftar/google/organisasi/${route}`;
+}
+
 const ORIGIN = "http://becraft.invalid";
 
 /** Alamat tujuan dari `callbackURL` hanya dipakai bila berupa path di aplikasi ini, bukan layar akses akun. */

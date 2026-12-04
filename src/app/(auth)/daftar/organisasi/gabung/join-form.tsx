@@ -6,6 +6,8 @@ import * as React from "react";
 import { toast } from "sonner";
 
 import { BackButton, BackLink } from "@/app/(auth)/_components/back-link";
+import { AlreadyRegisteredAlert } from "@/app/(auth)/_components/already-registered-alert";
+import { GoogleSignIn } from "@/app/(auth)/_components/google-sign-in";
 import {
   OTP_ORGANIZATION_FOOTER,
   OtpStep,
@@ -27,7 +29,7 @@ import { InputWithIcon } from "@/components/ui/input";
 import { ORG_TYPES } from "@/components/ui/org-type-selected";
 import type { OrganizationType } from "@/generated/prisma/enums";
 
-type CodeCheck =
+export type CodeCheck =
   { valid: true; name: string; type: OrganizationType } | { valid: false };
 
 const INVALID_CODE =
@@ -61,7 +63,14 @@ function OrganizationPreview({
   );
 }
 
-function JoinForm() {
+function JoinForm({
+  googleEnabled,
+  alreadyRegistered,
+}: {
+  googleEnabled: boolean;
+  /** "Daftar dengan Google" baru saja ditolak karena emailnya sudah terdaftar. */
+  alreadyRegistered?: boolean;
+}) {
   const [values, setValues] = React.useState({
     name: "",
     email: "",
@@ -127,6 +136,7 @@ function JoinForm() {
         title="Gabung ke organisasi"
         description="Masukkan data diri dan kode organisasi dari admin. Akun langsung aktif sebagai anggota setelah email terverifikasi."
       />
+      {alreadyRegistered && <AlreadyRegisteredAlert />}
       <form
         noValidate
         className="flex flex-col gap-4"
@@ -207,6 +217,9 @@ function JoinForm() {
           Lanjut verifikasi email
           <ArrowRightIcon aria-hidden="true" />
         </Button>
+        {googleEnabled && (
+          <GoogleSignIn label="Daftar dengan Google" signUpRoute="gabung" />
+        )}
       </form>
       <p className="text-center text-small text-muted-foreground">
         Belum punya organisasi?{" "}
@@ -221,4 +234,4 @@ function JoinForm() {
   );
 }
 
-export { JoinForm };
+export { INVALID_CODE, JoinForm, OrganizationPreview };

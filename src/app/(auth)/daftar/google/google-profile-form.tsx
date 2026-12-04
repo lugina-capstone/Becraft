@@ -17,6 +17,25 @@ import { FormField, fieldDescribedBy } from "@/components/ui/form-field";
 import { InputWithIcon } from "@/components/ui/input";
 import { initialsOf } from "@/components/ui/org-logo";
 
+/** Kartu akun Google yang sedang terhubung. */
+function ConnectedAccount({ name, email }: { name: string; email: string }) {
+  return (
+    <div className="flex items-center gap-3 rounded-xl border border-primary-200 bg-primary-50 p-3">
+      <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary-500 text-small-strong text-inverse">
+        {initialsOf(name)}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-body-strong text-foreground">{name}</p>
+        <p className="truncate text-caption text-muted-foreground">{email}</p>
+      </div>
+      <span className="flex items-center gap-1 rounded-md bg-success-50 px-2 py-1 text-caption-strong text-success-600">
+        <CircleCheckIcon aria-hidden="true" className="size-3.5" />
+        Terhubung
+      </span>
+    </div>
+  );
+}
+
 function GoogleProfileForm({
   name: initialName,
   email,
@@ -54,21 +73,7 @@ function GoogleProfileForm({
           </>
         }
       />
-      <div className="flex items-center gap-3 rounded-xl border border-primary-200 bg-primary-50 p-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary-500 text-small-strong text-inverse">
-          {initialsOf(name || initialName)}
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-body-strong text-foreground">
-            {name || initialName}
-          </p>
-          <p className="truncate text-caption text-muted-foreground">{email}</p>
-        </div>
-        <span className="flex items-center gap-1 rounded-md bg-success-50 px-2 py-1 text-caption-strong text-success-600">
-          <CircleCheckIcon aria-hidden="true" className="size-3.5" />
-          Terhubung
-        </span>
-      </div>
+      <ConnectedAccount name={name || initialName} email={email} />
       <form
         noValidate
         className="flex flex-col gap-4"
@@ -143,4 +148,4 @@ function GoogleProfileForm({
   );
 }
 
-export { GoogleProfileForm };
+export { ConnectedAccount, GoogleProfileForm };

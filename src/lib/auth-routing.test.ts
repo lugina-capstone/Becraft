@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   afterSignInHref,
+  googleCompletionHref,
+  signUpFormHref,
+  signUpRouteOf,
   destinationFor,
   destinationHref,
   safeCallbackPath,
@@ -100,5 +103,22 @@ describe("afterSignInHref", () => {
     expect(
       afterSignInHref({ type: "home", href: "/admin" }, "//evil.test"),
     ).toBe("/admin");
+  });
+});
+
+describe("jalur daftar dengan Google", () => {
+  it("hanya menerima jalur yang dikenal", () => {
+    expect(signUpRouteOf("gabung")).toBe("gabung");
+    expect(signUpRouteOf("//evil.test")).toBeUndefined();
+    expect(signUpRouteOf(null)).toBeUndefined();
+  });
+
+  it("memetakan jalur ke formulir dan halaman lengkapi data", () => {
+    expect(signUpFormHref("peserta")).toBe("/daftar");
+    expect(signUpFormHref("baru")).toBe("/daftar/organisasi/baru");
+    expect(googleCompletionHref("peserta")).toBe("/daftar/google");
+    expect(googleCompletionHref("gabung")).toBe(
+      "/daftar/google/organisasi/gabung",
+    );
   });
 });
