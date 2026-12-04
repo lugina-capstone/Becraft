@@ -49,4 +49,31 @@ function CountList({
   );
 }
 
-export { CountBadge, CountList };
+/** Rincian angka berkolom: angka di atas, label di bawah, dipisah garis tipis. */
+function CountColumns({
+  items,
+  className,
+}: {
+  items: { label: string; count: number }[];
+  className?: string;
+}) {
+  return (
+    <dl className={cn("flex divide-x divide-border", className)}>
+      {items.map((item) => (
+        <div
+          key={item.label}
+          className="flex flex-col-reverse px-2.5 first:pl-0 last:pr-0"
+        >
+          <dt className="text-caption whitespace-nowrap text-muted-foreground">
+            {item.label}
+          </dt>
+          <dd className="text-small-strong text-foreground">
+            {item.count.toLocaleString("id-ID")}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+export { CountBadge, CountColumns, CountList };

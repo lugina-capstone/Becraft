@@ -14,7 +14,8 @@ import type { Metadata } from "next";
 import { roleLabels } from "@/lib/rbac";
 import Link from "next/link";
 
-import { CountBadge, CountList } from "@/app/(app)/_components/count-badge";
+import { CountBadge, CountColumns } from "@/app/(app)/_components/count-badge";
+import { SearchParamSelect } from "@/app/(app)/_components/list-controls";
 import { hrefWith, pageOf, param } from "@/app/(app)/_components/href";
 import { ListFooter } from "@/app/(app)/_components/list-footer";
 import { requireHomeRole } from "@/app/(app)/home-guard";
@@ -39,6 +40,11 @@ export const metadata: Metadata = { title: "Beranda" };
 const PATH = "/beranda";
 const PAGE_SIZE = 3;
 
+const KINDS = [
+  { value: "semua", label: "Semua" },
+  { value: "acara", label: "Acara" },
+  { value: "materi", label: "Materi" },
+];
 const TABS: { value: string; label: string; phases: EventPhase[] }[] = [
   { value: "semua", label: "Semua", phases: [] },
   { value: "berlangsung", label: "Berlangsung", phases: ["ongoing"] },
@@ -70,6 +76,9 @@ export default async function BerandaPage({
   const user = await requireHomeRole(["PESERTA"]);
   const sp = await searchParams;
   const tab = TABS.find((t) => t.value === param(sp, "tab")) ?? TABS[0]!;
+  const kind =
+    KINDS.find((k) => k.value === param(sp, "jenis"))?.value ?? "semua";
+  const kindParam = kind === "semua" ? undefined : kind;
   const page = pageOf(sp);
 
   const [
@@ -308,7 +317,7 @@ export default async function BerandaPage({
                   {stat.note}
                 </p>
               ) : (
-                <CountList items={stat.note} className="mt-0.5" />
+                <CountColumns items={stat.note} className="mt-1" />
               )}
             </div>
           </div>
@@ -427,43 +436,58 @@ export default async function BerandaPage({
       ) : (
         <>
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <h2 className="text-h2 text-foreground">Acara yang Anda ikuti</h2>
-            <nav
-              aria-label="Filter acara"
-              className="inline-flex w-fit flex-wrap gap-1 rounded-xl border border-border bg-muted/60 p-1"
-            >
-              {TABS.map((t) => {
-                const count = t.phases.length
-                  ? items.filter((i) => t.phases.includes(i.phase)).length
-                  : items.length;
-                const active = tab.value === t.value;
-                return (
-                  <Link
-                    key={t.value}
-                    href={hrefWith(
-                      PATH,
-                      {},
-                      {
-                        tab: t.value === "semua" ? null : t.value,
-                      },
-                    )}
-                    aria-current={active ? "page" : undefined}
-                    className={cn(
-                      "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-small-medium transition-colors",
-                      active
-                        ? "border-border bg-card font-semibold text-primary-500 shadow-xs"
-                        : "border-transparent text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    {t.label}
-                    <CountBadge count={count} active={active} />
-                  </Link>
-                );
-              })}
-            </nav>
+            <h2 className="text-h2 text-foreground">
+              {kind === "materi"
+                ? "Materi yang Anda ikuti"
+                : "Acara yang Anda ikuti"}
+            </h2>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              {kind !== "materi" && (
+                <nav
+                  aria-label="Filter acara"
+                  className="inline-flex w-fit flex-wrap gap-1 rounded-xl border border-border bg-muted/60 p-1"
+                >
+                  {TABS.map((t) => {
+                    const count = t.phases.length
+                      ? items.filter((i) => t.phases.includes(i.phase)).length
+                      : items.length;
+                    const active = tab.value === t.value;
+                    return (
+                      <Link
+                        key={t.value}
+                        href={hrefWith(
+                          PATH,
+                          { jenis: kindParam },
+                          {
+                            tab: t.value === "semua" ? null : t.value,
+                          },
+                        )}
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                          "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-small-medium transition-colors",
+                          active
+                            ? "border-border bg-card font-semibold text-primary-500 shadow-xs"
+                            : "border-transparent text-muted-foreground hover:text-foreground",
+                        )}
+                      >
+                        {t.label}
+                        <CountBadge count={count} active={active} />
+                      </Link>
+                    );
+                  })}
+                </nav>
+              )}
+              <div className="sm:w-36">
+                <SearchParamSelect
+                  name="jenis"
+                  label="Tampilkan acara atau materi"
+                  options={KINDS}
+                />
+              </div>
+            </div>
           </div>
 
-          {visible.length === 0 ? (
+          {kind === "materi" ? null : visible.length === 0 ? (
             <EmptyState
               icon={CompassIcon}
               title="Belum ada acara di kategori ini"
@@ -734,7 +758,10 @@ export default async function BerandaPage({
                     hrefFor={(p) =>
                       hrefWith(
                         PATH,
-                        { tab: tab.value === "semua" ? undefined : tab.value },
+                        {
+                          tab: tab.value === "semua" ? undefined : tab.value,
+                          jenis: kindParam,
+                        },
                         { page: p },
                       )
                     }
@@ -746,10 +773,14 @@ export default async function BerandaPage({
         </>
       )}
 
-      {(!isEmpty || learningCards.length > 0) && (
+      {(!isEmpty || learningCards.length > 0) && kind !== "acara" && (
         <section className="flex flex-col gap-4">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <h2 className="text-h2 text-foreground">Materi yang Anda ikuti</h2>
+            {(isEmpty || kind !== "materi") && (
+              <h2 className="text-h2 text-foreground">
+                Materi yang Anda ikuti
+              </h2>
+            )}
             <Link
               href="/jelajah?tab=materi"
               className="inline-flex w-fit items-center gap-1 text-small-strong text-primary-500 hover:underline"
