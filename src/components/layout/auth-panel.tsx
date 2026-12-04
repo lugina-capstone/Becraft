@@ -50,7 +50,7 @@ function AuthPanel({
             <div className="flex items-center gap-2.5">
               <BecraftLogo className="[&_svg]:h-7 [&>svg:first-child]:size-7" />
               <span aria-hidden="true" className="text-caption text-subtle">
-                ·
+                |
               </span>
               <span className="text-caption text-subtle">
                 Ruang tumbuh bersama

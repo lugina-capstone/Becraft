@@ -208,8 +208,8 @@ export default async function ParticipantsPage({
         title="Peserta acara"
         description={
           activeMilestone
-            ? `${event.title} · Data difokuskan pada Milestone ${activeMilestone.order} — ${activeMilestone.title}.`
-            : `${event.title} · Kelola data peserta dan respons survei per milestone.`
+            ? `${event.title} | Data difokuskan pada Milestone ${activeMilestone.order} — ${activeMilestone.title}.`
+            : `${event.title} | Kelola data peserta dan respons survei per milestone.`
         }
       />
       <div className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:p-5">
@@ -222,7 +222,7 @@ export default async function ParticipantsPage({
           />
         </div>
         <span className="text-small text-muted-foreground">
-          {event.startsAt ? `${formatDate(event.startsAt)} · ` : ""}
+          {event.startsAt ? `${formatDate(event.startsAt)} | ` : ""}
           Acara {phaseLabel.toLowerCase()}
         </span>
       </div>
@@ -242,7 +242,7 @@ export default async function ParticipantsPage({
       <SectionCard
         title={
           activeMilestone
-            ? `Data peserta · Milestone ${activeMilestone.order}`
+            ? `Data peserta | Milestone ${activeMilestone.order}`
             : "Data peserta per milestone"
         }
         description={
@@ -263,7 +263,7 @@ export default async function ParticipantsPage({
               { value: "semua", label: "Semua milestone" },
               ...milestones.map((m) => ({
                 value: String(m.order),
-                label: `Milestone ${m.order} · ${m.title}`,
+                label: `Milestone ${m.order} | ${m.title}`,
               })),
             ]}
           />
@@ -383,6 +383,7 @@ export default async function ParticipantsPage({
           noun="respons"
           labeledButtons
           hrefFor={(p) => hrefWith(PATH, sp, { page: p })}
+          alwaysShowPagination
         />
       </SectionCard>
       <p className="flex items-start gap-2 text-caption text-muted-foreground">

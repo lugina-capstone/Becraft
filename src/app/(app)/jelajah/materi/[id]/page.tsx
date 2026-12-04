@@ -117,7 +117,7 @@ export default async function MaterialDetailPage({
           <span className="text-small-strong">
             {material.organization.name}
           </span>
-          <span>· Trainer: {material.trainer.name}</span>
+          <span>| Trainer: {material.trainer.name}</span>
         </div>
         <div className="flex flex-wrap gap-2">
           <Badge size="sm" tone="primary" className="bg-card">
@@ -171,7 +171,7 @@ export default async function MaterialDetailPage({
               <div className="flex flex-col gap-0.5">
                 <h2 className="text-h2 text-foreground">Isi materi</h2>
                 <p className="text-caption text-muted-foreground">
-                  {material.sections.length} bagian ·{" "}
+                  {material.sections.length} bagian |{" "}
                   {enrolled
                     ? "sudah terbuka untuk Anda"
                     : "terbuka setelah Anda mengikuti materi"}
@@ -205,7 +205,7 @@ export default async function MaterialDetailPage({
                       <span className="text-caption text-muted-foreground">
                         {sectionKindLabels[kind]}
                         {s.durationMinutes
-                          ? ` · ${s.durationMinutes} menit`
+                          ? ` | ${s.durationMinutes} menit`
                           : ""}
                       </span>
                     </span>
@@ -245,7 +245,7 @@ export default async function MaterialDetailPage({
                 [
                   "Bagian",
                   minutes > 0
-                    ? `${material.sections.length} bagian · ${formatDuration(minutes)}`
+                    ? `${material.sections.length} bagian | ${formatDuration(minutes)}`
                     : `${material.sections.length} bagian`,
                 ],
                 ["Peserta", `${material._count.enrollments} mengikuti`],

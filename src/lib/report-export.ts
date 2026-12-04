@@ -166,7 +166,7 @@ export async function renderReportPdf(
 
       page.drawText(
         truncatePdfText(
-          `Periode: ${periodText} · KKM: ${input.kkm} · Cakupan: ${input.filterSummary}`,
+          `Periode: ${periodText} | KKM: ${input.kkm} | Cakupan: ${input.filterSummary}`,
           regular,
           9,
           usableWidth,
@@ -251,7 +251,7 @@ export async function renderReportPdf(
       cursorY -= kpiH + 14;
 
       const kkmSummary = pdfSafe(
-        `Status KKM: ${input.summary.passedCount} lulus KKM · ${input.summary.belowCount} di bawah KKM · ${input.summary.pendingCount} belum lengkap${
+        `Status KKM: ${input.summary.passedCount} lulus KKM | ${input.summary.belowCount} di bawah KKM | ${input.summary.pendingCount} belum lengkap${
           extraMilestoneCount > 0
             ? ` (Tabel menampilkan 5 milestone pertama; +${extraMilestoneCount} milestone lainnya lengkap pada ekspor Excel)`
             : ""
@@ -432,7 +432,7 @@ export async function renderReportPdf(
           : null;
         const secondaryLabel = [rubricPart, surveyPart]
           .filter(Boolean)
-          .join(" · ");
+          .join(" | ");
 
         page.drawText(
           truncatePdfText(

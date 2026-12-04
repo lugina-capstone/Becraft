@@ -331,10 +331,10 @@ export default async function TeamGradingPage({
             <div className="flex min-w-0 flex-col gap-0.5">
               <h2 className="text-h2 text-foreground">{team.name}</h2>
               <p className="text-small text-label">
-                {orderedMembers.length} anggota · {event.title}
+                {orderedMembers.length} anggota | {event.title}
               </p>
               <p className="text-caption text-muted-foreground">
-                Milestone {milestone.order} · {milestone.title}
+                Milestone {milestone.order} | {milestone.title}
               </p>
             </div>
           </div>
@@ -357,7 +357,7 @@ export default async function TeamGradingPage({
                         : "border-border bg-card text-label hover:bg-muted",
                     )}
                   >
-                    M{m.order} · {m.title}
+                    M{m.order} | {m.title}
                   </Link>
                 );
               })}
@@ -367,7 +367,7 @@ export default async function TeamGradingPage({
 
         <div className="flex flex-col gap-2 border-t border-primary-200/70 pt-4">
           <span className="text-caption-strong text-label">
-            Anggota kelompok · pilih untuk menilai pengumpulannya
+            Anggota kelompok | pilih untuk menilai pengumpulannya
           </span>
           <div className="flex flex-wrap gap-2">
             {memberSummaries.map((item) => {
@@ -440,7 +440,7 @@ export default async function TeamGradingPage({
                   {firstName} telah mengirim perbaikan
                 </h2>
                 <p className="text-small text-label">
-                  Versi {latest.version} · {formatDateTime(latest.submittedAt)}{" "}
+                  Versi {latest.version} | {formatDateTime(latest.submittedAt)}{" "}
                   WIB. Cocokkan pembaruan dengan arahan revisi sebelum mengirim
                   nilai terbaru.
                 </p>
@@ -532,8 +532,8 @@ export default async function TeamGradingPage({
                 key={latest.id}
                 submissionId={latest.id}
                 participantName={member.user.name}
-                milestoneLabel={`Milestone ${milestone.order} · ${milestone.title}`}
-                heading={`Lembar penilaian · ${member.user.name}`}
+                milestoneLabel={`Milestone ${milestone.order} | ${milestone.title}`}
+                heading={`Lembar penilaian | ${member.user.name}`}
                 kkm={event.kkm}
                 canRequestRevision={
                   latest.status === "SUBMITTED" &&
@@ -564,7 +564,7 @@ export default async function TeamGradingPage({
             ) : (
               <section className="flex flex-col gap-1.5 rounded-2xl border border-border bg-card p-5">
                 <h2 className="text-h3 text-foreground">
-                  Nilai · {member.user.name}
+                  Nilai | {member.user.name}
                 </h2>
                 <p className="text-small text-muted-foreground">
                   {latest.grade
@@ -613,12 +613,12 @@ export default async function TeamGradingPage({
                       className="flex flex-col gap-0.5 py-2 first:pt-0 last:pb-0"
                     >
                       <span className="text-small-strong text-foreground">
-                        Versi {v.version} · {formatDateTime(v.submittedAt)} WIB
+                        Versi {v.version} | {formatDateTime(v.submittedAt)} WIB
                       </span>
                       <span className="text-caption text-muted-foreground">
                         {idx === 0
                           ? v.grade
-                            ? `Nilai ${formatScore(v.grade.score)} · Terbaru`
+                            ? `Nilai ${formatScore(v.grade.score)} | Terbaru`
                             : "Pengiriman terbaru"
                           : "Riwayat versi sebelumnya"}
                       </span>

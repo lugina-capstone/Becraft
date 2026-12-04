@@ -12,6 +12,7 @@ import {
   SearchParamInput,
   SearchParamSelect,
 } from "@/app/(app)/_components/list-controls";
+import { CountBadge, CountList } from "@/app/(app)/_components/count-badge";
 import { ListFooter } from "@/app/(app)/_components/list-footer";
 import { ManageEventCard } from "@/app/(app)/ruang-kerja/acara/_components/manage-event-card";
 import { buttonVariants } from "@/components/ui/button";
@@ -149,12 +150,13 @@ export default async function MyEventsPage({
                 scroll={false}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "inline-flex items-center rounded-md px-4 py-2 text-small-medium whitespace-nowrap text-muted-foreground transition-colors outline-none hover:bg-card focus-visible:shadow-focus-ring",
+                  "inline-flex items-center gap-1.5 rounded-md px-4 py-2 text-small-medium whitespace-nowrap text-muted-foreground transition-colors outline-none hover:bg-card focus-visible:shadow-focus-ring",
                   active &&
                     "bg-card text-small-strong text-primary-500 shadow-xs",
                 )}
               >
-                {t.label} · {counts[i]}
+                {t.label}
+                <CountBadge count={counts[i]!} active={active} />
               </Link>
             );
           })}
@@ -181,10 +183,13 @@ export default async function MyEventsPage({
           {total} {tab.value === "draf" ? "draf tersimpan" : tab.noun}
         </p>
         {tab.value === "terbit" && (
-          <p className="text-small text-muted-foreground">
-            {phaseCounts[0]} berlangsung · {phaseCounts[1]} belum dimulai ·{" "}
-            {phaseCounts[2]} berakhir
-          </p>
+          <CountList
+            items={[
+              { label: "Berlangsung", count: phaseCounts[0]! },
+              { label: "Belum dimulai", count: phaseCounts[1]! },
+              { label: "Berakhir", count: phaseCounts[2]! },
+            ]}
+          />
         )}
         {tab.value === "draf" && (
           <p className="text-small text-muted-foreground">
@@ -245,6 +250,7 @@ export default async function MyEventsPage({
           total={total}
           noun="acara"
           hrefFor={(p) => hrefWith(PATH, params, { page: p })}
+          alwaysShowPagination
         />
       </div>
     </div>

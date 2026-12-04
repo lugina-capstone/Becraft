@@ -62,7 +62,7 @@ function ExploreCard({
             {event.organization.name}
             <span className="font-normal text-muted-foreground">
               {" "}
-              · {orgTypeLabel(event.organization.type)}
+              | {orgTypeLabel(event.organization.type)}
             </span>
           </p>
         </div>
@@ -76,7 +76,7 @@ function ExploreCard({
           ) : (
             <span className="ml-auto text-caption text-subtle">
               {event.participantType === "TEAM"
-                ? `Acara tim · maks ${event.maxTeamMembers ?? 1}`
+                ? `Acara tim | maks ${event.maxTeamMembers ?? 1}`
                 : "Pendaftaran mandiri"}
             </span>
           )}

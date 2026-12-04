@@ -75,8 +75,8 @@ function ManageEventCard({
           <Badge tone={PHASE_TONE[phase]}>{eventPhaseLabels[phase]}</Badge>
           <span className="text-caption text-subtle">
             {isDraft
-              ? `${event.milestoneCount} milestone tersimpan · ${event.isTeam ? "Acara tim" : "Milestone berurutan"}`
-              : `${event.milestoneCount} milestone · ${event.isTeam ? "Acara tim" : "Berurutan"} · ${event.participantCount} peserta`}
+              ? `${event.milestoneCount} milestone tersimpan | ${event.isTeam ? "Acara tim" : "Milestone berurutan"}`
+              : `${event.milestoneCount} milestone | ${event.isTeam ? "Acara tim" : "Berurutan"} | ${event.participantCount} peserta`}
           </span>
         </div>
         {event.description && (

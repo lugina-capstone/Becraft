@@ -1,4 +1,10 @@
-import { ArrowUpRightIcon, PlusIcon } from "lucide-react";
+import {
+  ArrowUpRightIcon,
+  CalendarIcon,
+  ClipboardCheckIcon,
+  PlusIcon,
+  UsersIcon,
+} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -8,6 +14,7 @@ import { PhaseBadge } from "@/app/(app)/jelajah/_components/phase-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { Progress } from "@/components/ui/progress";
+import { StatCard } from "@/components/ui/stat-card";
 import { db } from "@/lib/db";
 import { COVER_CLASS, coverToneFor } from "@/lib/event-cover";
 import { eventPhase } from "@/lib/event-rules";
@@ -98,66 +105,50 @@ export default async function RuangKerjaPage() {
           Buat acara
         </Link>
       </div>
-      <section className="grid grid-cols-1 gap-5 rounded-2xl bg-foreground p-6 text-inverse sm:grid-cols-[minmax(0,1.4fr)_repeat(3,minmax(0,1fr))]">
-        <div className="flex flex-col gap-2">
-          <span className="text-overline text-primary-200 uppercase">
-            Belajar, Berkarya, Bertumbuh
-          </span>
-          <h2 className="text-display">
-            {isEmpty ? "Ruang siap dibangun." : "Ruang untuk ide besar."}
-          </h2>
-          <p className="text-small text-inverse/75">
-            {isEmpty
-              ? "Rancang acara pertama dengan milestone belajar, rubrik 1–5, dan sertifikat otomatis."
-              : "Kelola perjalanan belajar dengan lebih terarah, satu milestone dan satu karya pada satu waktu."}
-          </p>
-        </div>
-        {[
-          {
-            value: String(published),
-            label: "Acara terbit",
-            sub:
-              ongoingEvents.length > 0
-                ? `${ongoingEvents.length} sedang berlangsung`
-                : "Belum ada acara aktif",
-          },
-          {
-            value: String(activeParticipants),
-            label: "Peserta aktif",
-            sub:
-              activeParticipants > 0
-                ? "Dalam acara berjalan"
-                : "Menunggu pendaftaran",
-          },
-          {
-            value: String(pendingReview),
-            label: "Tugas perlu diperiksa",
-            sub:
-              pendingReview > 0
-                ? "Rincian di Tugas & Penilaian"
-                : "Belum ada kiriman",
-            href: "/ruang-kerja/tugas",
-          },
-        ].map((s) => (
-          <div
-            key={s.label}
-            className="flex flex-col justify-center gap-1 border-t border-inverse/20 pt-3 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-5"
-          >
-            <span className="text-display">{s.value}</span>
-            <span className="text-small-strong">{s.label}</span>
-            {s.href && pendingReview > 0 ? (
-              <Link
-                href={s.href}
-                className="text-caption text-primary-200 hover:underline"
-              >
-                {s.sub}
-              </Link>
-            ) : (
-              <span className="text-caption text-inverse/65">{s.sub}</span>
-            )}
-          </div>
-        ))}
+      <section className="flex flex-col gap-2 rounded-2xl bg-primary-600 p-5 text-inverse sm:p-7">
+        <span className="text-overline text-primary-100 uppercase">
+          Belajar, Berkarya, Bertumbuh
+        </span>
+        <h2 className="text-display">
+          {isEmpty ? "Ruang siap dibangun." : "Ruang untuk ide besar."}
+        </h2>
+        <p className="max-w-xl text-small text-primary-100">
+          {isEmpty
+            ? "Rancang acara pertama dengan milestone belajar, rubrik 1–5, dan sertifikat otomatis."
+            : "Kelola perjalanan belajar dengan lebih terarah, satu milestone dan satu karya pada satu waktu."}
+        </p>
       </section>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <StatCard
+          icon={CalendarIcon}
+          label="Acara aktif"
+          value={published}
+          delta={
+            ongoingEvents.length > 0
+              ? `${ongoingEvents.length} berlangsung`
+              : undefined
+          }
+        />
+        <StatCard
+          icon={UsersIcon}
+          label="Peserta aktif"
+          value={activeParticipants}
+          tone="success"
+        />
+        <StatCard
+          icon={ClipboardCheckIcon}
+          label="Perlu dinilai"
+          value={pendingReview}
+          delta={
+            pendingReview > 0 ? (
+              <Link href="/ruang-kerja/tugas" className="hover:underline">
+                Lihat tugas
+              </Link>
+            ) : undefined
+          }
+          tone="warning"
+        />
+      </div>
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-h2 text-foreground">
           {isEmpty ? "Belum ada acara" : "Acara Anda"}
@@ -292,7 +283,7 @@ export default async function RuangKerjaPage() {
                 >
                   <span className="text-small-strong">{r.title}</span>
                   <span className="text-muted-foreground">
-                    {r._count.criteria} kriteria · Skala 1–5
+                    {r._count.criteria} kriteria | Skala 1–5
                   </span>
                 </Link>
               </li>

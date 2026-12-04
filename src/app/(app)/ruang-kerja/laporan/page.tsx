@@ -155,7 +155,7 @@ export default async function ReportPage({
           <h2 className="text-h2 text-foreground">{event.title}</h2>
           <p className="text-small text-muted-foreground">
             {event.startsAt && event.endsAt
-              ? `${formatDate(event.startsAt)} – ${formatDate(event.endsAt)} · `
+              ? `${formatDate(event.startsAt)} – ${formatDate(event.endsAt)} | `
               : ""}
             Dibuat {formatDateTime(generatedAt)} WIB
           </p>
@@ -255,7 +255,7 @@ export default async function ReportPage({
         <div className="flex flex-col gap-1 lg:w-72">
           <h2 className="text-h3 text-foreground">Status KKM peserta</h2>
           <p className="text-caption text-muted-foreground">
-            KKM nilai akhir: {event.kkm} · dihitung setelah semua milestone
+            KKM nilai akhir: {event.kkm} | dihitung setelah semua milestone
             dinilai
           </p>
         </div>
@@ -414,6 +414,7 @@ export default async function ReportPage({
                 page: p > 1 ? p : null,
               })}`
             }
+            alwaysShowPagination
           />
         </div>
       </section>

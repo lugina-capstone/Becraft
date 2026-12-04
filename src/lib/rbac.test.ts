@@ -74,7 +74,7 @@ describe("Admin Organisasi (isOrganizationAdmin)", () => {
   });
 
   it("label menggabungkan peran dan Admin Organisasi", () => {
-    expect(accessLabel(access("GURU", true))).toBe("Guru · Admin Organisasi");
+    expect(accessLabel(access("GURU", true))).toBe("Guru | Admin Organisasi");
     expect(accessLabel(access("ASESOR"))).toBe("Asesor");
   });
 });

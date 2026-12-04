@@ -266,6 +266,7 @@ export default async function ManageOrganizationsPage({
           total={total}
           noun="organisasi"
           hrefFor={(p) => hrefWith(PATH, params, { page: p })}
+          alwaysShowPagination
         />
       </SectionCard>
     </div>

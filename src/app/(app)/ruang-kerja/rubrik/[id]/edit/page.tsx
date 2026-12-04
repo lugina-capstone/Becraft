@@ -48,8 +48,8 @@ export default async function EditRubricPage({
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone={rubric.locked ? "warning" : "success"}>
               {rubric.locked
-                ? "Terkunci · disimpan sebagai versi baru"
-                : "Dapat diedit · belum dipakai acara terbit"}
+                ? "Terkunci | disimpan sebagai versi baru"
+                : "Dapat diedit | belum dipakai acara terbit"}
             </Badge>
             <DeleteRubricButton
               rubricId={rubric.id}

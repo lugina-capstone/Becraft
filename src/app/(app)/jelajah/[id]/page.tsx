@@ -177,7 +177,7 @@ export default async function EventDetailPage({
           <span>
             {event.milestones.length} milestone berurutan
             {isTeam
-              ? ` · Acara tim, maks ${event.maxTeamMembers ?? 1} anggota`
+              ? ` | Acara tim, maks ${event.maxTeamMembers ?? 1} anggota`
               : ""}
           </span>
           {event.certificateEnabled && <span>Sertifikat bersyarat</span>}
@@ -299,7 +299,7 @@ export default async function EventDetailPage({
                           className="size-3.5"
                         />
                         {started
-                          ? "Terbuka · Siap dikerjakan"
+                          ? "Terbuka | Siap dikerjakan"
                           : `Terbuka ${wib(event.startsAt)}`}
                       </p>
                     ) : (

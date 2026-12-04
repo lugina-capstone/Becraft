@@ -206,7 +206,7 @@ export function summarizeReportFilters(
     filters.survei !== "semua",
   );
   return {
-    summaryText: parts.join(" · "),
+    summaryText: parts.join(" | "),
     hasActiveFilters,
     activeCount:
       (participant ? 1 : 0) +

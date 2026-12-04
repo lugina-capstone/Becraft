@@ -133,7 +133,7 @@ function GoogleProfileForm({
           </button>
         </form>
         <span aria-hidden="true" className="text-small text-subtle">
-          ·
+          |
         </span>
         <form action={signOutToSignUpAction}>
           <button

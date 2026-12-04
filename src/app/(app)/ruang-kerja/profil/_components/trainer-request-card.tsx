@@ -68,7 +68,7 @@ export function TrainerRequestCard({
       {request?.status === "PENDING" ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Badge tone="warning" size="sm">
-            Trainer · Menunggu persetujuan
+            Trainer | Menunggu persetujuan
           </Badge>
           <Button
             variant="link"

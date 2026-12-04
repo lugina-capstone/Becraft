@@ -395,8 +395,8 @@ export default async function ProgressPage({
         <div className="flex min-w-0 flex-col gap-2">
           <div className="flex flex-wrap items-center gap-2 text-caption text-label">
             <PhaseBadge phase={phase} />
-            {milestones.length} milestone · Berurutan
-            {isTeam && " · Acara tim"}
+            {milestones.length} milestone | Berurutan
+            {isTeam && " | Acara tim"}
           </div>
           <h2 className="text-h2 text-foreground">{event.title}</h2>
           <p className="text-small text-muted-foreground">
@@ -404,7 +404,7 @@ export default async function ProgressPage({
               ? `${formatDate(event.startsAt)} – ${formatDate(event.endsAt)}`
               : "Jadwal belum diatur"}
             {creator
-              ? ` · ${roleLabels[creator.membership?.role ?? "GURU"]}: ${creator.name}`
+              ? ` | ${roleLabels[creator.membership?.role ?? "GURU"]}: ${creator.name}`
               : ""}
           </p>
         </div>
@@ -430,7 +430,7 @@ export default async function ProgressPage({
           value={rows.length}
           delta={
             isTeam
-              ? `${teams.length} kelompok · maks ${event.maxTeamMembers ?? "–"} anggota`
+              ? `${teams.length} kelompok | maks ${event.maxTeamMembers ?? "–"} anggota`
               : phase === "finished"
                 ? `${milestones.length} milestone untuk setiap peserta`
                 : "Total peserta dalam acara"
@@ -478,7 +478,7 @@ export default async function ProgressPage({
                   { value: "semua", label: "Semua milestone" },
                   ...milestones.map((m) => ({
                     value: String(m.order),
-                    label: `Milestone ${m.order} · ${m.title}`,
+                    label: `Milestone ${m.order} | ${m.title}`,
                   })),
                 ]}
               />
@@ -547,7 +547,7 @@ export default async function ProgressPage({
                               {tr.team.name}
                             </span>
                             <span className="text-caption text-muted-foreground">
-                              {tr.memberCount} anggota · Ketua {leaderFirst}
+                              {tr.memberCount} anggota | Ketua {leaderFirst}
                             </span>
                           </div>
                         </div>
@@ -817,7 +817,7 @@ export default async function ProgressPage({
           <ProgressLegend />
           {isTeam && (
             <p className="text-caption text-muted-foreground">
-              Angka = anggota yang sudah mengumpulkan · — = belum tersedia.
+              Angka = anggota yang sudah mengumpulkan | — = belum tersedia.
               Nilai akhir terbit setelah semua milestone dinilai.
             </p>
           )}
@@ -828,6 +828,7 @@ export default async function ProgressPage({
             noun={isTeam ? "kelompok" : "peserta"}
             labeledButtons
             hrefFor={(p) => hrefWith(PATH, sp, { page: p })}
+            alwaysShowPagination
           />
         </div>
       </SectionCard>

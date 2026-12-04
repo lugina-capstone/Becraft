@@ -152,9 +152,9 @@ export default async function MaterialDetailPage({
                 {materialLevelLabels[material.level]}
               </Badge>
               <span>
-                {material.category.name} · {material.sections.length} bagian
+                {material.category.name} | {material.sections.length} bagian
                 {material.publishedAt
-                  ? ` · terbit ${formatDate(material.publishedAt)}`
+                  ? ` | terbit ${formatDate(material.publishedAt)}`
                   : ""}
               </span>
             </div>
@@ -274,7 +274,7 @@ export default async function MaterialDetailPage({
                     {event.creator.membership
                       ? ` (${roleLabels[event.creator.membership.role]})`
                       : ""}{" "}
-                    · {event._count.enrollments} peserta
+                    | {event._count.enrollments} peserta
                   </span>
                 </span>
               </div>
@@ -287,7 +287,7 @@ export default async function MaterialDetailPage({
                 events={orgEvents.map((e) => ({
                   id: e.id,
                   title: e.title,
-                  meta: `${e.creator.name} · ${e._count.enrollments} peserta`,
+                  meta: `${e.creator.name} | ${e._count.enrollments} peserta`,
                 }))}
               />
             )}

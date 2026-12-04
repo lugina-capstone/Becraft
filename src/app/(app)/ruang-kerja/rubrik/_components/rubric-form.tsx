@@ -3,6 +3,7 @@
 import { PlusIcon, Trash2Icon } from "lucide-react";
 import * as React from "react";
 
+import { CountBadge } from "@/app/(app)/_components/count-badge";
 import { SubjectFieldPicker } from "@/app/(app)/ruang-kerja/_components/subject-field-picker";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
@@ -121,8 +122,9 @@ function RubricForm({
 
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-body-strong text-foreground">
-            Kriteria · {value.criteria.length}
+          <h3 className="flex items-center gap-1.5 text-body-strong text-foreground">
+            Kriteria
+            <CountBadge count={value.criteria.length} />
           </h3>
           <span className="text-caption text-muted-foreground">
             Skor maksimum {value.criteria.length * 5}
@@ -182,7 +184,7 @@ function RubricForm({
                   id={`${idPrefix}-c${index}-${key}`}
                   label={
                     <span className="block sm:min-h-[2lh]">
-                      Skor {level + 1} · {SCORE_LEVELS[(level + 1) as 1].label}
+                      Skor {level + 1} | {SCORE_LEVELS[(level + 1) as 1].label}
                     </span>
                   }
                   error={errors[`criteria.${index}.${key}`]}

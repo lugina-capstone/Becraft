@@ -228,6 +228,7 @@ export default async function GalleryPage({
         noun="acara"
         labeledButtons
         hrefFor={(p) => hrefWith(PATH, sp, { page: p })}
+        alwaysShowPagination
       />
     </div>
   );

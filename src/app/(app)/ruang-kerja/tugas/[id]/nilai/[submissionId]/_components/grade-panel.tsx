@@ -174,7 +174,7 @@ export function GradePanel({
           <h2 className="text-h2 text-foreground">{heading}</h2>
           {draftLabel && (
             <Badge tone="neutral" size="sm">
-              Draf · {draftLabel}
+              Draf | {draftLabel}
             </Badge>
           )}
         </div>
@@ -186,7 +186,7 @@ export function GradePanel({
       {criteria.map((c, i) => (
         <fieldset key={c.id} className="flex flex-col gap-3">
           <legend className="text-body-strong text-foreground">
-            {String(i + 1).padStart(2, "0")} · {c.name}
+            {String(i + 1).padStart(2, "0")} | {c.name}
           </legend>
           {c.description && (
             <p className="text-small text-muted-foreground">{c.description}</p>
@@ -315,7 +315,7 @@ export function GradePanel({
             <AlertDialogTitle>Kirim nilai &amp; umpan balik?</AlertDialogTitle>
             <AlertDialogDescription>
               {participantName}
-              {milestoneLabel ? ` · ${milestoneLabel}` : ""}
+              {milestoneLabel ? ` | ${milestoneLabel}` : ""}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <dl className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-muted/50 p-4 text-small sm:grid-cols-3">

@@ -477,7 +477,7 @@ export default async function PortfolioPage({
                 </span>
                 <h3 className="text-h3 text-foreground">{w.event.title}</h3>
                 <span className="text-small text-label">
-                  Nilai akhir {formatScore(w.certificate!.finalScore)} · terbit{" "}
+                  Nilai akhir {formatScore(w.certificate!.finalScore)} | terbit{" "}
                   {formatDateTime(w.certificate!.issuedAt)} WIB
                 </span>
                 <Link

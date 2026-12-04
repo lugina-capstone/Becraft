@@ -186,10 +186,10 @@ function JoinPanel({
             <div className="flex min-w-0 flex-col gap-1">
               <p className="text-h3 text-label">{title}</p>
               <p className="text-caption text-muted-foreground">
-                {dateRange} · {creatorRole}: {creatorName}
+                {dateRange} | {creatorRole}: {creatorName}
               </p>
               <p className="text-caption text-muted-foreground">
-                {milestoneCount} milestone ·{" "}
+                {milestoneCount} milestone |{" "}
                 {isTeam
                   ? `Acara tim, maks ${maxTeamMembers ?? 1} anggota`
                   : "Dikerjakan berurutan"}

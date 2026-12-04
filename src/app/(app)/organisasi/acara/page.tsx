@@ -277,6 +277,7 @@ export default async function OrganizationEventsPage({
           total={total}
           noun="acara"
           hrefFor={(p) => hrefWith(PATH, params, { page: p })}
+          alwaysShowPagination
         />
       </SectionCard>
     </div>

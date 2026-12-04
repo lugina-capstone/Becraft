@@ -27,7 +27,7 @@ export function CertificatePreview({
           {name || "Nama lengkap"}
         </p>
         <p className="text-caption text-muted-foreground">
-          Peserta · Becraft Ruang Tumbuh Bersama
+          Peserta | Becraft Ruang Tumbuh Bersama
         </p>
       </div>
       <p className="text-caption text-label">

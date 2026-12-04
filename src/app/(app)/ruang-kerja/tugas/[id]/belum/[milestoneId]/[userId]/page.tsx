@@ -153,11 +153,11 @@ export default async function UnsubmittedTaskPage({
           <div className="flex min-w-0 flex-col gap-0.5">
             <h2 className="text-h2 text-foreground">{enrollment.user.name}</h2>
             <p className="text-small text-label">
-              {enrollment.team ? `${enrollment.team.name} · ` : "Peserta · "}
+              {enrollment.team ? `${enrollment.team.name} | ` : "Peserta | "}
               {event.title}
             </p>
             <p className="text-caption text-muted-foreground">
-              Milestone {milestone.order} · {milestone.title}
+              Milestone {milestone.order} | {milestone.title}
             </p>
           </div>
         </div>
@@ -190,7 +190,7 @@ export default async function UnsubmittedTaskPage({
                   di sini setelah tugas dikirim.
                 </p>
                 <span className="text-caption text-subtle">
-                  0 pengumpulan · Belum ada versi tugas
+                  0 pengumpulan | Belum ada versi tugas
                 </span>
               </div>
             </div>

@@ -515,7 +515,7 @@ export async function saveCertificateAction(
         ? await tx.certificateTemplate.update({
             where: { id: existingCustom.id },
             data: {
-              name: `Templat kustom · ${event.title}`,
+              name: `Templat kustom | ${event.title}`,
               fileId: file.id,
               layoutConfig,
             },
@@ -524,7 +524,7 @@ export async function saveCertificateAction(
         : await tx.certificateTemplate.create({
             data: {
               organizationId,
-              name: `Templat kustom · ${event.title}`,
+              name: `Templat kustom | ${event.title}`,
               layout: "custom",
               fileId: file.id,
               layoutConfig,

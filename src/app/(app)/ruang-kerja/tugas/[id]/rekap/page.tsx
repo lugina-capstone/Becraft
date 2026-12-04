@@ -232,6 +232,7 @@ export default async function RecapPage({
             total={filtered.length}
             noun="peserta"
             hrefFor={(p) => hrefWith(PATH, sp, { page: p })}
+            alwaysShowPagination
           />
         </div>
       </SectionCard>

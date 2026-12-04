@@ -688,7 +688,7 @@ export async function continueAsPesertaAction() {
   await db.membership.deleteMany({
     where: { userId: user.id, status: "REMOVED" },
   });
-  redirect("/beranda");
+  redirect("/jelajah");
 }
 
 /**

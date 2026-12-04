@@ -73,7 +73,7 @@ export default async function EventDetailPage({
     [
       "Jenis peserta",
       event.participantType === "TEAM"
-        ? `Tim · maks ${event.maxTeamMembers ?? "–"} anggota`
+        ? `Tim | maks ${event.maxTeamMembers ?? "–"} anggota`
         : "Individu",
     ],
     ["KKM", String(event.kkm)],
@@ -83,7 +83,7 @@ export default async function EventDetailPage({
         ? (event.certificateTitle ?? "Aktif")
         : "Tidak aktif",
     ],
-    ["Penyelenggara", `${event.organization.name} · ${event.creator.name}`],
+    ["Penyelenggara", `${event.organization.name} | ${event.creator.name}`],
   ];
 
   return (
