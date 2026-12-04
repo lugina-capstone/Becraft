@@ -377,7 +377,7 @@ async function Gallery({
               title="Desain Ulang Aplikasi Kantin"
               field="UI/UX"
               organization="SMK Harapan Bangsa"
-              period="1–20 Des 2026 · 3 milestone"
+              period="1–20 Des 2026 | 3 milestone"
               status="ongoing"
               isTeam
               enrollmentNote="Pendaftaran mandiri"
@@ -456,14 +456,14 @@ async function Gallery({
               hasSurvey
             />
             <RubricPerMilestone
-              milestone="Milestone 2 · Wireframe"
+              milestone="Milestone 2 | Wireframe"
               rubric="Rubrik UI/UX Dasar"
               criteria={["Konsistensi", "Kerapian", "Kejelasan alur"]}
             />
           </div>
           <FileItem
             name="wireframe-v2.pdf"
-            meta="2,4 MB · Berkas siap dilampirkan"
+            meta="2,4 MB | Berkas siap dilampirkan"
           />
         </Section>
 

@@ -255,7 +255,7 @@ function StepInfo({
                       {material.name}
                     </span>
                     <span className="text-caption text-muted-foreground">
-                      {material.category} · Dibuat oleh {material.author}
+                      {material.category} | Dibuat oleh {material.author}
                     </span>
                   </span>
                 </label>
@@ -280,12 +280,12 @@ function StepInfo({
           </div>
           <div className="flex flex-col gap-1 p-4">
             <p className="text-small-strong text-foreground">
-              {data.creatorName} · {data.creatorRole}
+              {data.creatorName} | {data.creatorRole}
             </p>
             <p className="text-caption text-muted-foreground">{period}</p>
             <p className="text-caption text-muted-foreground">
               {value.participantType === "TEAM"
-                ? `Acara tim · maks ${value.maxTeamMembers ?? "–"} anggota`
+                ? `Acara tim | maks ${value.maxTeamMembers ?? "–"} anggota`
                 : "Pendaftaran mandiri"}
             </p>
           </div>

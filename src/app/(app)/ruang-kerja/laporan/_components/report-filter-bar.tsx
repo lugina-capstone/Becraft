@@ -79,7 +79,7 @@ export function ReportFilterBar({
       { value: "__all__", label: "Semua milestone" },
       ...milestones.map((m) => ({
         value: m.id,
-        label: `Milestone ${m.order} · ${m.title}`,
+        label: `Milestone ${m.order} | ${m.title}`,
       })),
     ],
     [milestones],

@@ -143,8 +143,8 @@ export default async function ParticipantDetailPage({
       <div className="flex flex-col gap-1">
         <h1 className="text-display text-foreground">Detail data peserta</h1>
         <p className="text-small text-muted-foreground">
-          {event.title} · Milestone {active.milestone.order} —{" "}
-          {active.milestone.title} · {enrollment.user.name}
+          {event.title} | Milestone {active.milestone.order} —{" "}
+          {active.milestone.title} | {enrollment.user.name}
         </p>
       </div>
 
@@ -159,7 +159,7 @@ export default async function ParticipantDetailPage({
               {enrollment.user.email}
             </p>
             <p className="text-caption text-label">
-              {enrollment.team ? `${enrollment.team.name} · ` : "Peserta · "}
+              {enrollment.team ? `${enrollment.team.name} | ` : "Peserta | "}
               {event.title}
             </p>
           </div>
@@ -232,7 +232,7 @@ export default async function ParticipantDetailPage({
           <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
             <div className="flex flex-col gap-1">
               <h2 className="text-h3 text-foreground">
-                Milestone {active.milestone.order} · {active.milestone.title}
+                Milestone {active.milestone.order} | {active.milestone.title}
               </h2>
               <p className="text-caption text-muted-foreground">
                 {active.milestone.survey?.title ?? "Survei pembelajaran"}
@@ -240,7 +240,7 @@ export default async function ParticipantDetailPage({
             </div>
             <Badge tone={active.response ? "success" : "neutral"} size="sm">
               {active.response
-                ? `Terkirim · ${formatDateTime(active.response.submittedAt)} WIB`
+                ? `Terkirim | ${formatDateTime(active.response.submittedAt)} WIB`
                 : active.milestone.survey
                   ? "Belum diisi"
                   : "Tanpa survei"}
@@ -368,7 +368,7 @@ export default async function ParticipantDetailPage({
             initialReviewed={Boolean(active.review?.reviewedAt)}
             initialReviewedLabel={
               active.review?.reviewedAt
-                ? `${formatDateTime(active.review.reviewedAt)} WIB${active.review.reviewedBy ? ` · ${active.review.reviewedBy.name}` : ""}`
+                ? `${formatDateTime(active.review.reviewedAt)} WIB${active.review.reviewedBy ? ` | ${active.review.reviewedBy.name}` : ""}`
                 : null
             }
             initialNote={active.review?.internalNote ?? ""}
@@ -396,7 +396,7 @@ export default async function ParticipantDetailPage({
         </Link>
         {fromOrder && (
           <span className="text-caption text-muted-foreground">
-            {event.title} · Filter Milestone {fromOrder} dipertahankan
+            {event.title} | Filter Milestone {fromOrder} dipertahankan
           </span>
         )}
       </div>

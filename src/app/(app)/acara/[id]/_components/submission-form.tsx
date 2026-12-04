@@ -280,7 +280,7 @@ export function SubmissionForm({
         {revision && nextVersion && (
           <p className="text-small-strong text-label">
             Milestone {order}
-            {milestoneTitle ? ` · ${milestoneTitle}` : ""} / Versi {nextVersion}
+            {milestoneTitle ? ` | ${milestoneTitle}` : ""} / Versi {nextVersion}
           </p>
         )}
         <p className="text-small text-muted-foreground">
@@ -318,7 +318,7 @@ export function SubmissionForm({
                 <FileItem
                   key={file.id}
                   name={file.name}
-                  meta={`${formatFileSize(file.size)} · Berkas siap dilampirkan`}
+                  meta={`${formatFileSize(file.size)} | Berkas siap dilampirkan`}
                   kind={
                     file.contentType.startsWith("image/") ? "image" : "file"
                   }
@@ -378,7 +378,7 @@ export function SubmissionForm({
                 Tarik berkas ke sini atau pilih berkas
               </span>
               <span className="text-caption text-muted-foreground">
-                {formatHint} · Maks. 10 MB per berkas · Maks.{" "}
+                {formatHint} | Maks. 10 MB per berkas | Maks.{" "}
                 {MAX_SUBMISSION_FILES} berkas
               </span>
             </button>
@@ -601,7 +601,7 @@ export function SubmissionForm({
                   className="size-4 shrink-0 text-primary-500"
                 />
                 <span className="truncate">
-                  {file.name} · {formatFileSize(file.size)}
+                  {file.name} | {formatFileSize(file.size)}
                 </span>
               </p>
             ))}

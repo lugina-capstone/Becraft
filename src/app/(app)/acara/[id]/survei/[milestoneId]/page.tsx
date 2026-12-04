@@ -33,7 +33,7 @@ export default async function SurveyPage({
           Bagaimana pengalaman belajar Anda?
         </h1>
         <p className="text-small text-muted-foreground">
-          Milestone {milestone.order} · {milestone.title} / {ws.event.title}
+          Milestone {milestone.order} | {milestone.title} / {ws.event.title}
         </p>
       </header>
       <SurveyForm

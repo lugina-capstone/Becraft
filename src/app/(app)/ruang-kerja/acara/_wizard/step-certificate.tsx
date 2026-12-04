@@ -561,8 +561,8 @@ function StepCertificate({
                               {customFile.name}
                             </p>
                             <p className="text-caption text-muted-foreground">
-                              {formatFileSize(customFile.size)} ·{" "}
-                              {isPdfTemplate ? "PDF" : "Gambar"} · A4 lanskap
+                              {formatFileSize(customFile.size)} |{" "}
+                              {isPdfTemplate ? "PDF" : "Gambar"} | A4 lanskap
                             </p>
                           </div>
                         </div>
@@ -609,7 +609,7 @@ function StepCertificate({
                             : "Pilih berkas templat sertifikat"}
                         </span>
                         <span className="text-caption text-muted-foreground">
-                          PDF, JPG, atau PNG · A4 lanskap (297 × 210 mm) · Maks.
+                          PDF, JPG, atau PNG | A4 lanskap (297 × 210 mm) | Maks.
                           5 MB
                         </span>
                       </button>
@@ -762,7 +762,7 @@ function StepCertificate({
                           <div className="pointer-events-none absolute inset-2.5 rounded-lg border border-dashed border-border/80 sm:inset-3.5" />
                           <div className="relative flex flex-wrap items-center gap-1.5 sm:gap-2">
                             <Badge size="sm" tone="neutral">
-                              Kanvas A4 Lanskap · 297 × 210 mm
+                              Kanvas A4 Lanskap | 297 × 210 mm
                             </Badge>
                             <span className="text-caption text-muted-foreground">
                               Unggah templat PDF, JPG, atau PNG sebagai desain
@@ -1139,7 +1139,7 @@ function StepCertificate({
               </div>
             )}
             <p className="text-caption text-subtle">
-              {value.certificateIssuer || data.organization.name} ·{" "}
+              {value.certificateIssuer || data.organization.name} |{" "}
               {formatDate(new Date())}
             </p>
           </div>
@@ -1165,7 +1165,7 @@ function StepCertificate({
                       {field.order}. {field.label}
                     </dt>
                     <dd className="text-muted-foreground">
-                      X {p.x}% · Y {p.y}% · {p.fontSize}pt
+                      X {p.x}% | Y {p.y}% | {p.fontSize}pt
                     </dd>
                   </div>
                 );
@@ -1174,7 +1174,7 @@ function StepCertificate({
                 <div className="flex items-center justify-between gap-2 rounded-lg bg-muted/50 px-2.5 py-1.5">
                   <dt className="text-foreground">Tanda tangan</dt>
                   <dd className="text-muted-foreground">
-                    X {layout.signature.x}% · Y {layout.signature.y}% · lebar{" "}
+                    X {layout.signature.x}% | Y {layout.signature.y}% | lebar{" "}
                     {layout.signature.width}%
                   </dd>
                 </div>

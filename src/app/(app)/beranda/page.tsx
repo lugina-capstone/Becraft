@@ -14,6 +14,7 @@ import type { Metadata } from "next";
 import { roleLabels } from "@/lib/rbac";
 import Link from "next/link";
 
+import { CountBadge, CountList } from "@/app/(app)/_components/count-badge";
 import { hrefWith, pageOf, param } from "@/app/(app)/_components/href";
 import { ListFooter } from "@/app/(app)/_components/list-footer";
 import { requireHomeRole } from "@/app/(app)/home-guard";
@@ -255,7 +256,11 @@ export default async function BerandaPage({
             label: "Acara diikuti",
             note: isEmpty
               ? "Belum ada acara aktif"
-              : `${ongoingCount} aktif · ${upcomingCount} belum mulai · ${finishedCount} selesai`,
+              : [
+                  { label: "Aktif", count: ongoingCount },
+                  { label: "Belum mulai", count: upcomingCount },
+                  { label: "Selesai", count: finishedCount },
+                ],
           },
           {
             icon: CircleCheckIcon,
@@ -272,7 +277,10 @@ export default async function BerandaPage({
             note:
               materialCount === 0
                 ? "Belajar mandiri tanpa tugas"
-                : `${materialActiveCount} sedang dipelajari · ${materialDoneCount} selesai`,
+                : [
+                    { label: "Dipelajari", count: materialActiveCount },
+                    { label: "Selesai", count: materialDoneCount },
+                  ],
           },
           {
             icon: AwardIcon,
@@ -295,7 +303,13 @@ export default async function BerandaPage({
             <div className="flex min-w-0 flex-col gap-0.5">
               <p className="text-stat text-foreground">{stat.value}</p>
               <p className="text-small-strong text-label">{stat.label}</p>
-              <p className="text-caption text-muted-foreground">{stat.note}</p>
+              {typeof stat.note === "string" ? (
+                <p className="text-caption text-muted-foreground">
+                  {stat.note}
+                </p>
+              ) : (
+                <CountList items={stat.note} className="mt-0.5" />
+              )}
             </div>
           </div>
         ))}
@@ -349,8 +363,8 @@ export default async function BerandaPage({
                       {recommendedEvent.title}
                     </h3>
                     <p className="truncate text-caption text-muted-foreground">
-                      {recommendedPhaseLabel} ·{" "}
-                      {recommendedEvent._count.milestones} milestone ·{" "}
+                      {recommendedPhaseLabel} |{" "}
+                      {recommendedEvent._count.milestones} milestone |{" "}
                       {
                         roleLabels[
                           recommendedEvent.creator.membership?.role ?? "GURU"
@@ -386,11 +400,11 @@ export default async function BerandaPage({
                           {recommendedMaterial.title}
                         </h3>
                         <p className="truncate text-caption text-muted-foreground">
-                          Materi · {recommendedMaterial.sections.length} bagian
+                          Materi | {recommendedMaterial.sections.length} bagian
                           {recMinutes > 0
-                            ? ` · ${formatDuration(recMinutes)}`
+                            ? ` | ${formatDuration(recMinutes)}`
                             : ""}{" "}
-                          · Trainer: {recommendedMaterial.trainer.name}
+                          | Trainer: {recommendedMaterial.trainer.name}
                         </p>
                       </div>
                       <Link
@@ -435,13 +449,14 @@ export default async function BerandaPage({
                     )}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "rounded-lg border px-3 py-1.5 text-small-medium transition-colors",
+                      "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-small-medium transition-colors",
                       active
                         ? "border-border bg-card font-semibold text-primary-500 shadow-xs"
                         : "border-transparent text-muted-foreground hover:text-foreground",
                     )}
                   >
-                    {t.label} ({count})
+                    {t.label}
+                    <CountBadge count={count} active={active} />
                   </Link>
                 );
               })}
@@ -478,7 +493,7 @@ export default async function BerandaPage({
                       }
                       : {featured.event.creator.name}
                       {featured.event.startsAt && featured.event.endsAt
-                        ? ` · ${formatDate(featured.event.startsAt)} – ${formatDate(featured.event.endsAt)}`
+                        ? ` | ${formatDate(featured.event.startsAt)} – ${formatDate(featured.event.endsAt)}`
                         : ""}
                     </p>
                     <Link
@@ -601,7 +616,7 @@ export default async function BerandaPage({
                           <p className="text-caption text-muted-foreground">
                             {i.submitted} dari {i.total} milestone
                             {i.event.startsAt && i.event.endsAt
-                              ? ` · ${formatDate(i.event.startsAt)} – ${formatDate(i.event.endsAt)}`
+                              ? ` | ${formatDate(i.event.startsAt)} – ${formatDate(i.event.endsAt)}`
                               : ""}
                           </p>
                           <div className="flex items-center gap-4 rounded-lg bg-background p-3.5">

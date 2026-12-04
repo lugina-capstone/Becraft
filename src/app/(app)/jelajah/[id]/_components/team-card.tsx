@@ -102,7 +102,7 @@ function TeamCard({
   return (
     <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
       <div className="flex flex-col gap-1">
-        <h2 className="text-h2 text-foreground">Anggota tim · {teamName}</h2>
+        <h2 className="text-h2 text-foreground">Anggota tim | {teamName}</h2>
         <p className="text-small text-muted-foreground">
           {members.length} dari {maxMembers} slot terisi.{" "}
           {!isLeader

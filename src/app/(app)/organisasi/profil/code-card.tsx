@@ -58,7 +58,7 @@ function CodeCard({
           {code}
         </p>
         <p className="text-small text-muted-foreground">
-          Dibuat {createdAt} · Dipakai {uses} kali
+          Dibuat {createdAt} | Dipakai {uses} kali
         </p>
       </div>
       <div className="grid grid-cols-2 gap-2">

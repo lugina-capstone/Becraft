@@ -15,7 +15,7 @@ export type AccountState = {
 export type LoginStatus = "menunggu" | "ditolak" | "nonaktif";
 
 export type Destination =
-  | { type: "home"; href: "/admin" | "/ruang-kerja" | "/beranda" }
+  | { type: "home"; href: "/admin" | "/ruang-kerja" | "/jelajah" }
   | { type: "removed"; href: "/dikeluarkan" }
   | { type: "status"; status: LoginStatus };
 
@@ -23,7 +23,8 @@ export type Destination =
 export function destinationFor(account: AccountState): Destination {
   if (account.isAdministrator) return { type: "home", href: "/admin" };
   const membership = account.membership;
-  if (!membership) return { type: "home", href: "/beranda" };
+  // Peserta mendarat di Jelajah, menu pertamanya.
+  if (!membership) return { type: "home", href: "/jelajah" };
   if (membership.status === "REMOVED")
     return { type: "removed", href: "/dikeluarkan" };
   switch (membership.organization.status) {

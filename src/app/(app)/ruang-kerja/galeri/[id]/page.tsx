@@ -103,7 +103,7 @@ export default async function EventGalleryPage({
           <p className="text-small text-muted-foreground">
             Arsip hasil pekerjaan peserta
             {event.startsAt && event.endsAt
-              ? ` · ${formatDate(event.startsAt)} – ${formatDate(event.endsAt)}`
+              ? ` | ${formatDate(event.startsAt)} – ${formatDate(event.endsAt)}`
               : ""}
           </p>
         </div>
@@ -117,7 +117,7 @@ export default async function EventGalleryPage({
         <div className="flex flex-wrap items-center gap-2 text-caption text-label">
           <PhaseBadge phase={eventPhase(event)} />
           <span>
-            {rows.length} peserta · {milestones.length} milestone
+            {rows.length} peserta | {milestones.length} milestone
           </span>
         </div>
         {milestoneFlow && (
@@ -188,7 +188,7 @@ export default async function EventGalleryPage({
                             {r.name}
                           </span>
                           <span className="truncate text-caption text-muted-foreground">
-                            {r.team ? `${r.team} · ${r.email}` : r.email}
+                            {r.team ? `${r.team} | ${r.email}` : r.email}
                           </span>
                         </div>
                       </div>
@@ -263,6 +263,7 @@ export default async function EventGalleryPage({
           noun="peserta"
           labeledButtons
           hrefFor={(p) => hrefWith(PATH, sp, { page: p })}
+          alwaysShowPagination
         />
       </SectionCard>
     </div>

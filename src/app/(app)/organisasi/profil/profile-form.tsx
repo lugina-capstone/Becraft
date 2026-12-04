@@ -171,7 +171,7 @@ function ProfileForm({
             </p>
           ) : (
             <p className="text-caption text-muted-foreground">
-              PNG atau JPG · maks. 2 MB · rasio 1:1. Logo tampil di sidebar dan
+              PNG atau JPG | maks. 2 MB | rasio 1:1. Logo tampil di sidebar dan
               label penyelenggara.
             </p>
           )}

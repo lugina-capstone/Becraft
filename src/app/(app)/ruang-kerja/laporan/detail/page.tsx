@@ -167,9 +167,9 @@ export default async function ReportDetailPage({
           <h2 className="text-h2 text-foreground">{event.title}</h2>
           <p className="text-small text-muted-foreground">
             {event.startsAt && event.endsAt
-              ? `${formatDate(event.startsAt)} – ${formatDate(event.endsAt)} · `
+              ? `${formatDate(event.startsAt)} – ${formatDate(event.endsAt)} | `
               : ""}
-            KKM {event.kkm} · Dibuat {formatDateTime(generatedAt)} WIB
+            KKM {event.kkm} | Dibuat {formatDateTime(generatedAt)} WIB
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -201,7 +201,7 @@ export default async function ReportDetailPage({
           <span className="text-small-strong text-foreground">
             {summary.participantCount} peserta
           </span>{" "}
-          · {visibleMilestones.length} milestone · {summary.completedTasks} /{" "}
+          | {visibleMilestones.length} milestone | {summary.completedTasks} /{" "}
           {summary.totalTasks} pekerjaan selesai ({summary.avgProgressPct}%)
         </p>
         <div className="flex flex-wrap items-center gap-4 text-caption text-muted-foreground">
@@ -447,6 +447,7 @@ export default async function ReportDetailPage({
               },
             )}`
           }
+          alwaysShowPagination
         />
       </div>
 

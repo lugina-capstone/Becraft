@@ -393,6 +393,7 @@ export default async function MembersPage({
           total={total}
           noun={isRequests ? "pengajuan" : "anggota"}
           hrefFor={(p) => hrefWith(PATH, params, { page: p })}
+          alwaysShowPagination
         />
       </SectionCard>
       {profile && (
@@ -412,7 +413,7 @@ export default async function MembersPage({
                 },
                 {
                   label: "Bergabung",
-                  value: `${formatDate(profile.createdAt)} · via kode organisasi`,
+                  value: `${formatDate(profile.createdAt)} | via kode organisasi`,
                 },
                 {
                   label: "Metode masuk",

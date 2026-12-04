@@ -69,7 +69,7 @@ export default async function RubricDetailPage({
   rubric.criteria.forEach((c, idx) => {
     if (changedSet.has(`c${idx + 1}`)) {
       changeRows.push({
-        label: `Kriteria ${idx + 1} · ${c.name}`,
+        label: `Kriteria ${idx + 1} | ${c.name}`,
         detail:
           c.description ||
           "Nama kriteria atau rincian deskripsi skala 1–5 diperbarui.",
@@ -141,7 +141,7 @@ export default async function RubricDetailPage({
       </nav>
 
       <PageHeader
-        eyebrow={`Rubrik penilaian · ${rubric.field.name}`}
+        eyebrow={`Rubrik penilaian | ${rubric.field.name}`}
         title={
           rubric.version > 1
             ? `${rubric.title} (v${rubric.version})`
@@ -196,7 +196,7 @@ export default async function RubricDetailPage({
         {rubric.locked ? (
           <Badge tone="warning">
             <LockIcon aria-hidden="true" />
-            Terkunci · sudah dipakai acara terbit
+            Terkunci | sudah dipakai acara terbit
           </Badge>
         ) : (
           <Badge tone="success">
@@ -205,8 +205,8 @@ export default async function RubricDetailPage({
           </Badge>
         )}
         <span>
-          {rubric.criteria.length} kriteria · skor maks. {maxScore} · dibuat{" "}
-          {rubric.creator.name} · diperbarui {formatDate(rubric.updatedAt)}
+          {rubric.criteria.length} kriteria | skor maks. {maxScore} | dibuat{" "}
+          {rubric.creator.name} | diperbarui {formatDate(rubric.updatedAt)}
         </span>
       </div>
 
@@ -261,7 +261,7 @@ export default async function RubricDetailPage({
                       className="flex flex-col gap-1 rounded-lg border border-border p-3"
                     >
                       <span className="text-caption-strong text-primary-600">
-                        {level + 1} · {SCORE_LEVELS[(level + 1) as 1].label}
+                        {level + 1} | {SCORE_LEVELS[(level + 1) as 1].label}
                       </span>
                       <span className="text-small text-label">
                         {criterion[key]}
@@ -310,7 +310,7 @@ export default async function RubricDetailPage({
                 <dt className="text-muted-foreground">Disimpan pada</dt>
                 <dd className="text-small-strong text-foreground">
                   {formatDate(rubric.updatedAt)}
-                  {updated ? " · Baru saja" : ""}
+                  {updated ? " | Baru saja" : ""}
                 </dd>
               </div>
             </dl>

@@ -1,0 +1,52 @@
+import { cn } from "@/lib/utils";
+
+/** Lencana angka di samping label, sama dengan jumlah pada tab. */
+function CountBadge({
+  count,
+  active = false,
+  className,
+}: {
+  count: number;
+  active?: boolean;
+  className?: string;
+}) {
+  return (
+    <span
+      data-slot="count-badge"
+      className={cn(
+        "rounded-full bg-muted px-2.25 py-0.75 text-caption-strong text-label",
+        active && "bg-primary-50 text-primary-600",
+        className,
+      )}
+    >
+      {count.toLocaleString("id-ID")}
+    </span>
+  );
+}
+
+/** Deret "label + lencana angka", pengganti ringkasan berpemisah titik. */
+function CountList({
+  items,
+  className,
+}: {
+  items: { label: string; count: number }[];
+  className?: string;
+}) {
+  return (
+    <ul
+      className={cn("flex flex-wrap items-center gap-x-3 gap-y-1", className)}
+    >
+      {items.map((item) => (
+        <li
+          key={item.label}
+          className="inline-flex items-center gap-1.5 text-caption text-muted-foreground"
+        >
+          {item.label}
+          <CountBadge count={item.count} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export { CountBadge, CountList };

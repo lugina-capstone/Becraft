@@ -36,7 +36,7 @@ export async function loadParticipantProfile() {
     google,
     unfinishedEvents,
     emailNote: google
-      ? "Terhubung via Google · tidak dapat diubah langsung."
-      : "Terdaftar manual dengan email dan kata sandi · tidak dapat diubah langsung.",
+      ? "Terhubung via Google | tidak dapat diubah langsung."
+      : "Terdaftar manual dengan email dan kata sandi | tidak dapat diubah langsung.",
   };
 }

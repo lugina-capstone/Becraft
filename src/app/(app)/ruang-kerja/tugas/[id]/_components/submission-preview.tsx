@@ -62,7 +62,7 @@ function FilePreviewCanvas({
     <figure className="flex flex-col gap-2 rounded-xl border border-border bg-muted/50 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <figcaption className="text-caption-strong text-label">
-          {isPdf ? `Pratinjau PDF · ${versionLabel}` : `Pratinjau ${file.name}`}
+          {isPdf ? `Pratinjau PDF | ${versionLabel}` : `Pratinjau ${file.name}`}
         </figcaption>
         <a
           href={`/api/files/${file.id}${isPdf ? "?pratinjau=1" : ""}`}
@@ -153,7 +153,7 @@ export function SubmissionPreview({
                 >
                   <FileItem
                     name={file.name}
-                    meta={`${formatFileSize(file.size)}${selected && previewable ? " · Sedang ditampilkan" : ""}`}
+                    meta={`${formatFileSize(file.size)}${selected && previewable ? " | Sedang ditampilkan" : ""}`}
                     kind={
                       file.contentType.startsWith("image/") ? "image" : "file"
                     }
@@ -237,9 +237,9 @@ export function SubmissionPreview({
                   </span>
                   <span className="text-caption text-muted-foreground">
                     {previous.grade
-                      ? `Nilai ${previous.grade.scoreLabel} · `
+                      ? `Nilai ${previous.grade.scoreLabel} | `
                       : ""}
-                    Riwayat sebelum revisi · {previous.submittedAtLabel} WIB
+                    Riwayat sebelum revisi | {previous.submittedAtLabel} WIB
                   </span>
                 </div>
               </div>
@@ -314,7 +314,7 @@ export function SubmissionPreview({
         {latest.grade && (
           <div className="flex flex-col gap-2 rounded-xl bg-muted p-4 text-small">
             <p className="text-small-strong text-foreground">
-              Nilai {latest.grade.scoreLabel} · dinilai{" "}
+              Nilai {latest.grade.scoreLabel} | dinilai{" "}
               {latest.grade.graderName}
             </p>
             <ul className="flex flex-col gap-1 text-label">

@@ -140,7 +140,7 @@ export default async function OrganizationDetailPage({
             <p className="text-small text-muted-foreground">
               {orgTypeLabel(organization.type)}
               {organization.reviewedAt &&
-                ` · Disetujui ${formatDate(organization.reviewedAt)} oleh ${organization.reviewedBy?.name ?? "Administrator"}`}
+                ` | Disetujui ${formatDate(organization.reviewedAt)} oleh ${organization.reviewedBy?.name ?? "Administrator"}`}
             </p>
           </div>
         </div>

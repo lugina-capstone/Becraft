@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { CountBadge } from "@/app/(app)/_components/count-badge";
 import { cn } from "@/lib/utils";
 
 /** Tab bergaris berbasis URL, dengan jumlah opsional. */
@@ -38,14 +39,7 @@ function LinkTabs({
           >
             {tab.label}
             {tab.count !== undefined && (
-              <span
-                className={cn(
-                  "rounded-full bg-muted px-2.25 py-0.75 text-caption-strong text-label",
-                  isActive && "bg-primary-50 text-primary-600",
-                )}
-              >
-                {tab.count.toLocaleString("id-ID")}
-              </span>
+              <CountBadge count={tab.count} active={isActive} />
             )}
           </Link>
         );

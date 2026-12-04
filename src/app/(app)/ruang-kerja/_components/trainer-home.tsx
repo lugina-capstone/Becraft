@@ -147,7 +147,7 @@ export async function TrainerHome({
       <section className="flex flex-col gap-5 rounded-2xl bg-primary-600 p-5 text-inverse sm:p-7 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex max-w-xl flex-col gap-2">
           <p className="text-overline text-primary-100">
-            Ruang Trainer · {organizationName}
+            Ruang Trainer | {organizationName}
           </p>
           <h1 className="text-display">
             {greeting()}, {firstName}.
@@ -267,7 +267,7 @@ export async function TrainerHome({
                         {e.title}
                       </Link>
                       <span className="text-caption text-muted-foreground">
-                        {e._count.enrollments} peserta · {e._count.milestones}{" "}
+                        {e._count.enrollments} peserta | {e._count.milestones}{" "}
                         milestone
                       </span>
                       <div className="flex items-center gap-2 sm:max-w-72">
@@ -467,7 +467,7 @@ function TrainerWelcome({
       </div>
       <section className="flex flex-col gap-2 rounded-2xl bg-primary-600 p-5 text-inverse sm:p-7">
         <p className="text-overline text-primary-100 uppercase">
-          Peran baru · Trainer
+          Peran baru | Trainer
         </p>
         <h1 className="text-display">Selamat datang, {firstName}.</h1>
         <p className="max-w-xl text-small text-primary-100">

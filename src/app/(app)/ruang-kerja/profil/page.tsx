@@ -168,7 +168,7 @@ export default async function TeacherProfilePage({
                 </Badge>
               </div>
               <span className="text-small break-all text-muted-foreground">
-                {[user.email, phone].filter(Boolean).join(" · ")}
+                {[user.email, phone].filter(Boolean).join(" | ")}
               </span>
             </div>
           </section>
@@ -237,7 +237,7 @@ export default async function TeacherProfilePage({
                 <dt className="text-label">Peran</dt>
                 <dd className="text-small-strong">
                   {role}
-                  {membership.isAdmin ? " · Admin" : ""}
+                  {membership.isAdmin ? " | Admin" : ""}
                 </dd>
               </div>
               {detail.membership && (
@@ -363,7 +363,7 @@ export default async function TeacherProfilePage({
                   {user.name}
                 </span>
                 <span className="text-caption text-muted-foreground">
-                  {role} · Umpan balik penilaian
+                  {role} | Umpan balik penilaian
                 </span>
               </div>
             </div>

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { CircleHelpIcon, CompassIcon, ShieldCheckIcon } from "lucide-react";
+import { CircleHelpIcon, ShieldCheckIcon } from "lucide-react";
 
 import { BecraftLogo } from "@/components/brand/logo";
 import {
@@ -63,13 +63,17 @@ function WorkspaceCard({
     : access.role === "ADMINISTRATOR"
       ? "Platform Becraft"
       : undefined;
-  const Icon = access.role === "PESERTA" ? CompassIcon : ShieldCheckIcon;
   return (
     <div className="flex shrink-0 items-center gap-2.5 rounded-lg bg-muted p-3">
       {staff ? (
         <OrgLogo name={workspace} size="sm" />
       ) : (
-        <Icon aria-hidden="true" className="size-5 shrink-0 text-primary-500" />
+        access.role === "ADMINISTRATOR" && (
+          <ShieldCheckIcon
+            aria-hidden="true"
+            className="size-5 shrink-0 text-primary-500"
+          />
+        )
       )}
       <div className="flex min-w-0 flex-col">
         <p className="truncate text-small-strong text-foreground">{title}</p>
@@ -99,10 +103,12 @@ function SidebarContent({
   const pathname = usePathname();
   const sections = navFor(access);
   const current = activeHref(sections, pathname);
+  // Logo menuju beranda role: menu pertama (Jelajah untuk Peserta).
+  const homeHref = sections[0]?.items[0]?.href ?? "/";
   return (
     <div className="flex h-full flex-col gap-5 overflow-y-auto px-4 py-5">
       <Link
-        href="/"
+        href={homeHref}
         aria-label="Becraft"
         className="flex h-10.5 shrink-0 items-center"
       >

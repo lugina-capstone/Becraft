@@ -36,7 +36,7 @@ export function SectionActions({
         router.push(`/materi/${materialId}/selesai`);
         return;
       }
-      toast.success(`Bagian selesai · progres ${result.progress}%`);
+      toast.success(`Bagian selesai | progres ${result.progress}%`);
       if (nextHref) router.push(nextHref);
     });
   }

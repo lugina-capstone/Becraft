@@ -106,7 +106,7 @@ export default async function OrganizationHomePage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title={`Selamat datang, ${firstName}`}
-        description={`Admin Organisasi · ${organization.name}`}
+        description={`Admin Organisasi | ${organization.name}`}
       />
       {recentlyApproved && (
         <Alert

@@ -157,7 +157,7 @@ function StepRubrics({
                     </span>
                   )}
                   <span className="text-caption text-subtle">
-                    {rubric.fieldName} · {rubric.criteria.length} kriteria ·
+                    {rubric.fieldName} | {rubric.criteria.length} kriteria |
                     Skor 1–5
                   </span>
                 </button>
@@ -199,7 +199,7 @@ function StepRubrics({
             {milestones.map((milestone, index) => (
               <li key={milestone.id ?? index} className="flex flex-col gap-1.5">
                 <span className="text-caption-strong text-label">
-                  M{index + 1} · {milestone.title}
+                  M{index + 1} | {milestone.title}
                 </span>
                 <Select
                   items={items}

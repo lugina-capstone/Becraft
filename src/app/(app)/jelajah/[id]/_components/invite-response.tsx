@@ -51,7 +51,7 @@ function InviteResponse({
         <p className="text-body-strong text-foreground">Undangan tim</p>
         <p className="text-small text-label">
           {inviterName} mengundang Anda ke {teamName}
-          {eventTitle ? ` · ${eventTitle}` : ""}.
+          {eventTitle ? ` | ${eventTitle}` : ""}.
         </p>
       </div>
       <div className="flex gap-2">

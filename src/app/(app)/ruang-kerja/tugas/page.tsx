@@ -162,7 +162,7 @@ export default async function TasksPage({
           teamId: en.team?.id ?? null,
           milestoneId: m.id,
           milestoneOrder: m.order,
-          milestoneLabel: `Milestone ${m.order} · ${en.team ? en.team.name : m.title}`,
+          milestoneLabel: `Milestone ${m.order} | ${en.team ? en.team.name : m.title}`,
         };
         if (!latest) {
           if (started)
@@ -374,7 +374,7 @@ export default async function TasksPage({
               <TableHeader>
                 <TableRow>
                   <TableHead>Peserta</TableHead>
-                  <TableHead>Acara · Milestone</TableHead>
+                  <TableHead>Acara | Milestone</TableHead>
                   <TableHead>{timeLabel}</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="text-center">Tindakan</TableHead>
@@ -483,6 +483,7 @@ export default async function TasksPage({
             perPageNote={`${PAGE_SIZE} data per halaman`}
             labeledButtons
             hrefFor={(p) => hrefWith(PATH, sp, { page: p })}
+            alwaysShowPagination
           />
         )}
       </SectionCard>

@@ -414,7 +414,7 @@ export function CertificateViewer({ data }: { data: CertificateViewerData }) {
           <FileTextIcon aria-hidden="true" className="size-4" />
           No. {data.number}
         </span>
-        <span>PDF · A4 lanskap · 1 halaman</span>
+        <span>PDF | A4 lanskap | 1 halaman</span>
       </div>
     </section>
   );

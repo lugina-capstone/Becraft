@@ -24,12 +24,12 @@ describe("destinationFor", () => {
     ).toBe("/admin");
   });
 
-  it("mengarahkan Peserta ke Beranda Peserta", () => {
+  it("mengarahkan Peserta ke Jelajah", () => {
     expect(
       destinationHref(
         destinationFor({ isAdministrator: false, membership: null }),
       ),
-    ).toBe("/beranda");
+    ).toBe("/jelajah");
   });
 
   it("mengarahkan anggota organisasi disetujui ke Ruang Kerja", () => {
@@ -83,7 +83,7 @@ describe("safeCallbackPath", () => {
 describe("afterSignInHref", () => {
   it("memakai alamat semula untuk akun yang masuk ke beranda", () => {
     expect(
-      afterSignInHref({ type: "home", href: "/beranda" }, "/acara/abc"),
+      afterSignInHref({ type: "home", href: "/jelajah" }, "/acara/abc"),
     ).toBe("/acara/abc");
   });
 
