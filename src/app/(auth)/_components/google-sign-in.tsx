@@ -5,25 +5,21 @@ import * as React from "react";
 import { AuthDivider } from "@/components/layout/auth-panel";
 import { GoogleButton } from "@/components/ui/google-button";
 import { authClient } from "@/lib/auth-client";
+import { googleCompletionHref, type SignUpRoute } from "@/lib/auth-routing";
 
 /**
  * Tombol Google; akun baru diarahkan ke "Lengkapi Data Google" (AA-03).
- * Dengan `organizationRoute`, akun baru melengkapi data di jalur organisasi itu.
+ * Dengan `signUpRoute` (tombol "Daftar"), akun yang sudah terdaftar ditolak di `/masuk/lanjut`.
  */
 function GoogleSignIn({
   label,
   callbackURL,
-  organizationRoute,
-  signUp,
+  signUpRoute,
 }: {
   label: string;
   callbackURL?: string;
-  organizationRoute?: "baru" | "gabung";
-  /** Tombol di formulir daftar Peserta: akun yang sudah terdaftar diberi penjelasan. */
-  signUp?: boolean;
+  signUpRoute?: SignUpRoute;
 }) {
-  const organizationURL =
-    organizationRoute && `/daftar/google/organisasi/${organizationRoute}`;
   const [pending, setPending] = React.useState(false);
   return (
     <>
@@ -35,15 +31,12 @@ function GoogleSignIn({
           setPending(true);
           const { error } = await authClient.signIn.social({
             provider: "google",
-            // Halaman jalur organisasi sendiri yang mengalihkan akun lama ke berandanya.
-            callbackURL:
-              organizationURL ??
-              (callbackURL
+            callbackURL: signUpRoute
+              ? `/masuk/lanjut?daftar=${signUpRoute}`
+              : callbackURL
                 ? `/masuk/lanjut?callbackURL=${encodeURIComponent(callbackURL)}`
-                : signUp
-                  ? "/masuk/lanjut?daftar=peserta"
-                  : "/masuk/lanjut"),
-            newUserCallbackURL: organizationURL ?? "/daftar/google",
+                : "/masuk/lanjut",
+            newUserCallbackURL: googleCompletionHref(signUpRoute ?? "peserta"),
             errorCallbackURL: "/masuk",
           });
           if (error) setPending(false);

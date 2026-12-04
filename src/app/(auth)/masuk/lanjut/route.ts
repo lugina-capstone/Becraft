@@ -1,23 +1,37 @@
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { homeHref } from "@/app/(auth)/actions";
+import { auth } from "@/lib/auth";
 import {
-  alreadyRegisteredHref,
-  destinationFor,
+  googleCompletionHref,
+  signUpFormHref,
   signUpRouteOf,
 } from "@/lib/auth-routing";
 import { isNewGoogleAccount } from "@/lib/google-account";
-import { requireUser } from "@/lib/session";
+
+/** Sesi yang baru saja dibuat oleh Google; tautan `?daftar=` tidak boleh mengeluarkan sesi lama. */
+const FRESH_SESSION_MS = 2 * 60 * 1000;
 
 /** Tujuan setelah masuk dengan Google: beranda sesuai role atau layar status. */
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
-  // "Daftar dengan Google" memakai akun yang sudah terdaftar: masuk, dengan penjelasan di beranda.
+  // "Daftar dengan Google" memakai akun yang sudah terdaftar: ditolak, bukan dimasukkan.
   const route = signUpRouteOf(params.get("daftar"));
   if (route) {
-    const user = await requireUser();
-    if (!(await isNewGoogleAccount(user.id)))
-      redirect(alreadyRegisteredHref(destinationFor(user), route));
+    const requestHeaders = await headers();
+    const session = await auth.api.getSession({ headers: requestHeaders });
+    if (!session) redirect(signUpFormHref(route));
+    if (await isNewGoogleAccount(session.user.id)) {
+      // Akun Google yang belum selesai mendaftar melanjutkan di jalur yang dipilih.
+      if (route !== "peserta") redirect(googleCompletionHref(route));
+    } else if (
+      Date.now() - session.session.createdAt.getTime() <
+      FRESH_SESSION_MS
+    ) {
+      await auth.api.signOut({ headers: requestHeaders });
+      redirect(`${signUpFormHref(route)}?terdaftar=1`);
+    }
   }
   redirect(await homeHref(params.get("callbackURL")));
 }

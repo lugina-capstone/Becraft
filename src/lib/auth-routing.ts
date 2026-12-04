@@ -44,32 +44,24 @@ export function destinationHref(destination: Destination) {
     : destination.href;
 }
 
-/** Jalur daftar yang dicoba dengan akun Google yang ternyata sudah terdaftar. */
-export type SignUpRoute = "peserta" | "organisasi";
+/** Formulir tempat "Daftar dengan Google" diklik. */
+export type SignUpRoute = "peserta" | "baru" | "gabung";
 
 export function signUpRouteOf(value: unknown): SignUpRoute | undefined {
-  return value === "peserta" || value === "organisasi" ? value : undefined;
+  return value === "peserta" || value === "baru" || value === "gabung"
+    ? value
+    : undefined;
 }
 
-/** Tujuan akun yang sudah terdaftar; beranda diberi `?terdaftar=` agar alasannya dijelaskan. */
-export function alreadyRegisteredHref(
-  destination: Destination,
-  route: SignUpRoute,
-) {
-  return destination.type === "home"
-    ? `${destination.href}?terdaftar=${route}`
-    : destinationHref(destination);
+export function signUpFormHref(route: SignUpRoute) {
+  return route === "peserta" ? "/daftar" : `/daftar/organisasi/${route}`;
 }
 
-/** Penjelasan kenapa formulir daftar tidak muncul, sesuai beranda tempat akun itu mendarat. */
-export function alreadyRegisteredMessage(pathname: string, route: SignUpRoute) {
-  const inOrganization = pathname.startsWith("/ruang-kerja");
-  const asParticipant = pathname.startsWith("/beranda");
-  if (asParticipant && route === "organisasi")
-    return "Email ini sudah terdaftar sebagai Peserta. Gunakan email lain untuk mendaftarkan organisasi.";
-  if (inOrganization && route === "peserta")
-    return "Email ini sudah terdaftar di organisasi. Gunakan email lain untuk mendaftar sebagai Peserta.";
-  return "Email ini sudah terdaftar. Anda masuk ke akun yang sudah ada.";
+/** Halaman "Lengkapi data" untuk akun Google baru di jalur itu. */
+export function googleCompletionHref(route: SignUpRoute) {
+  return route === "peserta"
+    ? "/daftar/google"
+    : `/daftar/google/organisasi/${route}`;
 }
 
 const ORIGIN = "http://becraft.invalid";

@@ -13,6 +13,7 @@ import * as React from "react";
 import { toast } from "sonner";
 
 import { BackButton, BackLink } from "@/app/(auth)/_components/back-link";
+import { AlreadyRegisteredAlert } from "@/app/(auth)/_components/already-registered-alert";
 import { GoogleSignIn } from "@/app/(auth)/_components/google-sign-in";
 import { uploadOrganizationLogo } from "@/app/(auth)/_components/logo-picker";
 import {
@@ -158,7 +159,14 @@ function SubmittedScreen({
   );
 }
 
-function OrganizationForm({ googleEnabled }: { googleEnabled: boolean }) {
+function OrganizationForm({
+  googleEnabled,
+  alreadyRegistered,
+}: {
+  googleEnabled: boolean;
+  /** "Daftar dengan Google" baru saja ditolak karena emailnya sudah terdaftar. */
+  alreadyRegistered?: boolean;
+}) {
   const [personal, setPersonal] = React.useState({
     name: "",
     email: "",
@@ -236,6 +244,7 @@ function OrganizationForm({ googleEnabled }: { googleEnabled: boolean }) {
         title="Daftarkan organisasi baru"
         description="Isi data diri dan data organisasi. Pengajuan ditinjau Administrator sebelum akun Admin Organisasi aktif."
       />
+      {alreadyRegistered && <AlreadyRegisteredAlert />}
       <form
         noValidate
         className="flex flex-col gap-4"
@@ -299,7 +308,7 @@ function OrganizationForm({ googleEnabled }: { googleEnabled: boolean }) {
           <ArrowRightIcon aria-hidden="true" />
         </Button>
         {googleEnabled && (
-          <GoogleSignIn label="Daftar dengan Google" organizationRoute="baru" />
+          <GoogleSignIn label="Daftar dengan Google" signUpRoute="baru" />
         )}
       </form>
       <p className="text-center text-small text-muted-foreground">

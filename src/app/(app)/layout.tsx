@@ -3,7 +3,6 @@ import { Suspense } from "react";
 
 import { respondInviteAction } from "@/app/(app)/jelajah/actions";
 import { markNotificationsReadAction } from "@/app/(app)/notification-actions";
-import { AlreadyRegisteredNotice } from "@/components/layout/already-registered-notice";
 import { AppShell } from "@/components/layout/app-shell";
 import { NotificationBell } from "@/components/layout/notification-bell";
 import { SignOutMenuItem } from "@/components/layout/sign-out-menu-item";
@@ -61,9 +60,6 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
       }
     >
       <AuthedShell>{children}</AuthedShell>
-      <Suspense>
-        <AlreadyRegisteredNotice />
-      </Suspense>
     </Suspense>
   );
 }

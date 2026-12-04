@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import {
   afterSignInHref,
-  alreadyRegisteredHref,
-  alreadyRegisteredMessage,
+  googleCompletionHref,
+  signUpFormHref,
+  signUpRouteOf,
   destinationFor,
   destinationHref,
   safeCallbackPath,
-  signUpRouteOf,
 } from "@/lib/auth-routing";
 
 const member = (
@@ -106,31 +106,19 @@ describe("afterSignInHref", () => {
   });
 });
 
-describe("akun Google yang sudah terdaftar", () => {
-  it("menandai beranda dengan jalur daftar yang dicoba", () => {
-    expect(
-      alreadyRegisteredHref({ type: "home", href: "/beranda" }, "organisasi"),
-    ).toBe("/beranda?terdaftar=organisasi");
-    expect(
-      alreadyRegisteredHref({ type: "status", status: "menunggu" }, "peserta"),
-    ).toBe("/masuk?status=menunggu");
-  });
-
-  it("menjelaskan kenapa formulir daftar tidak muncul", () => {
-    expect(alreadyRegisteredMessage("/beranda", "organisasi")).toMatch(
-      /sudah terdaftar sebagai Peserta/,
-    );
-    expect(alreadyRegisteredMessage("/ruang-kerja", "peserta")).toMatch(
-      /sudah terdaftar di organisasi/,
-    );
-    expect(alreadyRegisteredMessage("/beranda", "peserta")).toMatch(
-      /masuk ke akun yang sudah ada/,
-    );
-  });
-
+describe("jalur daftar dengan Google", () => {
   it("hanya menerima jalur yang dikenal", () => {
-    expect(signUpRouteOf("organisasi")).toBe("organisasi");
-    expect(signUpRouteOf("lain")).toBeUndefined();
+    expect(signUpRouteOf("gabung")).toBe("gabung");
+    expect(signUpRouteOf("//evil.test")).toBeUndefined();
     expect(signUpRouteOf(null)).toBeUndefined();
+  });
+
+  it("memetakan jalur ke formulir dan halaman lengkapi data", () => {
+    expect(signUpFormHref("peserta")).toBe("/daftar");
+    expect(signUpFormHref("baru")).toBe("/daftar/organisasi/baru");
+    expect(googleCompletionHref("peserta")).toBe("/daftar/google");
+    expect(googleCompletionHref("gabung")).toBe(
+      "/daftar/google/organisasi/gabung",
+    );
   });
 });

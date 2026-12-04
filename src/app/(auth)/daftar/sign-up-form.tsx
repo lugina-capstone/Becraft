@@ -11,6 +11,7 @@ import * as React from "react";
 import { toast } from "sonner";
 
 import { BackButton } from "@/app/(auth)/_components/back-link";
+import { AlreadyRegisteredAlert } from "@/app/(auth)/_components/already-registered-alert";
 import { GoogleSignIn } from "@/app/(auth)/_components/google-sign-in";
 import {
   OTP_FOOTER,
@@ -30,7 +31,14 @@ import { Button } from "@/components/ui/button";
 import { FormField, fieldDescribedBy } from "@/components/ui/form-field";
 import { InputWithIcon } from "@/components/ui/input";
 
-function SignUpForm({ googleEnabled }: { googleEnabled: boolean }) {
+function SignUpForm({
+  googleEnabled,
+  alreadyRegistered,
+}: {
+  googleEnabled: boolean;
+  /** "Daftar dengan Google" baru saja ditolak karena emailnya sudah terdaftar. */
+  alreadyRegistered?: boolean;
+}) {
   const [values, setValues] = React.useState({
     name: "",
     email: "",
@@ -86,6 +94,7 @@ function SignUpForm({ googleEnabled }: { googleEnabled: boolean }) {
           </Link>
         </Alert>
       )}
+      {alreadyRegistered && <AlreadyRegisteredAlert />}
       <form
         noValidate
         className="flex flex-col gap-4"
@@ -185,7 +194,9 @@ function SignUpForm({ googleEnabled }: { googleEnabled: boolean }) {
         <Button type="submit" size="lg" disabled={pending}>
           Daftar sekarang
         </Button>
-        {googleEnabled && <GoogleSignIn label="Daftar dengan Google" signUp />}
+        {googleEnabled && (
+          <GoogleSignIn label="Daftar dengan Google" signUpRoute="peserta" />
+        )}
       </form>
       <p className="text-center text-small text-muted-foreground">
         Sudah memiliki akun?{" "}

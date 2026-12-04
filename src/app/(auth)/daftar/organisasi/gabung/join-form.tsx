@@ -6,6 +6,7 @@ import * as React from "react";
 import { toast } from "sonner";
 
 import { BackButton, BackLink } from "@/app/(auth)/_components/back-link";
+import { AlreadyRegisteredAlert } from "@/app/(auth)/_components/already-registered-alert";
 import { GoogleSignIn } from "@/app/(auth)/_components/google-sign-in";
 import {
   OTP_ORGANIZATION_FOOTER,
@@ -62,7 +63,14 @@ function OrganizationPreview({
   );
 }
 
-function JoinForm({ googleEnabled }: { googleEnabled: boolean }) {
+function JoinForm({
+  googleEnabled,
+  alreadyRegistered,
+}: {
+  googleEnabled: boolean;
+  /** "Daftar dengan Google" baru saja ditolak karena emailnya sudah terdaftar. */
+  alreadyRegistered?: boolean;
+}) {
   const [values, setValues] = React.useState({
     name: "",
     email: "",
@@ -128,6 +136,7 @@ function JoinForm({ googleEnabled }: { googleEnabled: boolean }) {
         title="Gabung ke organisasi"
         description="Masukkan data diri dan kode organisasi dari admin. Akun langsung aktif sebagai anggota setelah email terverifikasi."
       />
+      {alreadyRegistered && <AlreadyRegisteredAlert />}
       <form
         noValidate
         className="flex flex-col gap-4"
@@ -209,10 +218,7 @@ function JoinForm({ googleEnabled }: { googleEnabled: boolean }) {
           <ArrowRightIcon aria-hidden="true" />
         </Button>
         {googleEnabled && (
-          <GoogleSignIn
-            label="Daftar dengan Google"
-            organizationRoute="gabung"
-          />
+          <GoogleSignIn label="Daftar dengan Google" signUpRoute="gabung" />
         )}
       </form>
       <p className="text-center text-small text-muted-foreground">
