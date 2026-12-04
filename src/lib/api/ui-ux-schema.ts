@@ -32,28 +32,42 @@ export const uiUxOpenApiQuery = z.object({
   limit: pageSize.default(100),
 });
 
+const assessment = z.strictObject({
+  participantRef,
+  eventId: recordId,
+  eventName: z.string(),
+  assignmentId: recordId,
+  assignmentName: z.string(),
+  score: z.number().min(0).max(100),
+  kkm: z.number().int().min(0).max(100).nullable().meta({
+    description:
+      "KKM event jika termasuk dalam grant; null jika tidak diekspor.",
+  }),
+  assignedAt: z.null().meta({
+    description:
+      "Tanggal tugas diberikan, bukan tenggat. Selalu null di draft ini karena belum ada sumber yang sah.",
+  }),
+});
+
 export const uiUxResponseSchema = z.object({
   status: z.literal("draft"),
-  data: z.array(
-    z.strictObject({
-      participantRef,
-      eventId: recordId,
-      eventName: z.string(),
-      assignmentId: recordId,
-      assignmentName: z.string(),
-      score: z.number().min(0).max(100),
-      kkm: z.number().int().min(0).max(100).nullable().meta({
-        description:
-          "KKM event jika termasuk dalam grant; null jika tidak diekspor.",
-      }),
-      assignedAt: z.null().meta({
-        description:
-          "Tanggal tugas diberikan, bukan tenggat. Selalu null di draft ini karena belum ada sumber yang sah.",
-      }),
-    }),
-  ),
+  data: z.array(assessment),
   pagination: z.object({ nextCursor: cursor.nullable() }),
 });
 
+export const uiUxRubricCriterionSchema = z.strictObject({
+  criterionId: recordId,
+  criterionName: z.string(),
+  order: z.number().int(),
+  score: z.number().int().min(1).max(5),
+  maxScore: z.literal(5),
+});
+
+export const uiUxRubricResponseSchema = uiUxResponseSchema.extend({
+  data: z.array(
+    assessment.extend({ criteria: z.array(uiUxRubricCriterionSchema) }),
+  ),
+});
+
 export type UiUxQuery = z.output<typeof uiUxQuerySchema>;
-export type UiUxResponse = z.output<typeof uiUxResponseSchema>;
+export type UiUxRubricCriterion = z.output<typeof uiUxRubricCriterionSchema>;

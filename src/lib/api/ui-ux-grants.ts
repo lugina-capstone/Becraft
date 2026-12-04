@@ -58,9 +58,12 @@ export function uiUxCursor(
   secret: string,
   grant: UiUxGrant,
   assignmentId: string | undefined,
+  view: "summary" | "rubric",
 ) {
   const context = JSON.stringify([
-    "becraft/ui-ux/cursor/v1",
+    view === "rubric"
+      ? "becraft/ui-ux/rubric/cursor/v1"
+      : "becraft/ui-ux/cursor/v1",
     grant,
     assignmentId,
   ]);

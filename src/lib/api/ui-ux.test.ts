@@ -14,6 +14,7 @@ vi.mock("@/lib/env", () => ({
 vi.mock("@/lib/api/ui-ux-assessments", () => ({ readUiUxAssessments: read }));
 
 import { GET } from "@/app/api/v1/assessments/ui-ux/route";
+import { GET as GET_RUBRIC } from "@/app/api/v1/assessments/ui-ux/rubric/route";
 import { openApiDocument } from "@/lib/api/openapi";
 
 const roster = [
@@ -39,9 +40,15 @@ function grants(value: unknown[] = [grant]) {
   vi.stubEnv("UI_UX_DRAFT_GRANTS", JSON.stringify(value));
 }
 
-function get(query = "eventId=event_a", key: string | null = "bu_fixture") {
-  return GET(
-    new Request(`http://localhost/api/v1/assessments/ui-ux?${query}`, {
+function get(
+  query = "eventId=event_a",
+  key: string | null = "bu_fixture",
+  view: "summary" | "rubric" = "summary",
+) {
+  const suffix = view === "rubric" ? "/rubric" : "";
+  const handler = view === "rubric" ? GET_RUBRIC : GET;
+  return handler(
+    new Request(`http://localhost/api/v1/assessments/ui-ux${suffix}?${query}`, {
       headers: key ? { authorization: `Bearer ${key}` } : {},
     }),
     undefined,
@@ -163,6 +170,7 @@ describe("draft UI/UX access", () => {
       }),
       expect.objectContaining({ assignmentId: "task_a", limit: 100 }),
       null,
+      false,
     );
   });
 
@@ -180,6 +188,7 @@ describe("draft UI/UX access", () => {
         userId: "user_alpha",
         milestoneId: "task_a",
       },
+      false,
     );
     const tampered = `${token.startsWith("a") ? "b" : "a"}${token.slice(1)}`;
     expect((await get(`eventId=event_a&cursor=${tampered}`)).status).toBe(400);
@@ -201,8 +210,32 @@ describe("draft UI/UX access", () => {
     expect((await get(`eventId=event_a&cursor=${token}`)).status).toBe(404);
   });
 
+  it("requires the same grant and rejects cursors from the other endpoint", async () => {
+    expect((await get(undefined, null, "rubric")).status).toBe(401);
+    expect((await get("eventId=event_other", undefined, "rubric")).status).toBe(
+      404,
+    );
+    expect(read).not.toHaveBeenCalled();
+
+    const { pagination } = await (await get("eventId=event_a&limit=1")).json();
+    expect(
+      (
+        await get(
+          `eventId=event_a&cursor=${pagination.nextCursor}`,
+          undefined,
+          "rubric",
+        )
+      ).status,
+    ).toBe(400);
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
   it("registers the draft in OpenAPI without a Technostress provider", () => {
     expect(openApiDocument.paths).toHaveProperty(["/assessments/ui-ux", "get"]);
+    expect(openApiDocument.paths).toHaveProperty([
+      "/assessments/ui-ux/rubric",
+      "get",
+    ]);
     expect(openApiDocument.paths).not.toHaveProperty(["/surveys/technostress"]);
   });
 });

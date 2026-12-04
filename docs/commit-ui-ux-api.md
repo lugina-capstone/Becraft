@@ -4,7 +4,7 @@ Draft untuk pengujian dengan data sintetis, belum menjadi kontrak final. COMMIT
 membaca nilai dari API Becraft; COMMIT tidak perlu akses ke database Becraft.
 Endpoint ini tidak membaca data survei Svara.
 
-## Permintaan
+## Nilai total per milestone
 
 ```http
 GET /api/v1/assessments/ui-ux?eventId=event_fixture&limit=20
@@ -14,7 +14,8 @@ Authorization: Bearer <API key COMMIT QA>
 `eventId` wajib. `assignmentId` opsional dan berarti ID milestone Becraft, bukan
 assignment Svara. `limit` default 100, maksimum 200. Jika ada
 `pagination.nextCursor`, kirim nilainya sebagai `cursor` dengan filter yang sama.
-Pagination bukan snapshot lintas permintaan.
+Jangan tukar cursor antara endpoint nilai total dan rincian rubrik. Pagination
+bukan snapshot lintas permintaan.
 
 ```json
 {
@@ -43,12 +44,64 @@ Pagination bukan snapshot lintas permintaan.
 - Kelompokkan dengan pasangan `eventId` dan `participantRef`. Referensi ini harus
   diprovisikan untuk konsumen dan acara, bukan diturunkan dari ID akun atau
   identitas siswa. Cocok lintas acara atau sistem belum menjadi kontrak.
-- Tidak mengekspor nama, email, kelas, jawaban survei, skor per kriteria rubrik,
-  artefak tugas, atau nilai akhir acara. Gunakan judul acara dan tugas sintetis
-  yang tidak memuat identitas.
+- Kedua endpoint tidak mengekspor nama atau ID akun siswa, email, kelas,
+  jawaban survei, artefak tugas, draf dan komentar penilaian, atau nilai akhir
+  acara. Gunakan judul acara, tugas, dan kriteria sintetis yang tidak memuat
+  identitas.
 - `400` untuk kueri/cursor tidak valid, `401` untuk key tidak valid, `403` untuk
   scope yang salah, `404` untuk acara yang tidak tersedia atau tidak diizinkan,
   dan `429` ketika rate limit tercapai. Skema tersedia di `/api/v1/openapi.json`.
+
+## Rincian rubrik
+
+```http
+GET /api/v1/assessments/ui-ux/rubric?eventId=event_fixture&assignmentId=task_fixture
+Authorization: Bearer <API key COMMIT QA>
+```
+
+Contoh respons:
+
+```json
+{
+  "status": "draft",
+  "data": [
+    {
+      "participantRef": "p_abcdefghijklmnop",
+      "eventId": "event_fixture",
+      "eventName": "Lokakarya Wireframe",
+      "assignmentId": "task_fixture",
+      "assignmentName": "Rancangan awal",
+      "score": 80,
+      "kkm": null,
+      "assignedAt": null,
+      "criteria": [
+        {
+          "criterionId": "criterion_layout",
+          "criterionName": "Tata letak",
+          "order": 1,
+          "score": 3,
+          "maxScore": 5
+        },
+        {
+          "criterionId": "criterion_navigation",
+          "criterionName": "Navigasi",
+          "order": 2,
+          "score": 5,
+          "maxScore": 5
+        }
+      ]
+    }
+  ],
+  "pagination": { "nextCursor": null }
+}
+```
+
+`data[].score` tetap nilai total tugas (0–100). `criteria[].score` adalah skor
+asli per kriteria (1–5) dari penilaian resmi yang sama, diurutkan sesuai rubrik;
+`criteria: []` berarti tidak ada skor kriteria yang tersimpan, bukan nilai nol.
+Kalau cuma butuh nilai total, pakai endpoint ringkas. Jika COMMIT memakai hasil
+dari kedua endpoint, cocokkan berdasarkan `eventId`, `assignmentId`, dan
+`participantRef`.
 
 ## Menyiapkan QA
 
@@ -89,7 +142,6 @@ Pagination bukan snapshot lintas permintaan.
    menunjuk database lokal khusus `becraft_phase4_test` dengan migrasi Becraft
    sudah diterapkan, lalu jalankan `npm test`.
 
-Sebelum dipakai dengan data sungguhan, sepakati dengan tim COMMIT apakah cukup
-nilai total atau butuh skor per kriteria rubrik, cara pencocokan identitas
-pseudonim, kebutuhan KKM, dan cakupan acara selesai. Akses data nyata dan
-aktivasi production belum menjadi bagian dari draft ini.
+Sebelum dipakai dengan data sungguhan, sepakati dengan tim COMMIT cara
+pencocokan identitas pseudonim, kebutuhan KKM, dan cakupan acara selesai. Akses
+data nyata dan aktivasi production belum menjadi bagian dari draft ini.

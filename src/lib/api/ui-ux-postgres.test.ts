@@ -16,6 +16,7 @@ vi.mock("@/lib/env", () => ({
 }));
 
 import { GET } from "@/app/api/v1/assessments/ui-ux/route";
+import { GET as GET_RUBRIC } from "@/app/api/v1/assessments/ui-ux/rubric/route";
 
 const database = process.env.PHASE4_TEST_DATABASE_URL;
 
@@ -31,6 +32,7 @@ describe.skipIf(!database)("UI/UX provider with isolated PostgreSQL", () => {
   const otherTask = "phase4_task_b";
   const secondTask = "phase4_task_c";
   const teacher = "phase4_teacher";
+  const rubricId = "phase4_rubric";
   const clientId = "phase4_client_a";
   const roster = [
     "phase4_alpha",
@@ -54,11 +56,14 @@ describe.skipIf(!database)("UI/UX provider with isolated PostgreSQL", () => {
     vi.stubEnv("UI_UX_DRAFT_GRANTS", JSON.stringify(grants));
   }
 
-  function get(query: string) {
-    return GET(
-      new Request(`http://localhost/api/v1/assessments/ui-ux?${query}`, {
-        headers: { Authorization: `Bearer ${key}` },
-      }),
+  function get(query: string, rubric = false) {
+    const suffix = rubric ? "/rubric" : "";
+    const handler = rubric ? GET_RUBRIC : GET;
+    return handler(
+      new Request(
+        `http://localhost/api/v1/assessments/ui-ux${suffix}?${query}`,
+        { headers: { Authorization: `Bearer ${key}` } },
+      ),
       undefined,
     );
   }
@@ -119,6 +124,37 @@ describe.skipIf(!database)("UI/UX provider with isolated PostgreSQL", () => {
         },
       });
     }
+    await db.rubric.upsert({
+      where: { id: rubricId },
+      update: {},
+      create: {
+        id: rubricId,
+        title: "Rubrik contoh",
+        organizationId: tenant,
+        creatorId: teacher,
+        fieldId: "field_uiux",
+      },
+    });
+    for (const [id, order, name] of [
+      ["phase4_layout", 1, "Tata letak"],
+      ["phase4_navigation", 2, "Navigasi"],
+    ] as const) {
+      await db.rubricCriterion.upsert({
+        where: { id },
+        update: {},
+        create: {
+          id,
+          rubricId,
+          order,
+          name,
+          level1: "Private descriptor",
+          level2: "Private descriptor",
+          level3: "Private descriptor",
+          level4: "Private descriptor",
+          level5: "Private descriptor",
+        },
+      });
+    }
     for (const [id, eventId, order] of [
       [task, pilot, 1],
       [otherTask, otherEvent, 1],
@@ -126,12 +162,13 @@ describe.skipIf(!database)("UI/UX provider with isolated PostgreSQL", () => {
     ] as const) {
       await db.milestone.upsert({
         where: { id },
-        update: {},
+        update: id === task ? { rubricId } : {},
         create: {
           id,
           eventId,
           order,
           title: id,
+          rubricId: id === task ? rubricId : null,
           formats: ["TEXT"],
           dueAt: new Date("2026-12-01T00:00:00Z"),
         },
@@ -156,18 +193,30 @@ describe.skipIf(!database)("UI/UX provider with isolated PostgreSQL", () => {
           text: "Not for export",
         },
       });
-      await db.grade.upsert({
+      const grade = await db.grade.upsert({
         where: { submissionId: submission.id },
-        update: {},
+        update: { totalScore: 8, maxScore: 10 },
         create: {
           submissionId: submission.id,
           graderId: teacher,
-          totalScore: 4,
-          maxScore: 5,
+          totalScore: 8,
+          maxScore: 10,
           score: 80,
           feedback: "Not for export",
         },
       });
+      if (userId === roster[4].userId) continue;
+      for (const [criterionId, score] of [
+        ["phase4_navigation", 5],
+        ["phase4_layout", 3],
+      ] as const) {
+        const key = { gradeId: grade.id, criterionId };
+        await db.gradeScore.upsert({
+          where: { gradeId_criterionId: key },
+          update: { score },
+          create: { ...key, score },
+        });
+      }
     }
     await db.submission.upsert({
       where: {
@@ -242,6 +291,7 @@ describe.skipIf(!database)("UI/UX provider with isolated PostgreSQL", () => {
     expect(JSON.stringify(result)).not.toMatch(
       /phase4_alpha|Siswa Contoh|studentName|className|Not for export|@example\.test/,
     );
+    expect(result.data[0]).not.toHaveProperty("criteria");
     expect(result.pagination.nextCursor).toBeTruthy();
     const next = await get(
       `eventId=${pilot}&limit=1&cursor=${result.pagination.nextCursor}`,
@@ -253,6 +303,49 @@ describe.skipIf(!database)("UI/UX provider with isolated PostgreSQL", () => {
       ],
       pagination: { nextCursor: null },
     });
+  });
+
+  it("reads ordered official criterion scores only for the permitted grade page", async () => {
+    configure();
+    const query = `eventId=${pilot}&assignmentId=${task}&limit=1`;
+    const first = await get(query, true);
+    expect(first.status).toBe(200);
+    const result = await first.json();
+    expect(result.data).toEqual([
+      expect.objectContaining({
+        participantRef: roster[0].participantRef,
+        score: 80,
+        criteria: [
+          {
+            criterionId: "phase4_layout",
+            criterionName: "Tata letak",
+            order: 1,
+            score: 3,
+            maxScore: 5,
+          },
+          {
+            criterionId: "phase4_navigation",
+            criterionName: "Navigasi",
+            order: 2,
+            score: 5,
+            maxScore: 5,
+          },
+        ],
+      }),
+    ]);
+    expect(JSON.stringify(result)).not.toMatch(
+      /gradeId|graderId|phase4_alpha|Private descriptor|Not for export/,
+    );
+    const cursor = result.pagination.nextCursor;
+    expect(cursor).toBeTruthy();
+    const nextQuery = `${query}&cursor=${cursor}`;
+    const next = await get(nextQuery, true);
+    expect(next.status).toBe(200);
+    expect(await next.json()).toMatchObject({
+      data: [{ participantRef: roster[4].participantRef, criteria: [] }],
+      pagination: { nextCursor: null },
+    });
+    expect((await get(nextQuery)).status).toBe(400);
   });
 
   it("opts into event KKM explicitly and never returns assignments from another event", async () => {
