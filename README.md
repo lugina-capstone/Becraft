@@ -2,7 +2,7 @@
 
 Becraft adalah LMS, portofolio digital, dan sistem asesmen berbasis proyek. Pengajar di sebuah organisasi (sekolah, kampus, lembaga pelatihan) membuat acara berisi milestone, peserta mengumpulkan karya, pengajar menilainya dengan rubrik, dan peserta yang lulus menerima sertifikat.
 
-Proyek ini adalah capstone untuk **SMK Lugina Rancaekek**. Repository: [lugina-capstone/bojong-united](https://github.com/lugina-capstone/bojong-united).
+Proyek ini adalah capstone untuk **SMK Lugina Rancaekek**. Repository: [lugina-capstone/bojong-united](https://github.com/lugina-capstone/Becraft).
 
 ## Daftar isi
 
