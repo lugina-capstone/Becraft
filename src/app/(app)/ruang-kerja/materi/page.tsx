@@ -350,8 +350,8 @@ export default async function MaterialsPage({
                             {m.title}
                           </Link>
                           <span className="text-caption text-muted-foreground">
-                            {m.category.name} · {m.sections.length} bagian
-                            {minutes ? ` · ${formatDuration(minutes)}` : ""}
+                            {m.category.name} | {m.sections.length} bagian
+                            {minutes ? ` | ${formatDuration(minutes)}` : ""}
                           </span>
                         </span>
                       </div>
@@ -369,7 +369,7 @@ export default async function MaterialsPage({
                           )
                         )}
                         {m._count.events
-                          ? `Terlampir · ${m._count.events} acara`
+                          ? `Terlampir | ${m._count.events} acara`
                           : m.visibility === "PUBLIC"
                             ? "Mandiri"
                             : "Hanya lewat acara"}
@@ -437,6 +437,7 @@ export default async function MaterialsPage({
             total={total}
             noun="materi"
             hrefFor={(p) => hrefWith(PATH, sp, { page: p })}
+            alwaysShowPagination
           />
         </div>
       </section>

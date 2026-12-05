@@ -84,7 +84,7 @@ function MaterialCard({
             {trainer && (
               <span className="font-normal text-muted-foreground">
                 {" "}
-                · {trainer}
+                | {trainer}
               </span>
             )}
           </p>
@@ -141,7 +141,7 @@ function MaterialCard({
                   aria-hidden="true"
                   className="size-4 shrink-0"
                 />
-                Selesai · tersimpan di Riwayat belajar
+                Selesai | tersimpan di Riwayat belajar
               </p>
             )}
             {action}

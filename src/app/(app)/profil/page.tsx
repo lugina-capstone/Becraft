@@ -118,7 +118,7 @@ export default async function ParticipantProfilePage({
                 </Badge>
               </div>
               <span className="text-small break-all text-muted-foreground">
-                {[profile.email, phone].filter(Boolean).join(" · ")}
+                {[profile.email, phone].filter(Boolean).join(" | ")}
               </span>
             </div>
           </section>

@@ -75,7 +75,7 @@ function stepStatus(
       };
     }
     return {
-      label: `Milestone ${m.order} · Terkunci`,
+      label: `Milestone ${m.order} | Terkunci`,
       state: "locked" as const,
     };
   }
@@ -209,13 +209,13 @@ export default async function WorkspacePage({
           </p>
           <h1 className="text-display text-foreground">{event.title}</h1>
           <p className="text-small text-muted-foreground">
-            {ws.paused ? `${event.organization.name} · ` : ""}
+            {ws.paused ? `${event.organization.name} | ` : ""}
             {roleLabels[event.creator.membership?.role ?? "GURU"]}:{" "}
             {event.creator.name}
             {event.startsAt && event.endsAt
-              ? ` · ${formatDate(event.startsAt)} – ${formatDate(event.endsAt)}`
+              ? ` | ${formatDate(event.startsAt)} – ${formatDate(event.endsAt)}`
               : ""}
-            {team ? ` · ${team.name}` : ""}
+            {team ? ` | ${team.name}` : ""}
           </p>
         </div>
         <div className="flex w-full flex-col gap-2 rounded-xl border border-border bg-card p-4 lg:w-64">
@@ -677,7 +677,7 @@ export default async function WorkspacePage({
                 <section className="flex flex-col gap-3 rounded-xl bg-primary-50 p-5">
                   <div className="flex flex-col gap-0.5">
                     <p className="text-overline text-tone-navy-fg uppercase">
-                      Anggota tim · {team.members.length} orang
+                      Anggota tim | {team.members.length} orang
                     </p>
                     <h2 className="text-h2 text-tone-navy-fg">{team.name}</h2>
                   </div>
@@ -832,7 +832,7 @@ export default async function WorkspacePage({
                           Cek kembali perbaikan
                         </h2>
                         <p className="text-caption text-muted-foreground">
-                          Catatan {activeRevision.requestedBy.name} ·{" "}
+                          Catatan {activeRevision.requestedBy.name} |{" "}
                           {formatDateTime(activeRevision.createdAt)} WIB
                         </p>
                       </div>
@@ -862,7 +862,7 @@ export default async function WorkspacePage({
                                 <FileItem
                                   key={file.id}
                                   name={file.name}
-                                  meta={`Versi ${current.latest!.version} · ${formatFileSize(file.size)}`}
+                                  meta={`Versi ${current.latest!.version} | ${formatFileSize(file.size)}`}
                                   kind={
                                     file.contentType.startsWith("image/")
                                       ? "image"
@@ -895,7 +895,7 @@ export default async function WorkspacePage({
                                     size="sm"
                                   />
                                   <span className="truncate text-small-strong text-foreground">
-                                    Versi {current.latest.version} · Tautan
+                                    Versi {current.latest.version} | Tautan
                                   </span>
                                 </div>
                                 <WebLink
@@ -1053,7 +1053,7 @@ export default async function WorkspacePage({
                       Di bawah KKM
                     </Badge>
                     <p className="text-small text-inverse/90">
-                      Rata-rata seluruh milestone · KKM {event.kkm}
+                      Rata-rata seluruh milestone | KKM {event.kkm}
                     </p>
                   </section>
                   {event.certificateEnabled && (
@@ -1191,7 +1191,7 @@ function MilestoneState({
           <div className="flex flex-col gap-1">
             <h2 className="text-display text-foreground">Revisi diminta</h2>
             <p className="text-h3 text-label">
-              Milestone {m.order} · {m.title}
+              Milestone {m.order} | {m.title}
             </p>
           </div>
           <Badge tone={m.revisionOverdue ? "danger" : "warning"}>
@@ -1292,7 +1292,7 @@ function MilestoneState({
         {latest.grade.feedback && (
           <div className="flex flex-col gap-3 border-t border-border pt-4">
             <p className="text-h3 text-foreground">
-              Umpan balik guru · milestone ini
+              Umpan balik guru | milestone ini
             </p>
             <div className="flex items-center gap-2.5">
               <Avatar size="sm">
@@ -1359,7 +1359,7 @@ function MilestoneState({
                 Revisi berhasil dikirim
               </h2>
               <p className="text-small text-muted-foreground">
-                Milestone {m.order} · {m.title} · Versi {latest.version}
+                Milestone {m.order} | {m.title} | Versi {latest.version}
               </p>
             </div>
           </div>
@@ -1401,7 +1401,7 @@ function MilestoneState({
                 <FileItem
                   key={file.id}
                   name={file.name}
-                  meta={`Versi ${latest.version} · ${formatFileSize(file.size)}`}
+                  meta={`Versi ${latest.version} | ${formatFileSize(file.size)}`}
                   kind={
                     file.contentType.startsWith("image/") ? "image" : "file"
                   }
@@ -1574,7 +1574,7 @@ function MilestoneState({
           </div>
         )}
         <p className="text-small text-muted-foreground">
-          Nilai tugas: — · Hasil penilaian akan tersedia melalui notifikasi.
+          Nilai tugas: — | Hasil penilaian akan tersedia melalui notifikasi.
         </p>
       </section>
     );
@@ -1599,7 +1599,7 @@ function History({ m }: { m: MilestoneView }) {
             className="flex flex-col gap-2 rounded-xl bg-background p-3.5"
           >
             <p className="text-caption-strong text-label">
-              Versi {s.version} · {formatDateTime(s.submittedAt)} WIB ·{" "}
+              Versi {s.version} | {formatDateTime(s.submittedAt)} WIB |{" "}
               {s.status === "GRADED"
                 ? `Dinilai (${s.grade ? formatScore(s.grade.score) : "—"})`
                 : s.status === "REVISION_REQUESTED"

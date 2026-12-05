@@ -19,12 +19,15 @@ import {
   notifyAdministrators,
   notifyOrganizationAdmins,
 } from "@/lib/notifications";
+import { isNewGoogleAccount, NEW_GOOGLE_ACCOUNT } from "@/lib/google-account";
 import { generateOrganizationCode } from "@/lib/organization-code";
 import { OTP_RESEND_SECONDS, OTP_VALID_MINUTES, otpResendKey } from "@/lib/otp";
 import { type CurrentUser, requireUser } from "@/lib/session";
 import { deleteObject } from "@/lib/storage";
 import {
   forgotPasswordSchema,
+  googleJoinSchema,
+  googleOrganizationSchema,
   joinOrganizationSchema,
   logoContentTypes,
   MAX_LOGO_SIZE,
@@ -525,6 +528,74 @@ export async function signInAction(
   redirect(afterSignInHref(destination, callbackURL));
 }
 
+const NOT_NEW_GOOGLE_ACCOUNT: FormState = {
+  error:
+    "Akun ini sudah terdaftar, jadi tidak bisa didaftarkan ulang lewat jalur organisasi.",
+};
+
+/** Akun Google baru mendaftarkan organisasi: tanpa kata sandi dan OTP, tetap menunggu Administrator. */
+export async function registerOrganizationWithGoogleAction(
+  input: unknown,
+): Promise<FormState> {
+  const user = await requireUser();
+  if (!(await isNewGoogleAccount(user.id))) return NOT_NEW_GOOGLE_ACCOUNT;
+  const limited = await limitAuthAction("signUp");
+  if (limited) return { error: limited };
+  const parsed = googleOrganizationSchema.safeParse(input);
+  if (!parsed.success) return fieldErrorsOf(parsed.error);
+  const { name, organizationName } = parsed.data;
+  const organization = await createOrganization(
+    user.id,
+    parsed.data,
+    user.email,
+  );
+  await db.user.update({
+    where: { id: user.id },
+    data: { name, profileCompletedAt: new Date() },
+  });
+  await notifyAdministrators("organization.submitted", {
+    organizationId: organization.id,
+    organizationName,
+    userName: name,
+  });
+  return { ok: true, email: user.email };
+}
+
+/** Akun Google baru bergabung dengan kode organisasi: langsung aktif sebagai anggota. */
+export async function joinOrganizationWithGoogleAction(
+  input: unknown,
+): Promise<FormState> {
+  const user = await requireUser();
+  if (!(await isNewGoogleAccount(user.id))) return NOT_NEW_GOOGLE_ACCOUNT;
+  const limited = await limitAuthAction("signUp");
+  if (limited) return { error: limited };
+  const parsed = googleJoinSchema.safeParse(input);
+  if (!parsed.success) return fieldErrorsOf(parsed.error);
+  const { name, code } = parsed.data;
+  const organization = await db.organization.findUnique({
+    where: { code },
+    select: { id: true, status: true },
+  });
+  if (!organization || organization.status !== "APPROVED")
+    return {
+      fieldErrors: { code: "Kode tidak valid atau organisasi tidak aktif." },
+    };
+  await db.membership.create({
+    data: { userId: user.id, organizationId: organization.id, role: "GURU" },
+  });
+  await db.user.update({
+    where: { id: user.id },
+    data: { name, profileCompletedAt: new Date() },
+  });
+  await notifyOrganizationAdmins(
+    organization.id,
+    "member.joined",
+    { organizationId: organization.id, userName: name },
+    user.id,
+  );
+  redirect("/ruang-kerja");
+}
+
 export async function signOutAction() {
   await auth.api.signOut({ headers: await headers() });
   redirect("/masuk");
@@ -536,18 +607,19 @@ export async function signOutToSignUpAction() {
   await auth.api.signOut({ headers: await headers() });
   // Akun Google yang belum melengkapi data dihapus agar emailnya bisa dipakai di formulir email.
   await db.user.deleteMany({
-    where: {
-      id: user.id,
-      profileCompletedAt: null,
-      isAdministrator: false,
-      membership: null,
-      accounts: { none: { providerId: "credential" } },
-      enrollments: { none: {} },
-      materialEnrollments: { none: {} },
-      trainerRequests: { none: {} },
-    },
+    where: { id: user.id, ...NEW_GOOGLE_ACCOUNT },
   });
   redirect("/daftar");
+}
+
+/** Dari "Lengkapi data" jalur organisasi: keluar lalu kembali ke formulir jalur yang sama. */
+export async function signOutToOrganizationSignUpAction(route: unknown) {
+  const user = await requireUser();
+  await auth.api.signOut({ headers: await headers() });
+  await db.user.deleteMany({
+    where: { id: user.id, ...NEW_GOOGLE_ACCOUNT },
+  });
+  redirect(`/daftar/organisasi/${route === "gabung" ? "gabung" : "baru"}`);
 }
 
 export async function forgotPasswordAction(input: unknown): Promise<FormState> {
@@ -616,7 +688,7 @@ export async function continueAsPesertaAction() {
   await db.membership.deleteMany({
     where: { userId: user.id, status: "REMOVED" },
   });
-  redirect("/beranda");
+  redirect("/jelajah");
 }
 
 /**

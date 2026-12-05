@@ -224,7 +224,7 @@ Autentikasi memakai [Better Auth](https://www.better-auth.com) dengan sesi di da
 `/api/auth/*` hanya membuka endpoint yang dipanggil browser secara langsung (masuk dengan Google, callback, tautan reset di email, `get-session`); sisanya dibalas 404. Daftar, masuk, OTP, reset, dan ubah kata sandi wajib lewat Server Action, yang memvalidasi input dan membatasi percobaan per alamat IP per menit (`@/lib/auth-rate-limit`, tabel `auth_rate_limits`). Alamat IP dibaca dari `x-forwarded-for`, jadi reverse proxy di production harus menimpa header itu dari klien.
 
 - **Email + password:** password di-hash dengan scrypt, minimal 8 karakter. Email wajib diverifikasi sebelum bisa login. Email verifikasi dan reset password dikirim lewat SMTP; di lokal, buka inbox Mailpit di `http://localhost:8025`.
-- **Google:** aktif jika `GOOGLE_CLIENT_ID` dan `GOOGLE_CLIENT_SECRET` diisi. Redirect URI: `<BETTER_AUTH_URL>/api/auth/callback/google`. Akun Google dengan email yang sama otomatis ditautkan ke akun yang emailnya sudah terverifikasi.
+- **Google:** aktif jika `GOOGLE_CLIENT_ID` dan `GOOGLE_CLIENT_SECRET` diisi. Redirect URI: `<BETTER_AUTH_URL>/api/auth/callback/google`. Akun Google dengan email yang sama otomatis ditautkan ke akun yang emailnya sudah terverifikasi. Tombol Google juga ada di formulir "Organisasi baru" dan "Gabung organisasi": akun Google baru melengkapi data di `/daftar/google/organisasi/{baru,gabung}` tanpa kata sandi dan OTP, sedangkan "Daftar dengan Google" dengan akun yang sudah terdaftar ditolak: `/masuk/lanjut?daftar=` mengeluarkan sesi yang baru dibuat (hanya bila cookie penanda dari tombol "Daftar" ada) dan mengembalikan pengguna ke formulir daftar dengan pesan "Email ini sudah terdaftar" (`@/lib/google-account`).
 - **Administrator pertama:** isi `ADMIN_EMAIL` dan `ADMIN_PASSWORD` di `.env`, lalu jalankan `npm run db:seed`.
 - **Data demo (lokal dan staging saja):** isi `DEMO_PASSWORD` sebelum `npm run db:seed` untuk membuat organisasi dengan semua status, akun semua role, acara dengan semua status (individu dan tim), revisi, nilai di bawah KKM, sertifikat, materi, notifikasi, dan organisasi kedua untuk uji isolasi. Semua akun memakai kata sandi `DEMO_PASSWORD` dan email `@becraft.test`. Daftar akun dan skenario uji per role ada di [docs/skenario-uji.md](docs/skenario-uji.md). Seed dilewati jika data demo sudah ada; untuk mengulang, jalankan `npx prisma migrate reset` lalu `npm run db:seed`.
 
@@ -271,14 +271,16 @@ Di kode server, pakai `@/lib/storage` (`createUploadUrl`, `createDownloadUrl`, `
 Endpoint untuk tim FOMO dan COMMIT. Dokumentasi OpenAPI ada di `/api/v1/openapi.json`.
 
 - **Autentikasi:** header `Authorization: Bearer <API key>`. Key berawalan `bu_`; database hanya menyimpan hash SHA-256 dan 11 karakter awalnya.
-- **Scope:** setiap endpoint membutuhkan satu scope (`apiScopes` di `@/lib/api/api-key`). Saat ini hanya `health:read`.
+- **Scope:** setiap endpoint berautentikasi membutuhkan scope sendiri (`apiScopes` di `@/lib/api/api-key`).
 - **Rate limit:** default 60 request per menit per API key, bisa diubah per key. Setiap respons memuat `X-RateLimit-Limit`, `X-RateLimit-Remaining`, dan `X-RateLimit-Reset`; jika terlampaui, dibalas 429 dengan `Retry-After`.
 - **Error:** semua error berbentuk `{ "error": { "code", "message" } }`.
 
-| Endpoint                   | Scope         | Fungsi                       |
-| -------------------------- | ------------- | ---------------------------- |
-| `GET /api/v1/health`       | `health:read` | Cek koneksi dan API key      |
-| `GET /api/v1/openapi.json` | -             | Dokumentasi OpenAPI (publik) |
+| Endpoint                               | Scope                    | Fungsi                                                                              |
+| -------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------- |
+| `GET /api/v1/health`                   | `health:read`            | Cek koneksi dan API key                                                             |
+| `GET /api/v1/openapi.json`             | -                        | Dokumentasi OpenAPI (publik)                                                        |
+| `GET /api/v1/assessments/ui-ux`        | `assessments:ui-ux:read` | [Draft QA ekspor nilai tugas UI/UX untuk COMMIT](docs/commit-ui-ux-api.md)          |
+| `GET /api/v1/assessments/ui-ux/rubric` | `assessments:ui-ux:read` | [Draft QA ekspor skor per kriteria rubrik](docs/commit-ui-ux-api.md#rincian-rubrik) |
 
 | Script                                           | Fungsi                                                               |
 | ------------------------------------------------ | -------------------------------------------------------------------- |

@@ -219,7 +219,7 @@ export default async function CertificateIssuedPage({
                 Sertifikat {data.eventTitle}
               </p>
               <p className="text-caption text-muted-foreground">
-                PDF · A4 lanskap · No. {data.number}
+                PDF | A4 lanskap | No. {data.number}
               </p>
             </div>
           </div>

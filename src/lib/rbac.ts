@@ -102,9 +102,9 @@ export function hasPermission(access: Access, permission: Permission): boolean {
   return permissionsOf(access).includes(permission);
 }
 
-/** Label untuk UI, mis. "Trainer · Admin Organisasi". */
+/** Label untuk UI, mis. "Trainer | Admin Organisasi". */
 export function accessLabel({ role, isOrganizationAdmin }: Access): string {
   return isOrganizationAdmin
-    ? `${roleLabels[role]} · ${organizationAdminLabel}`
+    ? `${roleLabels[role]} | ${organizationAdminLabel}`
     : roleLabels[role];
 }

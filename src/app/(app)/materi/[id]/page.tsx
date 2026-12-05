@@ -100,7 +100,7 @@ export default async function LearnPage({
               {material.title}
             </h1>
             <p className="text-small text-muted-foreground">
-              {material.organization.name} · {material.trainer.name} · belajar
+              {material.organization.name} | {material.trainer.name} | belajar
               mandiri tanpa tugas &amp; nilai
             </p>
           </div>
@@ -109,7 +109,7 @@ export default async function LearnPage({
           <div className="flex justify-between text-small">
             <span className="text-label">Progres belajar</span>
             <span className="text-small-strong text-primary-600">
-              {doneCount}/{sections.length} · {enrollment.progress}%
+              {doneCount}/{sections.length} | {enrollment.progress}%
             </span>
           </div>
           <Progress value={enrollment.progress} label="Progres belajar" />
@@ -173,7 +173,7 @@ export default async function LearnPage({
                       <span className="text-caption text-muted-foreground">
                         {sectionKindLabels[kind]}
                         {s.durationMinutes
-                          ? ` · ${s.durationMinutes} menit`
+                          ? ` | ${s.durationMinutes} menit`
                           : ""}
                       </span>
                     </span>
@@ -209,7 +209,7 @@ export default async function LearnPage({
                       <span className="text-caption text-muted-foreground">
                         {sectionKindLabels[kind]}
                         {current.file
-                          ? ` · ${current.file.name} · ${formatFileSize(current.file.size)}`
+                          ? ` | ${current.file.name} | ${formatFileSize(current.file.size)}`
                           : ""}
                       </span>
                     </div>

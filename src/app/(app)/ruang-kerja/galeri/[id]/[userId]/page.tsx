@@ -133,7 +133,7 @@ export default async function WorkDetailPage({
         <div className="flex flex-col gap-1">
           <h1 className="text-display text-foreground">Detail karya peserta</h1>
           <p className="text-small text-muted-foreground">
-            {event.title} · {row.name}
+            {event.title} | {row.name}
           </p>
         </div>
         <Badge tone="neutral" className="w-fit shrink-0">
@@ -153,7 +153,7 @@ export default async function WorkDetailPage({
             <p className="text-caption text-label">
               {event.title}
               {event.startsAt && event.endsAt
-                ? ` · ${formatDate(event.startsAt)} – ${formatDate(event.endsAt)}`
+                ? ` | ${formatDate(event.startsAt)} – ${formatDate(event.endsAt)}`
                 : ""}
             </p>
           </div>
@@ -167,7 +167,7 @@ export default async function WorkDetailPage({
               tone={row.kkmStatus === "lulus" ? "success" : "danger"}
               size="sm"
             >
-              Nilai akhir {formatScore(row.final)} ·{" "}
+              Nilai akhir {formatScore(row.final)} |{" "}
               {kkmStatusLabel[row.kkmStatus]}
             </Badge>
           )}
@@ -302,12 +302,12 @@ export default async function WorkDetailPage({
                       className="flex flex-col gap-0.5 py-2 first:pt-0 last:pb-0"
                     >
                       <span className="text-small-strong text-foreground">
-                        Versi {v.version} · {formatDateTime(v.submittedAt)} WIB
+                        Versi {v.version} | {formatDateTime(v.submittedAt)} WIB
                       </span>
                       <span className="text-caption text-muted-foreground">
                         {idx === 0 ? "Versi terbaru" : "Versi sebelumnya"}
                         {v.grade
-                          ? ` · Nilai ${formatScore(v.grade.score)}`
+                          ? ` | Nilai ${formatScore(v.grade.score)}`
                           : ""}
                       </span>
                     </li>
@@ -320,7 +320,7 @@ export default async function WorkDetailPage({
       ) : (
         <section className="rounded-2xl border border-border bg-card p-6 text-small text-muted-foreground">
           {row.name} belum mengumpulkan tugas untuk Milestone{" "}
-          {activeCell.milestone.order} · {activeCell.milestone.title}.
+          {activeCell.milestone.order} | {activeCell.milestone.title}.
         </section>
       )}
 

@@ -39,10 +39,10 @@ export default async function EventPublishedPage({
     `${milestones} milestone`,
     `${surveys} survei`,
     ...(materials > 0 ? [`${materials} materi pendukung`] : []),
-  ].join(" · ");
+  ].join(" | ");
   const registrationSummary =
     event.participantType === "TEAM"
-      ? `Acara tim · maks. ${event.maxTeamMembers ?? "–"} anggota per kelompok`
+      ? `Acara tim | maks. ${event.maxTeamMembers ?? "–"} anggota per kelompok`
       : "Terbuka untuk pendaftaran mandiri";
 
   return (

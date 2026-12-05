@@ -55,7 +55,7 @@ export default async function CertificatePage({
             Sertifikat pembelajaran PjBL
           </h1>
           <p className="text-small text-muted-foreground">
-            {data.eventTitle} · {data.recipient}
+            {data.eventTitle} | {data.recipient}
           </p>
         </div>
         <Link
@@ -111,7 +111,7 @@ export default async function CertificatePage({
             Nilai akhir acara
           </dt>
           <dd className="text-body-strong text-foreground">
-            {formatScore(data.finalScore)} / 100 · KKM {data.kkm}
+            {formatScore(data.finalScore)} / 100 | KKM {data.kkm}
           </dd>
         </div>
       </dl>

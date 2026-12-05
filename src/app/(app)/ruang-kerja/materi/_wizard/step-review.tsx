@@ -167,8 +167,8 @@ function StepReview({
                             {e.title}
                           </span>
                           <span className="text-caption text-muted-foreground">
-                            {e.creatorName} · {e.participants} peserta
-                            {e.draft ? " · Draf" : ""}
+                            {e.creatorName} | {e.participants} peserta
+                            {e.draft ? " | Draf" : ""}
                           </span>
                         </span>
                         {e.creatorRole && (
@@ -200,7 +200,7 @@ function StepReview({
                 </span>
                 <span className="shrink-0 text-muted-foreground">
                   {sectionKindLabels[kindOf(s)]}
-                  {s.durationMinutes ? ` · ${s.durationMinutes} menit` : ""}
+                  {s.durationMinutes ? ` | ${s.durationMinutes} menit` : ""}
                 </span>
               </li>
             ))}
@@ -236,7 +236,7 @@ function StepReview({
             {[
               [
                 "Konten",
-                `${sections.length} bagian · ${formatDuration(minutes)}`,
+                `${sections.length} bagian | ${formatDuration(minutes)}`,
               ],
               ["Tingkat", materialLevelLabels[info.level]],
               ["Penilaian", "Tidak ada"],

@@ -41,8 +41,8 @@ export default async function EditTeacherProfilePage() {
         email={user.email}
         emailNote={
           google
-            ? "Terhubung via Google · tidak dapat diubah langsung."
-            : "Terdaftar manual dengan email dan kata sandi · tidak dapat diubah langsung."
+            ? "Terhubung via Google | tidak dapat diubah langsung."
+            : "Terdaftar manual dengan email dan kata sandi | tidak dapat diubah langsung."
         }
         cancelHref="/ruang-kerja/profil"
         roleLabel={roleLabel}

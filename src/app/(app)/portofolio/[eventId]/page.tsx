@@ -182,7 +182,7 @@ export default async function PortfolioEventDetailPage({
         <div className="flex min-w-0 flex-col gap-1.5">
           <h1 className="text-display text-foreground">{event.title}</h1>
           <p className="text-small text-muted-foreground">
-            {user.name} · Peserta &nbsp;/&nbsp;{" "}
+            {user.name} | Peserta &nbsp;/&nbsp;{" "}
             {roleLabels[event.creator.membership?.role ?? "GURU"]}:{" "}
             {event.creator.name}
             {event.endsAt ? ` / ${formatDate(event.endsAt)}` : ""}
@@ -349,12 +349,12 @@ export default async function PortfolioEventDetailPage({
                   </div>
                   {current.instructions && (
                     <p className="text-body text-muted-foreground">
-                      Milestone {current.order} · {current.instructions}
+                      Milestone {current.order} | {current.instructions}
                     </p>
                   )}
                   {latest && (
                     <p className="text-caption text-muted-foreground">
-                      Dikirim {formatDateTime(latest.submittedAt)} WIB · Versi{" "}
+                      Dikirim {formatDateTime(latest.submittedAt)} WIB | Versi{" "}
                       {latest.version}
                     </p>
                   )}
@@ -402,8 +402,8 @@ export default async function PortfolioEventDetailPage({
                                   {file.name}
                                 </span>
                                 <span className="text-caption text-muted-foreground">
-                                  {fileTypeLabel(file.contentType)} ·{" "}
-                                  {formatFileSize(file.size)} · Versi terbaru
+                                  {fileTypeLabel(file.contentType)} |{" "}
+                                  {formatFileSize(file.size)} | Versi terbaru
                                 </span>
                               </div>
                               <a
@@ -472,7 +472,7 @@ export default async function PortfolioEventDetailPage({
                             />
                           )}
                           <span className="truncate">
-                            {previewFile.name} · Versi {latest.version}
+                            {previewFile.name} | Versi {latest.version}
                           </span>
                         </p>
                       </div>
@@ -543,7 +543,7 @@ export default async function PortfolioEventDetailPage({
                         className="flex flex-col gap-3.5 border-t border-border pt-5"
                       >
                         <h4 className="text-h2 text-foreground">
-                          Umpan balik guru · milestone ini
+                          Umpan balik guru | milestone ini
                         </h4>
                         <div className="flex items-center gap-2.5">
                           <Avatar size="sm">
@@ -566,7 +566,7 @@ export default async function PortfolioEventDetailPage({
                               {latest.grade.grader?.name ?? event.creator.name}
                             </span>
                             <span className="text-caption text-muted-foreground">
-                              {formatDate(latest.grade.gradedAt)} · Versi{" "}
+                              {formatDate(latest.grade.gradedAt)} | Versi{" "}
                               {latest.version}
                             </span>
                           </div>
@@ -603,18 +603,18 @@ export default async function PortfolioEventDetailPage({
                               <div className="flex flex-col gap-0.5">
                                 <span className="text-small-strong text-label">
                                   Versi {sub.version}
-                                  {idx === 0 ? " · Versi terbaru" : ""}
+                                  {idx === 0 ? " | Versi terbaru" : ""}
                                 </span>
                                 <span className="text-caption text-muted-foreground">
                                   {formatDateTime(sub.submittedAt)} WIB
                                   {subFiles.length > 1
-                                    ? ` · ${subFiles.length} berkas`
+                                    ? ` | ${subFiles.length} berkas`
                                     : ""}
                                   {sub.grade
-                                    ? ` · Nilai ${formatScore(sub.grade.score)}`
+                                    ? ` | Nilai ${formatScore(sub.grade.score)}`
                                     : sub.status === "REVISION_REQUESTED"
-                                      ? " · Revisi diminta"
-                                      : " · Menunggu pemeriksaan"}
+                                      ? " | Revisi diminta"
+                                      : " | Menunggu pemeriksaan"}
                                 </span>
                               </div>
                               {subFiles.length > 0 ? (
@@ -677,7 +677,7 @@ export default async function PortfolioEventDetailPage({
                     <span className="text-body text-primary-100">/ 100</span>
                   </div>
                   <p className="text-small text-primary-100">
-                    Rata-rata nilai {totalMilestones} milestone · semua
+                    Rata-rata nilai {totalMilestones} milestone | semua
                     milestone sudah dinilai
                   </p>
                   <Badge
@@ -689,7 +689,7 @@ export default async function PortfolioEventDetailPage({
                   {scoreFormula && (
                     <p className="text-small text-inverse">
                       {scoreFormula}
-                      {belowKkm ? ` · KKM ${event.kkm}` : ""}
+                      {belowKkm ? ` | KKM ${event.kkm}` : ""}
                     </p>
                   )}
                 </section>
@@ -739,7 +739,7 @@ export default async function PortfolioEventDetailPage({
                     </h3>
                   </div>
                   <p className="text-small text-muted-foreground">
-                    Terbit otomatis · {formatDate(certificate.issuedAt)}
+                    Terbit otomatis | {formatDate(certificate.issuedAt)}
                   </p>
                   <ul className="flex flex-col gap-2.5 border-t border-border pt-3 text-small text-label">
                     <li className="flex items-center gap-2">

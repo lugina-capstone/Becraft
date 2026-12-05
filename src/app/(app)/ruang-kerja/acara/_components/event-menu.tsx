@@ -330,7 +330,7 @@ function EventMenu({
                 </span>
                 <span className="text-caption text-muted-foreground">
                   {milestoneCount ?? 0} milestone tersimpan
-                  {updatedAtLabel ? ` · Diperbarui ${updatedAtLabel}` : ""}
+                  {updatedAtLabel ? ` | Diperbarui ${updatedAtLabel}` : ""}
                 </span>
               </div>
             ) : (

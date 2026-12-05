@@ -132,7 +132,7 @@ export default async function ApprovalDetailPage({
             </div>
             <p className="text-small text-muted-foreground">
               Pengajuan #ORG-{organization.createdAt.getFullYear()}-
-              {String(organization.applicationNumber).padStart(4, "0")} ·
+              {String(organization.applicationNumber).padStart(4, "0")} |
               Diajukan {formatDateTime(organization.createdAt)} WIB
             </p>
           </div>
@@ -169,7 +169,7 @@ export default async function ApprovalDetailPage({
                   value:
                     [organization.contactEmail, organization.contactPhone]
                       .filter(Boolean)
-                      .join(" · ") || "—",
+                      .join(" | ") || "—",
                 },
                 {
                   label: "Kode organisasi",

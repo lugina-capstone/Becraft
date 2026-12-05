@@ -52,7 +52,7 @@ function StepReview({
     [
       "Jenis peserta",
       info.participantType === "TEAM"
-        ? `Tim · maks ${info.maxTeamMembers} anggota`
+        ? `Tim | maks ${info.maxTeamMembers} anggota`
         : "Individu",
     ],
     ["Ambang kelulusan", String(data.certificate.kkm)],
@@ -60,7 +60,7 @@ function StepReview({
       "Sertifikat",
       data.certificate.certificateEnabled
         ? data.certificate.certificateMode === "template"
-          ? `Templat kustom${data.certificate.customTemplateFile ? ` · ${data.certificate.customTemplateFile.name}` : ""}`
+          ? `Templat kustom${data.certificate.customTemplateFile ? ` | ${data.certificate.customTemplateFile.name}` : ""}`
           : data.certificate.certificateTitle
         : "Tidak aktif",
     ],
@@ -169,7 +169,7 @@ function StepReview({
                 {data.organization.name}
               </p>
               <p className="text-caption text-muted-foreground">
-                {data.creatorName} · {data.creatorRole}
+                {data.creatorName} | {data.creatorRole}
               </p>
             </div>
           </div>

@@ -207,7 +207,7 @@ function StepContent({
       <div className="flex min-w-0 flex-col gap-6">
         <SectionCard
           title="Bagian materi"
-          description={`${list.length} bagian · total ${formatDuration(totalMinutes)}`}
+          description={`${list.length} bagian | total ${formatDuration(totalMinutes)}`}
           bodyClassName="gap-2 px-4 pb-5 sm:px-5"
         >
           {errors[""] && (
@@ -251,12 +251,12 @@ function StepContent({
                       </span>
                       <span className="truncate text-caption text-muted-foreground">
                         {s.mode === "file" && s.file
-                          ? `${s.file.name} · ${formatFileSize(s.file.size)}`
+                          ? `${s.file.name} | ${formatFileSize(s.file.size)}`
                           : s.mode === "link" && s.link
                             ? s.link
                             : sectionKindLabels[kind]}
                         {s.durationMinutes
-                          ? ` · ${s.durationMinutes} menit`
+                          ? ` | ${s.durationMinutes} menit`
                           : ""}
                       </span>
                     </span>
@@ -312,7 +312,7 @@ function StepContent({
           </Button>
         </SectionCard>
         <SectionCard
-          title={`Bagian ${index + 1} · ${current.title.trim() || "Bagian baru"}`}
+          title={`Bagian ${index + 1} | ${current.title.trim() || "Bagian baru"}`}
           description="Berkas, video, tautan, atau teks bacaan"
           bodyClassName="gap-5 px-4 pb-5 sm:px-5"
         >
@@ -408,7 +408,7 @@ function StepContent({
                     Tarik berkas ke sini atau pilih berkas
                   </span>
                   <span className="text-caption text-muted-foreground">
-                    PDF, PPT, DOC, MP4 · maks 10 MB per berkas
+                    PDF, PPT, DOC, MP4 | maks 10 MB per berkas
                   </span>
                 </button>
               )}

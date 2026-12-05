@@ -263,7 +263,7 @@ export function AvatarCropField({
           )}
         </div>
         <p className="text-caption text-muted-foreground">
-          JPG atau PNG · maks. 2 MB · minimal {MIN_AVATAR_DIMENSION}×
+          JPG atau PNG | maks. 2 MB | minimal {MIN_AVATAR_DIMENSION}×
           {MIN_AVATAR_DIMENSION} px. Foto bisa dipotong setelah dipilih.
         </p>
         <div className="flex flex-wrap items-center gap-2 pt-0.5">

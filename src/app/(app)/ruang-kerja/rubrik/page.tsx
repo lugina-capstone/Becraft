@@ -136,13 +136,13 @@ export default async function RubricsPage({
           icon={ClipboardListIcon}
           label="Total rubrik"
           value={totalAll}
-          delta={`${lockedTotal} terkunci · ${totalAll - lockedTotal} dapat diedit`}
+          delta={`${lockedTotal} terkunci | ${totalAll - lockedTotal} dapat diedit`}
         />
         <StatCard
           icon={SlidersHorizontalIcon}
           label="Skala standar"
           value="1–5"
-          delta="Setara tanpa bobot · konversi 0–100"
+          delta="Setara tanpa bobot | konversi 0–100"
         />
         <StatCard
           icon={CalendarIcon}
@@ -321,6 +321,7 @@ export default async function RubricsPage({
             total={total}
             noun="rubrik"
             hrefFor={(p) => hrefWith(PATH, params, { page: p })}
+            alwaysShowPagination
           />
         </div>
       </SectionCard>

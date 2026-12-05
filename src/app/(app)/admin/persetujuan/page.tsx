@@ -318,7 +318,7 @@ export default async function ApprovalQueuePage({
                           }
                         >
                           {formatTime(date)}
-                          {late && " · Lewat 2 hari kerja"}
+                          {late && " | Lewat 2 hari kerja"}
                         </span>
                       </div>
                     </TableCell>
@@ -359,6 +359,7 @@ export default async function ApprovalQueuePage({
           total={total}
           noun="pengajuan"
           hrefFor={(p) => hrefWith(PATH, params, { page: p })}
+          alwaysShowPagination
         />
       </SectionCard>
     </div>

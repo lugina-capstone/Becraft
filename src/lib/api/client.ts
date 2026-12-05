@@ -46,8 +46,8 @@ export function withApiClient<Context = unknown>(
   const handle = async (
     request: Request,
     context: Context,
+    key: string | null,
   ): Promise<Response> => {
-    const key = parseBearerToken(request.headers.get("authorization"));
     if (!key) {
       return apiError(
         401,
@@ -114,11 +114,16 @@ export function withApiClient<Context = unknown>(
   };
 
   return async (request: Request, context: Context) => {
+    // Baca header di luar catch agar Next dapat menghentikan prerender route.
+    const key = parseBearerToken(request.headers.get("authorization"));
+    let response: Response;
     try {
-      return await handle(request, context);
-    } catch (error) {
-      console.error(`[api/v1] ${request.method} ${request.url}`, error);
-      return apiError(500, "internal_error", "Terjadi kesalahan server");
+      response = await handle(request, context, key);
+    } catch {
+      console.error(`[api/v1] Permintaan gagal (scope ${scope})`);
+      response = apiError(500, "internal_error", "Terjadi kesalahan server");
     }
+    response.headers.set("Cache-Control", "private, no-store");
+    return response;
   };
 }

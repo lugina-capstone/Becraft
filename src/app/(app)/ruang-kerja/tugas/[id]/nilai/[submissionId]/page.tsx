@@ -297,11 +297,11 @@ export default async function GradePage({
           <div className="flex min-w-0 flex-col gap-0.5">
             <h2 className="text-h2 text-foreground">{submission.user.name}</h2>
             <p className="text-small text-label">
-              {enrollment?.team ? `${enrollment.team.name} · ` : "Peserta · "}
+              {enrollment?.team ? `${enrollment.team.name} | ` : "Peserta | "}
               {event.title}
             </p>
             <p className="text-caption text-muted-foreground">
-              Milestone {milestone.order} · {milestone.title}
+              Milestone {milestone.order} | {milestone.title}
             </p>
           </div>
         </div>
@@ -351,7 +351,7 @@ export default async function GradePage({
                 {firstName} telah mengirim perbaikan
               </h2>
               <p className="text-small text-label">
-                Versi {latest.version} · {formatDateTime(latest.submittedAt)}{" "}
+                Versi {latest.version} | {formatDateTime(latest.submittedAt)}{" "}
                 WIB. Tinjau pembaruan di bawah, cocokkan dengan arahan revisi,
                 lalu tentukan nilai terbaru.
               </p>
@@ -450,7 +450,7 @@ export default async function GradePage({
             <GradePanel
               submissionId={latest.id}
               participantName={submission.user.name}
-              milestoneLabel={`Milestone ${milestone.order} · ${milestone.title}`}
+              milestoneLabel={`Milestone ${milestone.order} | ${milestone.title}`}
               heading={
                 isRevisedIncoming
                   ? `Penilaian ulang versi ${latest.version}`
@@ -501,7 +501,7 @@ export default async function GradePage({
                 Arahan revisi sebagai pembanding
               </h2>
               <p className="text-caption text-muted-foreground">
-                {prevRevisionRequest.requestedBy.name} ·{" "}
+                {prevRevisionRequest.requestedBy.name} |{" "}
                 {formatDateTime(prevRevisionRequest.createdAt)} WIB
               </p>
               <p className="text-small whitespace-pre-line text-label">
@@ -541,16 +541,16 @@ export default async function GradePage({
                     className="flex flex-col gap-0.5 py-2.5 first:pt-0 last:pb-0"
                   >
                     <span className="text-small-strong text-foreground">
-                      Versi {v.version} · {formatDateTime(v.submittedAt)} WIB
+                      Versi {v.version} | {formatDateTime(v.submittedAt)} WIB
                     </span>
                     <span className="text-caption text-muted-foreground">
                       {idx === 0
                         ? v.grade
-                          ? `Nilai ${formatScore(v.grade.score)} · Pengiriman terbaru`
+                          ? `Nilai ${formatScore(v.grade.score)} | Pengiriman terbaru`
                           : "Pengiriman terbaru"
                         : v.grade
-                          ? `Nilai ${formatScore(v.grade.score)} · Riwayat versi sebelumnya`
-                          : "Revisi · Riwayat versi sebelumnya"}
+                          ? `Nilai ${formatScore(v.grade.score)} | Riwayat versi sebelumnya`
+                          : "Revisi | Riwayat versi sebelumnya"}
                     </span>
                   </li>
                 ))}

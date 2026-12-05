@@ -268,7 +268,7 @@ export function ProfileForm({
             </Link>
             <p className="flex-1 text-small text-muted-foreground">
               {changed
-                ? `${changes.length} kolom diubah · ${changes.map((c) => c.label).join(" dan ")}`
+                ? `${changes.length} kolom diubah | ${changes.map((c) => c.label).join(" dan ")}`
                 : "Belum ada perubahan"}
             </p>
             <Button
@@ -306,7 +306,7 @@ export function ProfileForm({
                     {name || initial.name}
                   </span>
                   <span className="text-caption text-muted-foreground">
-                    {roleLabel} · Umpan balik penilaian
+                    {roleLabel} | Umpan balik penilaian
                   </span>
                 </div>
               </div>

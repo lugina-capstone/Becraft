@@ -406,6 +406,7 @@ export default async function UsersPage({
           total={total}
           noun="pengguna"
           hrefFor={(p) => hrefWith(PATH, params, { page: p })}
+          alwaysShowPagination
         />
       </SectionCard>
       {detail && (
