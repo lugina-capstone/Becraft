@@ -40,5 +40,5 @@ pg_restore --list "$file" >/dev/null
 {
   echo 'DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;'
   pg_restore --no-owner --no-privileges --file=- "$file"
-} | PGOPTIONS="--client-min-messages=warning" psql --quiet --set ON_ERROR_STOP=1 --single-transaction --dbname="$target" >/dev/null
+} | PGOPTIONS="--client-min-messages=warning" psql --quiet --set ON_ERROR_STOP=1 --single-transaction --file=- --dbname="$target" >/dev/null
 echo "Pemulihan selesai dari $file"
