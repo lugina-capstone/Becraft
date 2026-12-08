@@ -19,9 +19,10 @@ target="${RESTORE_DATABASE_URL%%\?*}"
 production="${DATABASE_URL:-}"
 env_file="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/.env"
 if [[ -z "$production" && -f "$env_file" ]]; then
-  production="$(sed -n 's/^DATABASE_URL=//p' "$env_file" | tail -n 1)"
-  production="${production%\"}"
-  production="${production#\"}"
+  production="$(sed -En "s/^[[:space:]]*(export[[:space:]]+)?DATABASE_URL[[:space:]]*=[[:space:]]*//p" "$env_file" | tail -n 1)"
+  production="${production%"${production##*[![:space:]]}"}"
+  production="${production#[\"\']}"
+  production="${production%[\"\']}"
 fi
 production="${production%%\?*}"
 
