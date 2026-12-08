@@ -17,6 +17,12 @@ fi
 
 target="${RESTORE_DATABASE_URL%%\?*}"
 production="${DATABASE_URL:-}"
+env_file="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/.env"
+if [[ -z "$production" && -f "$env_file" ]]; then
+  production="$(sed -n 's/^DATABASE_URL=//p' "$env_file" | tail -n 1)"
+  production="${production%\"}"
+  production="${production#\"}"
+fi
 production="${production%%\?*}"
 
 # Memulihkan ke database production menimpa data yang sedang dipakai.
@@ -26,6 +32,12 @@ if [[ -n "$production" && "$target" == "$production" && "${CONFIRM_RESTORE_PRODU
   exit 1
 fi
 
-pg_restore --clean --if-exists --no-owner --no-privileges --single-transaction \
-  --dbname="$target" "$file"
+pg_restore --list "$file" >/dev/null
+
+# Schema dikosongkan dulu: `pg_restore --clean` gagal bila database tujuan punya objek
+# (mis. foreign key dari migrasi yang lebih baru) yang tidak ada di berkas backup.
+{
+  echo 'DROP SCHEMA IF EXISTS public CASCADE; CREATE SCHEMA public;'
+  pg_restore --no-owner --no-privileges --file=- "$file"
+} | PGOPTIONS="--client-min-messages=warning" psql --quiet --set ON_ERROR_STOP=1 --single-transaction --dbname="$target" >/dev/null
 echo "Pemulihan selesai dari $file"
