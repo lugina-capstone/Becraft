@@ -12,6 +12,7 @@ import {
   LayoutDashboardIcon,
   ListChecksIcon,
   PanelsTopLeftIcon,
+  PenToolIcon,
   Settings2Icon,
   ShieldCheckIcon,
   UserRoundIcon,
@@ -105,6 +106,11 @@ function workspaceNav(isTrainer: boolean): NavSection {
         label: "UKK",
         href: "/ruang-kerja/ukk",
         icon: GraduationCapIcon,
+      },
+      {
+        label: "Asesmen UI/UX",
+        href: "/ruang-kerja/asesmen-ui-ux",
+        icon: PenToolIcon,
       },
     ],
   };
