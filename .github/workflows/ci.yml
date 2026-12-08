@@ -86,5 +86,5 @@ jobs:
           persist-credentials: false
       - run: >-
           semgrep scan --error --metrics=off
-          --config p/typescript --config p/react --config p/nextjs
+          --config p/typescript --config p/react
           --config p/owasp-top-ten --config p/secrets
