@@ -54,9 +54,8 @@ Type=simple
 User=deploy
 WorkingDirectory=/opt/becraft
 Environment=NODE_ENV=production
-Environment=HOSTNAME=127.0.0.1
 Environment=PORT=3000
-ExecStart=/usr/bin/npm run start
+ExecStart=/usr/bin/npm run start -- --hostname 127.0.0.1
 Restart=always
 RestartSec=5
 
@@ -64,7 +63,7 @@ RestartSec=5
 WantedBy=multi-user.target
 ```
 
-`HOSTNAME=127.0.0.1` membuat aplikasi hanya bisa dijangkau lewat Caddy, bukan langsung dari internet di port 3000. Next.js membaca `.env` dari `WorkingDirectory`.
+`--hostname 127.0.0.1` membuat aplikasi hanya bisa dijangkau lewat Caddy, bukan langsung dari internet di port 3000. Next.js membaca `.env` dari `WorkingDirectory`.
 
 ## Reverse proxy (Caddy)
 
@@ -149,7 +148,15 @@ Pakai bucket R2 terpisah (mis. `becraft-backup`) dengan token yang hanya berlaku
 
 Retensi di bucket diatur lewat Object Lifecycle Rule di dashboard R2 (hapus objek berumur lebih dari 14 hari), bukan oleh skrip.
 
-Simpan variabel di `/etc/becraft/backup.env` (`chmod 600`), lalu jadwalkan tiap hari pukul 02.00 WIB di crontab user deploy:
+Siapkan folder backup, berkas log, dan berkas variabel sekali saja, dengan pemilik user deploy:
+
+```bash
+sudo install -d -m 700 -o deploy -g deploy /var/backups/becraft /etc/becraft
+sudo install -m 600 -o deploy -g deploy /dev/null /var/log/becraft-backup.log
+sudo install -m 600 -o deploy -g deploy /dev/null /etc/becraft/backup.env
+```
+
+Isi variabel di `/etc/becraft/backup.env`, lalu jadwalkan tiap hari pukul 02.00 WIB di crontab user deploy:
 
 ```cron
 0 2 * * * set -a && . /etc/becraft/backup.env && /opt/becraft/scripts/backup-db.sh >> /var/log/becraft-backup.log 2>&1
@@ -169,7 +176,7 @@ psql '<url database uji>' -c 'select count(*) from users'
 sudo -u postgres dropdb becraft_restore_test
 ```
 
-`scripts/restore-db.sh` menghapus lalu membuat ulang semua objek di database tujuan dalam satu transaksi. Bila tujuannya sama dengan `DATABASE_URL`, skrip menolak kecuali `CONFIRM_RESTORE_PRODUCTION=ya`; hentikan aplikasi lebih dulu.
+`scripts/restore-db.sh` menghapus schema `public` di database tujuan lalu mengisinya dari berkas backup dalam satu transaksi, sehingga tabel atau relasi dari migrasi yang lebih baru tidak tertinggal. Bila tujuannya sama dengan `DATABASE_URL` (dari environment atau `.env` aplikasi), skrip menolak kecuali `CONFIRM_RESTORE_PRODUCTION=ya`; hentikan aplikasi lebih dulu.
 
 ## Checklist setelah deploy
 
