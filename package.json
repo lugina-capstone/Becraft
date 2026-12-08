@@ -71,12 +71,12 @@
     "vitest": "4.1.12"
   },
   "engines": {
-    "node": ">=22.22.1"
+    "node": "^22.22.1"
   },
   "overrides": {
     "effect": "3.22.4",
     "@ts-morph/common": {
-      "minimatch": "11.0.9"
+      "minimatch": "11.0.11"
     }
   }
 }
