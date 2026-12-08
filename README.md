@@ -162,7 +162,7 @@ Alias `@/*` mengarah ke `src/*`. Routing mengikuti konvensi Next.js App Router. 
 
 ## Instalasi
 
-Prasyarat: Node.js **22.22.1 atau lebih baru** (lihat `.nvmrc`), npm, dan Docker untuk layanan lokal.
+Prasyarat: Node.js **22** (22.22.1 atau lebih baru, lihat `.nvmrc`), npm, dan Docker untuk layanan lokal.
 
 ```bash
 git clone https://github.com/lugina-capstone/bojong-united.git
@@ -341,10 +341,10 @@ Laporan verifikasi fondasi awal (23 November 2026) tersimpan di [docs/frontend-v
 
 ## Konsistensi tim
 
-- Versi Node.js dikunci di `.nvmrc` (22) dan `engines` (`>=22.22.1`, minimum lint-staged) di `package.json`.
+- Versi Node.js dikunci di `.nvmrc` (22) dan `engines` (`^22.22.1`, hanya Node 22; 22.22.1 adalah minimum lint-staged) di `package.json`.
 - Prettier (dengan `prettier-plugin-tailwindcss`) merapikan kode dan mengurutkan class Tailwind; `eslint-config-prettier` mencegah bentrok dengan ESLint.
 - `npm ci` memasang git hook Husky: `pre-commit` menjalankan lint-staged (ESLint + Prettier pada file yang di-stage) dan `commit-msg` menjalankan Commitlint (Conventional Commits).
-- GitHub Actions menjalankan lint, format check, typecheck, unit test, dan build pada setiap pull request.
+- GitHub Actions menjalankan lint, format check, typecheck, unit test, build, `npm audit`, pemeriksaan migrasi terhadap schema, Gitleaks, dan Semgrep pada setiap pull request; Dependabot memeriksa pembaruan dependency tiap minggu.
 - Alur branch, commit, dan PR dijelaskan di [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Komponen UI
