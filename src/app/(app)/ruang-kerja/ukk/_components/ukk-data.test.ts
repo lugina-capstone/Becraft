@@ -1,14 +1,18 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
-  ANALYTICS_API_URL,
   analyzeUkkJson,
+  deleteUkkUpload,
+  fetchUkkSample,
+  fetchUkkUploadDetail,
+  fetchUkkUploads,
   uploadUkkFiles,
   type UkkAnalyzeResponse,
 } from "./ukk-data";
 
 const MOCK_RESPONSE: UkkAnalyzeResponse = {
   success: true,
+  upload_id: 12,
   source: "ukk_2024.csv",
   total_records: 2,
   years: [2024, 2026],
@@ -86,7 +90,24 @@ const MOCK_RESPONSE: UkkAnalyzeResponse = {
   ],
 };
 
-describe("ukk-data API client", () => {
+describe("ukk-data BFF client", () => {
+  it("memanggil GET /api/ukk/sample", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(JSON.stringify(MOCK_RESPONSE), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+
+    const res = await fetchUkkSample();
+    expect(fetchSpy).toHaveBeenCalledWith(
+      "/api/ukk/sample",
+      expect.objectContaining({ method: "GET" }),
+    );
+    expect(res.total_records).toBe(2);
+    fetchSpy.mockRestore();
+  });
+
   it("memanggil POST /api/ukk/analyze dengan payload JSON", async () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
       new Response(JSON.stringify(MOCK_RESPONSE), {
@@ -100,10 +121,11 @@ describe("ukk-data API client", () => {
       source_name: "test_json",
     });
     expect(fetchSpy).toHaveBeenCalledWith(
-      `${ANALYTICS_API_URL}/api/ukk/analyze`,
+      "/api/ukk/analyze",
       expect.objectContaining({ method: "POST" }),
     );
     expect(res.summary_by_year).toHaveLength(2);
+    expect(res.upload_id).toBe(12);
     fetchSpy.mockRestore();
   });
 
@@ -123,10 +145,68 @@ describe("ukk-data API client", () => {
       tahunManual: 2026,
     });
     expect(fetchSpy).toHaveBeenCalledWith(
-      `${ANALYTICS_API_URL}/api/ukk/analyze/upload`,
+      "/api/ukk/analyze/upload",
       expect.objectContaining({ method: "POST" }),
     );
     expect(res.years).toEqual([2024, 2026]);
+    fetchSpy.mockRestore();
+  });
+
+  it("memanggil GET /api/ukk/uploads, GET /api/ukk/uploads/[id], dan DELETE /api/ukk/uploads/[id]", async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ success: true, total: 1, uploads: [] }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(MOCK_RESPONSE), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ success: true, deleted_upload_id: 12 }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        }),
+      );
+
+    await fetchUkkUploads();
+    expect(fetchSpy).toHaveBeenNthCalledWith(
+      1,
+      "/api/ukk/uploads",
+      expect.objectContaining({ method: "GET" }),
+    );
+
+    await fetchUkkUploadDetail(12);
+    expect(fetchSpy).toHaveBeenNthCalledWith(
+      2,
+      "/api/ukk/uploads/12",
+      expect.objectContaining({ method: "GET" }),
+    );
+
+    const del = await deleteUkkUpload(12);
+    expect(fetchSpy).toHaveBeenNthCalledWith(
+      3,
+      "/api/ukk/uploads/12",
+      expect.objectContaining({ method: "DELETE" }),
+    );
+    expect(del.deleted_upload_id).toBe(12);
+    fetchSpy.mockRestore();
+  });
+
+  it("menampilkan pesan jelas saat server mengembalikan 401/403", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(JSON.stringify({ detail: "Akses ditolak." }), {
+        status: 403,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+
+    await expect(fetchUkkUploads()).rejects.toThrow("Akses ditolak.");
     fetchSpy.mockRestore();
   });
 });

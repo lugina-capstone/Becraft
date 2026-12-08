@@ -8,6 +8,23 @@ export const UKK_CATEGORIES: readonly UkkCategory[] = [
   "Belum Kompeten",
 ];
 
+export const UKK_CATEGORY_BAR_CLASS: Record<UkkCategory, string> = {
+  "Sangat Kompeten": "bg-success-600",
+  Kompeten: "bg-primary-500",
+  "Cukup Kompeten": "bg-warning-500",
+  "Belum Kompeten": "bg-danger-500",
+};
+
+export const UKK_CATEGORY_BADGE_TONE: Record<
+  UkkCategory,
+  "success" | "primary" | "warning" | "danger"
+> = {
+  "Sangat Kompeten": "success",
+  Kompeten: "primary",
+  "Cukup Kompeten": "warning",
+  "Belum Kompeten": "danger",
+};
+
 export type UkkYearSummary = {
   tahun: number;
   jumlah: number;
@@ -61,9 +78,20 @@ export type UkkStudentRecord = {
   kesimpulan: UkkCategory;
 };
 
+export type UkkUploaderInfo = {
+  id: number | string;
+  name: string;
+  role: string;
+};
+
 export type UkkAnalyzeResponse = {
   success: boolean;
+  upload_id?: number;
+  filename?: string;
   source?: string;
+  source_type?: string;
+  created_at?: string;
+  uploaded_by?: UkkUploaderInfo | null;
   files_processed?: string[];
   data?: Record<string, unknown>[];
   total_records: number;
@@ -86,13 +114,36 @@ export type UkkAnalyzeRequest = {
   source_name?: string;
 };
 
-export const ANALYTICS_API_URL = (
-  process.env.NEXT_PUBLIC_ANALYTICS_API_URL || "http://localhost:8000"
-).replace(/\/+$/, "");
+export type UkkUploadItem = {
+  id: number;
+  filename: string;
+  source_type: string;
+  total_records: number;
+  years: number[];
+  summary_by_year: UkkYearSummary[];
+  uploaded_by: UkkUploaderInfo | null;
+  created_at: string;
+};
+
+export type UkkUploadsListResponse = {
+  success: boolean;
+  total: number;
+  uploads: UkkUploadItem[];
+};
+
+export type UkkDeleteUploadResponse = {
+  success: boolean;
+  deleted_upload_id: number;
+};
 
 async function parseApiResponse<T>(response: Response): Promise<T> {
   if (!response.ok) {
-    let message = `Layanan analitik UKK merespons dengan status ${response.status}.`;
+    let message =
+      response.status === 401
+        ? "Sesi login Anda belum aktif atau sudah berakhir (401). Silakan login ulang."
+        : response.status === 403
+          ? "Anda tidak memiliki izin untuk mengakses atau mengelola data UKK ini (403)."
+          : `Layanan analitik UKK merespons dengan status ${response.status}.`;
     try {
       const errBody = (await response.json()) as { detail?: unknown };
       if (typeof errBody.detail === "string" && errBody.detail.trim()) {
@@ -106,12 +157,23 @@ async function parseApiResponse<T>(response: Response): Promise<T> {
   return (await response.json()) as T;
 }
 
-/** Mengirim payload JSON nilai UKK ke `POST /api/ukk/analyze`. */
+/** Mengambil dataset contoh UKK dari BFF `GET /api/ukk/sample`. */
+export async function fetchUkkSample(
+  signal?: AbortSignal,
+): Promise<UkkAnalyzeResponse> {
+  const response = await fetch("/api/ukk/sample", {
+    method: "GET",
+    signal,
+  });
+  return parseApiResponse<UkkAnalyzeResponse>(response);
+}
+
+/** Mengirim payload JSON nilai UKK ke BFF `POST /api/ukk/analyze`. */
 export async function analyzeUkkJson(
   payload: UkkAnalyzeRequest,
   signal?: AbortSignal,
 ): Promise<UkkAnalyzeResponse> {
-  const response = await fetch(`${ANALYTICS_API_URL}/api/ukk/analyze`, {
+  const response = await fetch("/api/ukk/analyze", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -120,7 +182,7 @@ export async function analyzeUkkJson(
   return parseApiResponse<UkkAnalyzeResponse>(response);
 }
 
-/** Mengunggah satu atau beberapa file CSV/Excel ke `POST /api/ukk/analyze/upload`. */
+/** Mengunggah satu atau beberapa file CSV/Excel ke BFF `POST /api/ukk/analyze/upload`. */
 export async function uploadUkkFiles(
   files: File[],
   options?: {
@@ -144,10 +206,43 @@ export async function uploadUkkFiles(
     formData.append("tahun_filter", options.tahunFilter.join(","));
   }
 
-  const response = await fetch(`${ANALYTICS_API_URL}/api/ukk/analyze/upload`, {
+  const response = await fetch("/api/ukk/analyze/upload", {
     method: "POST",
     body: formData,
     signal: options?.signal,
   });
   return parseApiResponse<UkkAnalyzeResponse>(response);
+}
+
+/** Mengambil daftar riwayat upload UKK dari BFF `GET /api/ukk/uploads`. */
+export async function fetchUkkUploads(
+  signal?: AbortSignal,
+): Promise<UkkUploadsListResponse> {
+  const response = await fetch("/api/ukk/uploads", {
+    method: "GET",
+    signal,
+  });
+  return parseApiResponse<UkkUploadsListResponse>(response);
+}
+
+/** Mengambil detail hasil upload UKK tersimpan dari BFF `GET /api/ukk/uploads/[id]`. */
+export async function fetchUkkUploadDetail(
+  uploadId: number,
+  signal?: AbortSignal,
+): Promise<UkkAnalyzeResponse> {
+  const response = await fetch(`/api/ukk/uploads/${uploadId}`, {
+    method: "GET",
+    signal,
+  });
+  return parseApiResponse<UkkAnalyzeResponse>(response);
+}
+
+/** Menghapus riwayat upload UKK dari BFF `DELETE /api/ukk/uploads/[id]`. */
+export async function deleteUkkUpload(
+  uploadId: number,
+): Promise<UkkDeleteUploadResponse> {
+  const response = await fetch(`/api/ukk/uploads/${uploadId}`, {
+    method: "DELETE",
+  });
+  return parseApiResponse<UkkDeleteUploadResponse>(response);
 }
