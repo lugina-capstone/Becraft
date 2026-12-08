@@ -127,8 +127,6 @@ export function TechnostressDashboard() {
   const [tableQuery, setTableQuery] = React.useState("");
   const [tablePage, setTablePage] = React.useState(1);
 
-  const skipParamEffectRef = React.useRef(false);
-
   const loadUploadsList = React.useCallback(async () => {
     setIsLoadingUploads(true);
     try {
@@ -230,10 +228,6 @@ export function TechnostressDashboard() {
 
   // Re-run analysis when extraction settings change while file or upload history is active.
   React.useEffect(() => {
-    if (skipParamEffectRef.current) {
-      skipParamEffectRef.current = false;
-      return;
-    }
     if (!selectedFile && activeUploadId === null) return;
 
     const controller = new AbortController();
@@ -287,9 +281,12 @@ export function TechnostressDashboard() {
   }, [ngramMode, maxWords, customStopwords]);
 
   const handleStopwordsCommit = React.useCallback((next: string) => {
+    setIsUpdatingWordcloud(true);
     setCustomStopwords((prev) => {
-      if (prev === next) return prev;
-      setIsUpdatingWordcloud(true);
+      if (prev === next) {
+        setIsUpdatingWordcloud(false);
+        return prev;
+      }
       return next;
     });
   }, []);
@@ -297,7 +294,6 @@ export function TechnostressDashboard() {
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    skipParamEffectRef.current = true;
     setSelectedFile(file);
     void runFileAnalyze(file);
   };
