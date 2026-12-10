@@ -253,6 +253,14 @@ Admin Organisasi bukan peran tersendiri: membership dengan `isAdmin = true` mend
 
 Label untuk UI tersedia di `roleLabels`, `organizationAdminLabel`, dan `accessLabel`. Tambahkan izin baru di `@/lib/rbac` bersama fiturnya, beserta unit test di `src/lib/rbac.test.ts`.
 
+### Pengaman di production
+
+- Isi `TRUSTED_PROXY_COUNT` dengan jumlah reverse proxy di depan aplikasi (Caddy saja = 1, Cloudflare + Caddy = 2), karena pembatasan percobaan login memakai IP dari `x-forwarded-for`.
+- Isi `NEXT_PUBLIC_TURNSTILE_SITE_KEY` dan `TURNSTILE_SECRET_KEY` sebelum `npm run build` untuk mengaktifkan Turnstile.
+- Dengan `NODE_ENV=production` dan `BETTER_AUTH_URL` non-lokal, aplikasi menolak start bila `BETTER_AUTH_URL` bukan HTTPS, `DEMO_PASSWORD` terisi, atau secret auth, password database, dan kunci storage masih memakai nilai contoh.
+- Header keamanan dikirim aplikasi (`src/lib/security-headers.ts`); CSP masih `Report-Only`.
+- Kode organisasi berlaku 30 hari sejak dibuat.
+
 ## Upload file
 
 File disimpan di object storage (bucket privat), bukan di PostgreSQL. Browser mengirim file langsung ke storage memakai URL sementara (5 menit):
@@ -327,10 +335,7 @@ Repo ini belum memuat konfigurasi deployment. Yang dibutuhkan lingkungan staging
 1. Node.js sesuai `.nvmrc`, PostgreSQL, bucket S3-compatible yang privat (R2 atau S3) dengan CORS untuk origin aplikasi, dan SMTP.
 2. Semua variable di `.env.example`, dengan `BETTER_AUTH_SECRET` baru (`openssl rand -base64 32`) dan `BETTER_AUTH_URL` berisi alamat publik aplikasi. Kosongkan `DEMO_PASSWORD`.
 3. `npm ci`, `npm run db:deploy`, `npm run db:seed` (membuat Administrator pertama), `npm run build`, lalu `npm run start`.
-4. Isi `TRUSTED_PROXY_COUNT` dengan jumlah reverse proxy di depan aplikasi (Caddy saja = 1, Cloudflare + Caddy = 2), karena pembatasan percobaan login memakai IP dari `x-forwarded-for`.
-5. Isi `NEXT_PUBLIC_TURNSTILE_SITE_KEY` dan `TURNSTILE_SECRET_KEY` sebelum `npm run build` untuk mengaktifkan Turnstile.
-
-Di production (`NODE_ENV=production` dengan `BETTER_AUTH_URL` non-lokal) aplikasi menolak start bila `BETTER_AUTH_URL` bukan HTTPS, `DEMO_PASSWORD` terisi, atau secret auth, password database, dan kunci storage masih memakai nilai contoh. Header keamanan dikirim aplikasi (`src/lib/security-headers.ts`); CSP masih `Report-Only`. Kode organisasi berlaku 30 hari sejak dibuat.
+4. Reverse proxy harus menimpa header `x-forwarded-for` dari klien, karena pembatasan percobaan login memakainya.
 
 Setiap rilis yang membawa migrasi baru perlu `npm run db:deploy` sebelum aplikasi dijalankan.
 
