@@ -16,6 +16,7 @@ import { AdminBadge, RoleBadge } from "@/app/(app)/_components/badges";
 import { SectionCard } from "@/app/(app)/_components/section-card";
 import { ShareCodeButton } from "@/app/(app)/organisasi/_components/share-code-button";
 import { Alert } from "@/components/ui/alert";
+import { buttonVariants } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { IconBox } from "@/components/ui/icon-box";
 import { PageHeader } from "@/components/ui/page-header";
@@ -24,6 +25,7 @@ import { UserRow } from "@/components/ui/user-row";
 import { db } from "@/lib/db";
 import { daysAgo, formatDate, formatNumber } from "@/lib/format";
 import { requireOrganizationAdmin } from "@/lib/organization-access";
+import { isCodeExpired } from "@/lib/organization-rules";
 
 export const metadata: Metadata = { title: "Beranda organisasi" };
 
@@ -43,7 +45,7 @@ export default async function OrganizationHomePage() {
   ] = await Promise.all([
     db.organization.findUniqueOrThrow({
       where: { id: organizationId },
-      select: { name: true, code: true, reviewedAt: true },
+      select: { name: true, code: true, codeCreatedAt: true, reviewedAt: true },
     }),
     db.membership.count({ where: { organizationId, status: "ACTIVE" } }),
     db.membership.count({
@@ -102,6 +104,8 @@ export default async function OrganizationHomePage() {
     },
   ];
 
+  const codeExpired = isCodeExpired(organization.codeCreatedAt, new Date());
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -125,17 +129,36 @@ export default async function OrganizationHomePage() {
           <p className="font-mono text-display tracking-widest break-all">
             {organization.code}
           </p>
-          <p className="max-w-xl text-small opacity-90">
-            Bagikan kode ini ke guru, asesor, atau trainer. Mereka langsung
-            menjadi anggota {organization.name} setelah email terverifikasi.
-          </p>
-          <div className="mt-1 flex flex-wrap gap-2">
-            <CopyButton value={organization.code} />
-            <ShareCodeButton
-              code={organization.code}
-              organizationName={organization.name}
-            />
-          </div>
+          {codeExpired ? (
+            <>
+              <p className="max-w-xl text-small opacity-90">
+                Kode ini sudah kedaluwarsa dan tidak bisa dipakai untuk
+                bergabung. Buat kode baru sebelum membagikannya.
+              </p>
+              <div className="mt-1 flex flex-wrap gap-2">
+                <Link
+                  href="/organisasi/profil#kode"
+                  className={buttonVariants({ variant: "secondary" })}
+                >
+                  Buat kode baru
+                </Link>
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="max-w-xl text-small opacity-90">
+                Bagikan kode ini ke guru, asesor, atau trainer. Mereka langsung
+                menjadi anggota {organization.name} setelah email terverifikasi.
+              </p>
+              <div className="mt-1 flex flex-wrap gap-2">
+                <CopyButton value={organization.code} />
+                <ShareCodeButton
+                  code={organization.code}
+                  organizationName={organization.name}
+                />
+              </div>
+            </>
+          )}
         </div>
         <div className="flex flex-col gap-1 rounded-xl bg-white/10 p-4 lg:min-w-56">
           <p className="text-small opacity-90">Bergabung lewat kode</p>

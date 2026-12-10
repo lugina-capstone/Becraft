@@ -73,10 +73,12 @@ function CodeCard({
           {expired ? "Kedaluwarsa sejak" : "Berlaku sampai"} {expiresAt}
         </p>
       </div>
-      <div className="grid grid-cols-2 gap-2">
-        <CopyButton value={code} />
-        <ShareCodeButton code={code} organizationName={organizationName} />
-      </div>
+      {!expired && (
+        <div className="grid grid-cols-2 gap-2">
+          <CopyButton value={code} />
+          <ShareCodeButton code={code} organizationName={organizationName} />
+        </div>
+      )}
       <Button variant="secondary" onClick={() => setOpen(true)}>
         <RotateCcwIcon aria-hidden="true" />
         Buat ulang kode
