@@ -197,7 +197,7 @@ export function LikertScatterPlot({
               {activePoint.question} · {scaleLabelPrefix}{" "}
               {activePoint.likert_value}
             </p>
-            <Badge tone="primary" size="sm">
+            <Badge filled tone="primary" size="sm">
               {activePoint.count} {studentCountUnit} ({activePoint.percentage}%)
             </Badge>
           </div>

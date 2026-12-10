@@ -4,8 +4,12 @@ import * as React from "react";
 import {
   BarChart3Icon,
   ClipboardListIcon,
+  FrownIcon,
   LineChartIcon,
+  MehIcon,
   ScatterChartIcon,
+  SmileIcon,
+  UsersIcon,
 } from "lucide-react";
 
 import { Alert } from "@/components/ui/alert";
@@ -124,6 +128,7 @@ export function TechnostressOverviewSection({
         {canRenderChart && (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
+              icon={UsersIcon}
               label="Total Responden"
               value={total}
               delta={
@@ -135,18 +140,21 @@ export function TechnostressOverviewSection({
               tone="primary"
             />
             <StatCard
+              icon={FrownIcon}
               label="Stres Tinggi"
               value={highCount}
               delta={`${formatPct(highCount)} · Skala 4–5`}
               tone="warning"
             />
             <StatCard
+              icon={MehIcon}
               label="Stres Sedang"
               value={medCount}
               delta={`${formatPct(medCount)} · Skala 3`}
               tone="neutral"
             />
             <StatCard
+              icon={SmileIcon}
               label="Stres Rendah"
               value={lowCount}
               delta={`${formatPct(lowCount)} · Skala 1–2`}
@@ -185,7 +193,11 @@ export function TechnostressOverviewSection({
             className="flex flex-col gap-6 pt-2"
           >
             {!canRenderChart ? (
-              <Alert tone="warning" title="Visualisasi grafik tidak tersedia">
+              <Alert
+                filled
+                tone="warning"
+                title="Visualisasi grafik tidak tersedia"
+              >
                 Data kalkulasi numerik tidak ditemukan pada file survei.
               </Alert>
             ) : (
@@ -255,7 +267,11 @@ export function TechnostressOverviewSection({
               className="flex flex-col gap-5 pt-2"
             >
               {!canRenderScatter || displayedQuestions.length === 0 ? (
-                <Alert tone="info" title="Pertanyaan Likert belum tersedia">
+                <Alert
+                  filled
+                  tone="info"
+                  title="Pertanyaan Likert belum tersedia"
+                >
                   Data tidak memuat kolom pertanyaan skala 1–5 (
                   <code>[Q][Likert]</code>).
                 </Alert>

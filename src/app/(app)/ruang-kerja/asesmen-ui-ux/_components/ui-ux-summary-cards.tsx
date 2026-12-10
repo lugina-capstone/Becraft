@@ -1,5 +1,12 @@
 "use client";
 
+import {
+  AlertTriangleIcon,
+  PieChartIcon,
+  SmileIcon,
+  TrendingUpIcon,
+} from "lucide-react";
+
 import { Card, CardContent } from "@/components/ui/card";
 import { StatCard } from "@/components/ui/stat-card";
 import { cn } from "@/lib/utils";
@@ -38,12 +45,14 @@ export function UiUxSummaryCards({
       <h2 className="text-h3 text-foreground">Ringkasan</h2>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
+          icon={TrendingUpIcon}
           label="Rata-Rata Skor UI/UX"
           value={`${averageUiUxScore.toFixed(1)}/100`}
           tone="primary"
         />
 
         <StatCard
+          icon={SmileIcon}
           label="Kesiapan Psikologis"
           value={
             averagePsychReadiness !== null
@@ -60,6 +69,9 @@ export function UiUxSummaryCards({
 
         <Card>
           <CardContent className="flex items-start gap-3 p-4">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
+              <PieChartIcon aria-hidden="true" className="size-5" />
+            </span>
             <div className="flex min-w-0 flex-1 flex-col gap-2">
               <span className="text-caption text-muted-foreground">
                 Distribusi Kuadran
@@ -98,13 +110,16 @@ export function UiUxSummaryCards({
 
         <Card>
           <CardContent className="flex items-start gap-3 p-4">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-danger-50 text-danger-600">
+              <AlertTriangleIcon aria-hidden="true" className="size-5" />
+            </span>
             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
               <span className="text-caption text-muted-foreground">
                 Rekomendasi Tindakan
               </span>
               {urgentCount !== null ? (
                 <>
-                  <div className="text-caption-strong text-danger-700">
+                  <div className="rounded-lg bg-danger-50 px-2.5 py-1.5 text-caption-strong text-danger-700">
                     • {urgentCount} Siswa Butuh Tindak Lanjut Cepat
                   </div>
                   {urgentNote && (

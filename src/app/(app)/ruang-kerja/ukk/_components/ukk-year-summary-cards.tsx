@@ -1,5 +1,7 @@
 "use client";
 
+import { AwardIcon } from "lucide-react";
+
 import { StatCard } from "@/components/ui/stat-card";
 import { cn } from "@/lib/utils";
 
@@ -30,6 +32,7 @@ export function UkkYearSummaryCards({
           return (
             <StatCard
               key={item.tahun}
+              icon={AwardIcon}
               label={`Rata-rata ${item.tahun}`}
               value={item.rata2.toFixed(1)}
               delta={`${diffText} · ${Math.round(item.pct_kompeten)}% Kompeten+`}

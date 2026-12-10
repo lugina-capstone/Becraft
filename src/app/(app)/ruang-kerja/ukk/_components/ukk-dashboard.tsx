@@ -3,6 +3,9 @@
 import * as React from "react";
 import {
   BarChart3Icon,
+  CalendarIcon,
+  CircleXIcon,
+  GraduationCapIcon,
   LayersIcon,
   LineChartIcon,
   TableIcon,
@@ -472,6 +475,9 @@ export function UkkDashboard() {
       ) : errorMessage ? (
         <Card className="border-danger-200">
           <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
+            <span className="flex size-12 items-center justify-center rounded-xl bg-danger-50 text-danger-600">
+              <CircleXIcon aria-hidden="true" className="size-6" />
+            </span>
             <div className="flex max-w-md flex-col gap-1">
               <p className="text-h3 text-foreground">
                 Gagal Memuat Data Analisis UKK
@@ -487,18 +493,20 @@ export function UkkDashboard() {
         </Card>
       ) : !analysis ? (
         <EmptyState
+          icon={GraduationCapIcon}
           title="Belum ada data UKK"
           description="Unggah file CSV/Excel atau buka riwayat upload untuk mulai menganalisis tren ujian kompetensi."
         />
       ) : summaries.length === 0 ? (
         <EmptyState
+          icon={CalendarIcon}
           title="Tidak ada tahun yang dipilih"
           description="Pilih minimal satu tahun pada Filter Tahun di atas untuk menampilkan ringkasan dan grafik."
         />
       ) : (
         <>
           {sourceNotice && (
-            <Alert tone="info" title="Status Sumber Data">
+            <Alert filled tone="info" title="Status Sumber Data">
               {sourceNotice}
             </Alert>
           )}

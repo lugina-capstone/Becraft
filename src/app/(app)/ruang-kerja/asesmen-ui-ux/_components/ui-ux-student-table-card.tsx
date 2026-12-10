@@ -141,7 +141,10 @@ export function UiUxStudentTableCard({
                         </TableCell>
                         <TableCell className="text-right">
                           {row.quadrant ? (
-                            <Badge tone={QUADRANT_BADGE_TONE[row.quadrant]}>
+                            <Badge
+                              filled
+                              tone={QUADRANT_BADGE_TONE[row.quadrant]}
+                            >
                               {row.quadrant}
                             </Badge>
                           ) : (

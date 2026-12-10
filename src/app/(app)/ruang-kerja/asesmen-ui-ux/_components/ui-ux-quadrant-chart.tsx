@@ -31,7 +31,7 @@ const QUADRANT_CONFIGS: Array<{
     character:
       "Karakter: Mandiri, fast-learner, penguasaan Design System matang. Siap DUDI & project lead.",
     bgClass: "bg-success-50/70",
-    badgeClass: "text-success-700",
+    badgeClass: "bg-success-100 text-success-700",
     dotColorClass: "bg-success-600",
     pointFillClass: "bg-success-600",
   },
@@ -42,7 +42,7 @@ const QUADRANT_CONFIGS: Array<{
     character:
       "Karakter: Portofolio visual mengkilap tapi rentan burnout teknologis. Butuh manajemen waktu sprint.",
     bgClass: "bg-primary-50/70",
-    badgeClass: "text-primary-700",
+    badgeClass: "bg-primary-100 text-primary-700",
     dotColorClass: "bg-primary-500",
     pointFillClass: "bg-primary-500",
   },
@@ -53,7 +53,7 @@ const QUADRANT_CONFIGS: Array<{
     character:
       "Karakter: Nyaman belajar & santai, butuh akselerasi kurikulum Figma & wireframing intensif.",
     bgClass: "bg-warning-50/70",
-    badgeClass: "text-warning-700",
+    badgeClass: "bg-warning-100 text-warning-700",
     dotColorClass: "bg-warning-500",
     pointFillClass: "bg-warning-500",
   },
@@ -64,7 +64,7 @@ const QUADRANT_CONFIGS: Array<{
     character:
       "Karakter: Menghadapi cognitive overload software dan kecemasan tinggi. Prioritas remedial.",
     bgClass: "bg-danger-50/70",
-    badgeClass: "text-danger-700",
+    badgeClass: "bg-danger-100 text-danger-700",
     dotColorClass: "bg-danger-500",
     pointFillClass: "bg-danger-500",
   },
@@ -85,6 +85,7 @@ export function UiUxQuadrantChart({
       <Card className={cn(className)}>
         <CardContent className="p-4 sm:p-5">
           <Alert
+            filled
             tone="info"
             title="Pemetaan Kuadran I–IV belum tersedia di mode live"
           >
@@ -128,7 +129,7 @@ export function UiUxQuadrantChart({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span
                     className={cn(
-                      "inline-flex items-center gap-1.5 text-caption-strong",
+                      "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-caption-strong",
                       cfg.badgeClass,
                     )}
                   >

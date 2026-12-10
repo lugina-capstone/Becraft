@@ -1,5 +1,7 @@
 "use client";
 
+import { BrainIcon } from "lucide-react";
+
 import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils";
 
@@ -27,7 +29,13 @@ export function StudentStressScoreChart({
   className,
 }: StudentStressScoreChartProps) {
   if (students.length === 0) {
-    return <EmptyState title={emptyTitle} description={emptyDescription} />;
+    return (
+      <EmptyState
+        icon={BrainIcon}
+        title={emptyTitle}
+        description={emptyDescription}
+      />
+    );
   }
 
   return (

@@ -26,17 +26,40 @@ const badgeVariants = cva(
   },
 );
 
+const FILLED_TONE = {
+  primary: "bg-primary-50",
+  neutral: "bg-muted text-label",
+  success: "bg-success-50",
+  warning: "bg-warning-50",
+  danger: "bg-danger-50",
+} as const;
+
+const FILLED_SIZE = { md: "px-2 py-0.5", sm: "px-1.5 py-px" } as const;
+
 function Badge({
   className,
   tone,
   size,
+  filled,
   render,
   ...props
-}: useRender.ComponentProps<"span"> & VariantProps<typeof badgeVariants>) {
+}: useRender.ComponentProps<"span"> &
+  VariantProps<typeof badgeVariants> & {
+    /** Pil berlatar warna; hanya untuk dasbor analitik. */
+    filled?: boolean;
+  }) {
   return useRender({
     defaultTagName: "span",
     props: mergeProps<"span">(
-      { className: cn(badgeVariants({ tone, size }), className) },
+      {
+        className: cn(
+          badgeVariants({ tone, size }),
+          filled && "rounded-full",
+          filled && FILLED_TONE[tone ?? "primary"],
+          filled && FILLED_SIZE[size ?? "md"],
+          className,
+        ),
+      },
       props,
     ),
     render,

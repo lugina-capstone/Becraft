@@ -37,25 +37,40 @@ const ICONS: Record<
   neutral: BanIcon,
 };
 
+const FILLED: Record<keyof typeof ICONS, string> = {
+  info: "border-primary-200 bg-primary-50",
+  danger: "border-danger-200 bg-danger-50",
+  warning: "border-warning-200 bg-warning-50",
+  success: "border-success-200 bg-success-50",
+  neutral: "bg-muted",
+};
+
 /** Alert di dalam halaman: Info/Bahaya/Warning/Sukses. */
 function Alert({
   className,
   tone = "info",
   icon,
   title,
+  filled,
   children,
   ...props
 }: Omit<React.ComponentProps<"div">, "title"> &
   VariantProps<typeof alertVariants> & {
     icon?: LucideIcon;
     title?: React.ReactNode;
+    /** Latar berwarna; hanya untuk dasbor analitik. */
+    filled?: boolean;
   }) {
   const Icon = icon ?? ICONS[tone ?? "info"];
   return (
     <div
       data-slot="alert"
       role={tone === "danger" ? "alert" : "status"}
-      className={cn(alertVariants({ tone }), className)}
+      className={cn(
+        alertVariants({ tone }),
+        filled && FILLED[tone ?? "info"],
+        className,
+      )}
       {...props}
     >
       <Icon aria-hidden="true" />

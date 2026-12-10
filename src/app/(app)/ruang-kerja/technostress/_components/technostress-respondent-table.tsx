@@ -153,7 +153,10 @@ export function TechnostressRespondentTable({
                       </TableCell>
                       <TableCell>
                         {row.kategori && row.kategori in CATEGORY_BADGE_TONE ? (
-                          <Badge tone={CATEGORY_BADGE_TONE[row.kategori]}>
+                          <Badge
+                            filled
+                            tone={CATEGORY_BADGE_TONE[row.kategori]}
+                          >
                             {row.kategori}
                           </Badge>
                         ) : (
