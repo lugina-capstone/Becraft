@@ -7,7 +7,10 @@ import { SearchInput } from "@/components/ui/search-input";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
+  SelectSeparator,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -81,18 +84,24 @@ function SearchParamSelect({
   label,
   options,
   defaultValue = options[0]?.value ?? "",
+  groups = [],
+  contentClassName,
 }: {
   name: string;
   label: string;
   options: { value: string; label: string }[];
   defaultValue?: string;
+  /** Kelompok opsi tambahan berjudul, ditampilkan di bawah `options`. */
+  groups?: { label: string; options: { value: string; label: string }[] }[];
+  contentClassName?: string;
 }) {
   const searchParams = useSearchParams();
   const update = useUpdateParam();
   const current = searchParams.get(name) ?? defaultValue;
+  const items = [...options, ...groups.flatMap((g) => g.options)];
   return (
     <Select
-      items={options}
+      items={items}
       value={current}
       onValueChange={(value) => {
         // Base UI mengirim `null` saat opsi terpilih hilang dari `items`; itu bukan pilihan pengguna.
@@ -103,12 +112,26 @@ function SearchParamSelect({
       <SelectTrigger aria-label={label} className="w-full">
         <SelectValue />
       </SelectTrigger>
-      <SelectContent>
+      <SelectContent className={contentClassName}>
         {options.map((option) => (
           <SelectItem key={option.value} value={option.value}>
             {option.label}
           </SelectItem>
         ))}
+        {groups.map(
+          (group) =>
+            group.options.length > 0 && (
+              <SelectGroup key={group.label}>
+                <SelectSeparator />
+                <SelectLabel>{group.label}</SelectLabel>
+                {group.options.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            ),
+        )}
       </SelectContent>
     </Select>
   );

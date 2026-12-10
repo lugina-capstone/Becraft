@@ -102,11 +102,33 @@ export default async function TasksPage({
   const orderFilter = param(sp, "milestone");
   const now = new Date();
 
+  // Acara pengajar lain hanya dimuat saat dipilih dari kelompok "Acara organisasi".
+  const [ownEvents, orgEvents] = await Promise.all([
+    db.event.findMany({
+      where: {
+        organizationId,
+        creatorId: user.id,
+        status: { in: ["PUBLISHED", "CLOSED"] },
+      },
+      orderBy: { startsAt: "desc" },
+      select: { id: true, title: true },
+    }),
+    db.event.findMany({
+      where: {
+        organizationId,
+        creatorId: { not: user.id },
+        status: { in: ["PUBLISHED", "CLOSED"] },
+      },
+      orderBy: { startsAt: "desc" },
+      select: { id: true, title: true, creator: { select: { name: true } } },
+    }),
+  ]);
+  const orgEvent = orgEvents.find((e) => e.id === eventFilter) ?? null;
   const events = await db.event.findMany({
     where: {
       organizationId,
-      creatorId: user.id,
       status: { in: ["PUBLISHED", "CLOSED"] },
+      ...(orgEvent ? { id: orgEvent.id } : { creatorId: user.id }),
     },
     orderBy: { startsAt: "desc" },
     select: {
@@ -254,7 +276,7 @@ export default async function TasksPage({
       <PageHeader
         eyebrow="Tugas & Penilaian"
         title="Tugas & penilaian"
-        description="Semua pengumpulan tugas dari acara Anda yang perlu ditindaklanjuti, tanpa membuka acara satu per satu."
+        description="Semua pengumpulan tugas dari acara Anda yang perlu ditindaklanjuti, tanpa membuka acara satu per satu. Pilih Acara organisasi di filter acara untuk menilai acara pengajar lain."
       />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
@@ -304,7 +326,17 @@ export default async function TasksPage({
               label="Filter acara"
               options={[
                 { value: "semua", label: "Semua acara" },
-                ...events.map((e) => ({ value: e.id, label: e.title })),
+                ...ownEvents.map((e) => ({ value: e.id, label: e.title })),
+              ]}
+              contentClassName="w-max max-w-[min(28rem,calc(100vw-2rem))] min-w-(--anchor-width)"
+              groups={[
+                {
+                  label: "Acara organisasi",
+                  options: orgEvents.map((e) => ({
+                    value: e.id,
+                    label: `${e.title} · ${e.creator.name}`,
+                  })),
+                },
               ]}
             />
             <SearchParamSelect
@@ -322,7 +354,9 @@ export default async function TasksPage({
           {eventFilter && (
             <div className="flex items-center justify-between gap-2 border-t border-border py-2.5 text-small">
               <span className="text-muted-foreground">
-                Menampilkan tugas untuk acara terpilih.
+                {orgEvent
+                  ? `Acara milik ${orgEvent.creator.name}. Anda bisa menilai dan meminta revisi; nilai tercatat atas nama Anda.`
+                  : "Menampilkan tugas untuk acara terpilih."}
               </span>
               <Link
                 href={`${PATH}/${eventFilter}`}
@@ -462,7 +496,7 @@ export default async function TasksPage({
                           ? r.version === 1 || r.overdueRevision
                             ? "Nilai"
                             : "Periksa ulang"
-                          : r.tab === "belum"
+                          : r.tab === "belum" && !orgEvent
                             ? "Ingatkan"
                             : "Rincian"}
                         <ArrowUpRightIcon aria-hidden="true" />

@@ -81,7 +81,7 @@ export default async function ProgressPage({
   searchParams,
 }: PageProps<"/ruang-kerja/tugas/[id]">) {
   const { id } = await params;
-  const { event } = await requireAssessableEvent(id);
+  const { event, isOwner } = await requireAssessableEvent(id);
   const sp = await searchParams;
   const PATH = `/ruang-kerja/tugas/${id}`;
   const isTeam = event.participantType === "TEAM";
@@ -120,6 +120,7 @@ export default async function ProgressPage({
         userId: true,
         user: { select: { name: true, email: true } },
         team: { select: { id: true, name: true, leaderId: true } },
+        certificate: { select: { number: true } },
       },
     }),
     db.user.findUnique({
@@ -375,21 +376,30 @@ export default async function ProgressPage({
                 : "Lihat perkembangan tiap milestone dan buka tugas untuk menilai atau memberi revisi."}
           </p>
         </div>
-        <div className="flex shrink-0 flex-wrap gap-2">
-          <Link
-            href={`${PATH}/rekap`}
-            className={buttonVariants({ variant: "secondary", size: "sm" })}
-          >
-            Rekap akhir
-          </Link>
-          <Link
-            href={`/ruang-kerja/galeri/${id}`}
-            className={buttonVariants({ variant: "secondary", size: "sm" })}
-          >
-            Galeri karya
-          </Link>
-        </div>
+        {isOwner && (
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <Link
+              href={`${PATH}/rekap`}
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
+            >
+              Rekap akhir
+            </Link>
+            <Link
+              href={`/ruang-kerja/galeri/${id}`}
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
+            >
+              Galeri karya
+            </Link>
+          </div>
+        )}
       </div>
+      {!isOwner && (
+        <p className="rounded-xl border border-border bg-muted px-4 py-3 text-small text-label">
+          Acara milik {creator?.name ?? "pengajar lain"}. Anda bisa menilai dan
+          meminta revisi; nilai tercatat atas nama Anda. Rekap, galeri, dan
+          pengingat hanya untuk pembuat acara.
+        </p>
+      )}
 
       <section className="flex flex-col gap-4 rounded-2xl bg-primary-50 p-5 sm:p-6 lg:flex-row lg:items-end lg:justify-between">
         <div className="flex min-w-0 flex-col gap-2">
@@ -775,6 +785,14 @@ export default async function ProgressPage({
                             {formatScore(r.final)}
                           </span>
                         )}
+                        {r.en.certificate && (
+                          <Link
+                            href={`/sertifikat/${encodeURIComponent(r.en.certificate.number)}`}
+                            className="block text-caption text-primary-600 hover:underline"
+                          >
+                            Lihat sertifikat
+                          </Link>
+                        )}
                       </TableCell>
                       <TableCell className="text-center">
                         {target ? (
@@ -796,7 +814,7 @@ export default async function ProgressPage({
                               variant: "secondary",
                             })}
                           >
-                            Ingatkan
+                            {isOwner ? "Ingatkan" : "Rincian"}
                             <ArrowUpRightIcon aria-hidden="true" />
                           </Link>
                         ) : (

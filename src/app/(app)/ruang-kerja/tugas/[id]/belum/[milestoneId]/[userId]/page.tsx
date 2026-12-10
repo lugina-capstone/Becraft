@@ -31,7 +31,7 @@ export default async function UnsubmittedTaskPage({
   params,
 }: PageProps<"/ruang-kerja/tugas/[id]/belum/[milestoneId]/[userId]">) {
   const { id, milestoneId, userId } = await params;
-  const { event } = await requireAssessableEvent(id);
+  const { event, isOwner } = await requireAssessableEvent(id);
 
   const [milestone, enrollment, existingSubmission, allEnrollments] =
     await Promise.all([
@@ -217,24 +217,32 @@ export default async function UnsubmittedTaskPage({
             </div>
           </section>
 
-          <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
-            <div className="flex flex-col gap-1">
-              <h2 className="text-h3 text-foreground">Kirim pengingat tugas</h2>
-              <p className="text-small text-muted-foreground">
-                Sampaikan pengingat tenggat langsung ke panel notifikasi{" "}
-                {firstName}.
-              </p>
-            </div>
-            <ReminderForm
-              kind="task"
-              eventId={id}
-              milestoneId={milestone.id}
-              milestoneOrder={milestone.order}
-              userId={enrollment.user.id}
-              participantFirstName={firstName}
-              defaultMessage={defaultMessage}
-            />
-          </section>
+          {isOwner ? (
+            <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
+              <div className="flex flex-col gap-1">
+                <h2 className="text-h3 text-foreground">
+                  Kirim pengingat tugas
+                </h2>
+                <p className="text-small text-muted-foreground">
+                  Sampaikan pengingat tenggat langsung ke panel notifikasi{" "}
+                  {firstName}.
+                </p>
+              </div>
+              <ReminderForm
+                kind="task"
+                eventId={id}
+                milestoneId={milestone.id}
+                milestoneOrder={milestone.order}
+                userId={enrollment.user.id}
+                participantFirstName={firstName}
+                defaultMessage={defaultMessage}
+              />
+            </section>
+          ) : (
+            <p className="rounded-xl border border-border bg-muted px-4 py-3 text-small text-label">
+              Pengingat tugas hanya bisa dikirim pembuat acara.
+            </p>
+          )}
         </div>
 
         <aside className="flex flex-col gap-4">

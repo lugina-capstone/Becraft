@@ -49,7 +49,7 @@ export default async function GradePage({
   params,
 }: PageProps<"/ruang-kerja/tugas/[id]/nilai/[submissionId]">) {
   const { id, submissionId } = await params;
-  const { event, user } = await requireAssessableEvent(id);
+  const { event, user, isOwner } = await requireAssessableEvent(id);
   const submission = await db.submission.findFirst({
     where: { id: submissionId, milestone: { eventId: id } },
     include: {
@@ -379,6 +379,11 @@ export default async function GradePage({
                   ? "Peserta tidak mengirim revisi tepat waktu"
                   : "Menunggu unggah ulang peserta"}
               </h2>
+              {latest.revisionRequest && (
+                <p className="text-caption text-muted-foreground">
+                  Revisi diminta oleh {latest.revisionRequest.requestedBy.name}
+                </p>
+              )}
               <p className="text-small whitespace-pre-line text-label">
                 {latest.revisionRequest?.note}
               </p>
@@ -412,7 +417,7 @@ export default async function GradePage({
             previous={previous ? toPreview(previous) : null}
           />
 
-          {surveyPending && (
+          {surveyPending && isOwner && (
             <section className="flex flex-col gap-4 rounded-2xl border border-warning-200 bg-warning-50/70 p-5 sm:p-6">
               <div className="flex items-start gap-3">
                 <AlertCircleIcon
