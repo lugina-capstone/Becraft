@@ -14,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 
 function useUpdateParam() {
   const router = useRouter();
@@ -86,6 +87,7 @@ function SearchParamSelect({
   defaultValue = options[0]?.value ?? "",
   groups = [],
   contentClassName,
+  triggerClassName,
 }: {
   name: string;
   label: string;
@@ -94,6 +96,7 @@ function SearchParamSelect({
   /** Kelompok opsi tambahan berjudul, ditampilkan di bawah `options`. */
   groups?: { label: string; options: { value: string; label: string }[] }[];
   contentClassName?: string;
+  triggerClassName?: string;
 }) {
   const searchParams = useSearchParams();
   const update = useUpdateParam();
@@ -109,7 +112,10 @@ function SearchParamSelect({
         update(name, value === defaultValue ? "" : String(value));
       }}
     >
-      <SelectTrigger aria-label={label} className="w-full">
+      <SelectTrigger
+        aria-label={label}
+        className={cn("w-full", triggerClassName)}
+      >
         <SelectValue />
       </SelectTrigger>
       <SelectContent className={contentClassName}>

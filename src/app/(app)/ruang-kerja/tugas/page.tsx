@@ -316,11 +316,13 @@ export default async function TasksPage({
               }),
             }))}
           />
-          <div className="grid grid-cols-1 gap-3 pb-4 md:grid-cols-[minmax(0,1fr)_14rem_12rem]">
-            <SearchParamInput
-              label="Cari peserta"
-              placeholder="Cari nama peserta…"
-            />
+          <div className="grid grid-cols-1 gap-3 pb-4 md:grid-cols-[minmax(0,1fr)_12rem] xl:grid-cols-[minmax(12rem,1fr)_minmax(14rem,max-content)_12rem]">
+            <div className="md:col-span-2 xl:col-span-1">
+              <SearchParamInput
+                label="Cari peserta"
+                placeholder="Cari nama peserta…"
+              />
+            </div>
             <SearchParamSelect
               name="acara"
               label="Filter acara"
@@ -328,6 +330,7 @@ export default async function TasksPage({
                 { value: "semua", label: "Semua acara" },
                 ...ownEvents.map((e) => ({ value: e.id, label: e.title })),
               ]}
+              triggerClassName="h-auto min-h-11 py-2 whitespace-normal *:data-[slot=select-value]:whitespace-normal"
               contentClassName="w-max max-w-[min(28rem,calc(100vw-2rem))] min-w-(--anchor-width)"
               groups={[
                 {

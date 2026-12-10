@@ -47,6 +47,10 @@ import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Pantau progres" };
 
+/** Di lebar `md`–`xl` tabel digulir mendatar; kolom Tindakan tetap terlihat. */
+const STICKY_ACTION =
+  "md:max-xl:sticky md:max-xl:right-0 md:max-xl:border-l md:max-xl:border-border";
+
 const TABS_INDIVIDUAL = [
   { value: "semua", label: "Semua peserta" },
   { value: "perlu", label: "Perlu dinilai" },
@@ -495,6 +499,7 @@ export default async function ProgressPage({
             )}
           </div>
           <LinkTabs
+            className="md:max-xl:flex-wrap md:max-xl:gap-x-4"
             label={isTeam ? "Filter kelompok" : "Filter peserta"}
             active={tab}
             tabs={tabs.map((t) => ({
@@ -525,7 +530,15 @@ export default async function ProgressPage({
                     </TableHead>
                   ))}
                   <TableHead>Nilai akhir</TableHead>
-                  <TableHead className="text-center">Tindakan</TableHead>
+                  <TableHead
+                    className={cn(
+                      "text-center",
+                      STICKY_ACTION,
+                      "md:max-xl:bg-background",
+                    )}
+                  >
+                    Tindakan
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -648,7 +661,13 @@ export default async function ProgressPage({
                           </span>
                         )}
                       </TableCell>
-                      <TableCell className="text-center">
+                      <TableCell
+                        className={cn(
+                          "text-center",
+                          STICKY_ACTION,
+                          "md:max-xl:bg-card",
+                        )}
+                      >
                         <Link
                           href={`${PATH}/kelompok/${tr.team.id}?m=${tr.firstReviewMilestone}`}
                           className={buttonVariants({
@@ -680,7 +699,15 @@ export default async function ProgressPage({
                     </TableHead>
                   ))}
                   <TableHead>Nilai akhir</TableHead>
-                  <TableHead className="text-center">Tindakan</TableHead>
+                  <TableHead
+                    className={cn(
+                      "text-center",
+                      STICKY_ACTION,
+                      "md:max-xl:bg-background",
+                    )}
+                  >
+                    Tindakan
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -794,7 +821,13 @@ export default async function ProgressPage({
                           </Link>
                         )}
                       </TableCell>
-                      <TableCell className="text-center">
+                      <TableCell
+                        className={cn(
+                          "text-center",
+                          STICKY_ACTION,
+                          "md:max-xl:bg-card",
+                        )}
+                      >
                         {target ? (
                           <Link
                             href={`${PATH}/nilai/${target.id}`}
