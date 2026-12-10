@@ -92,6 +92,13 @@ Ada juga satu akun Peserta yang sudah dihapus (tanpa login): kiriman dan nilainy
 5. Sebagai `guru`, pastikan tidak bisa mengubah "Rubrik Infografis" milik `guru2`.
 6. Buka Pantau Progres, Rekap, dan Laporan untuk acara berjalan, ditutup, diarsipkan, dan (sebagai `guru2`) selesai. Sebagai `guru2`, lihat juga nilai di "Kompetisi Infografis Kemerdekaan", termasuk baris "Akun dihapus".
 7. Pastikan menu Materi tidak tersedia dan `/ruang-kerja/materi` ditolak; ajukan Trainer sebagai `guru2`.
+8. Menilai acara pengajar lain: sebagai `guru`, buka Tugas & Penilaian dan pastikan daftar bawaan
+   hanya memuat acara sendiri. Pilih "Hackathon Aplikasi Sekolah · Rina Kusuma" di kelompok
+   "Acara organisasi" pada filter acara, nilai kiriman `nanda`, dan pastikan tercatat
+   "dinilai Budi Santoso". Tautan Rekap, Galeri, dan form pengingat tidak tampil; URL Rekap,
+   Galeri, Laporan, dan unduhan ekspor acara itu ditolak. Acara POLTEK01 tidak ada di pilihan.
+9. Sebagai `asesor`, unduh Excel dari Laporan "Hackathon Aplikasi Sekolah" dan pastikan kolom
+   "Penilai" di lembar detail memuat nama `guru` untuk kiriman yang dinilainya.
 
 ### Asesor (`asesor`)
 
@@ -102,8 +109,8 @@ Ada juga satu akun Peserta yang sudah dihapus (tanpa login): kiriman dan nilainy
    yang menunggu (`rizky`) atau ditolak (`ayu`) tidak tampil bagi pengajar; periksa dari
    akun Peserta.
 4. Pastikan "Kompetisi Infografis Kemerdekaan" (milik `guru2`) tidak tampil di Peserta Acara,
-   Galeri Karya, dan Laporan, dan URL langsungnya ditolak: pengajar hanya mengakses acara
-   buatannya sendiri.
+   Galeri Karya, dan Laporan, dan URL langsungnya ditolak: di luar penilaian, pengajar hanya
+   mengakses acara buatannya sendiri.
 5. Lihat notifikasi pengajuan Trainer ditolak, lalu ajukan ulang dengan topik lain.
 
 ### Trainer (`trainer`)

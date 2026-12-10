@@ -366,4 +366,29 @@ describe("saveGradeDraftAction & gradeSubmissionAction", () => {
       "u-1",
     );
   });
+
+  it("mencatat penilai dari akun yang mengirim nilai, bukan pembuat acara", async () => {
+    mocks.requireAssessableEvent.mockResolvedValue({
+      user: { id: "asesor-2" },
+      organizationId: "org-1",
+      event: { id: "ev-1", title: "Desain Kantin", creatorId: "guru-1" },
+      isOwner: false,
+    });
+    mocks.db.submission.findUnique.mockResolvedValue(pendingSub);
+    mocks.db.submission.count.mockResolvedValue(0);
+
+    const res = await gradeSubmissionAction("sub-1", {
+      scores: [
+        { criterionId: "c-1", score: 4 },
+        { criterionId: "c-2", score: 4 },
+      ],
+      feedback: "Sudah baik.",
+    });
+
+    expect(res.ok).toBe(true);
+    expect(mocks.db.grade.create).toHaveBeenCalledTimes(1);
+    expect(mocks.db.grade.create.mock.calls[0]![0].data.graderId).toBe(
+      "asesor-2",
+    );
+  });
 });
