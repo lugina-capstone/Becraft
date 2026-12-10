@@ -34,12 +34,12 @@ const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 function useHumanCheck() {
   const [honeypot, setHoneypot] = React.useState("");
   const [ready, setReady] = React.useState(false);
-  const container = React.useRef<HTMLDivElement>(null);
+  // State, bukan ref: form yang berganti layar memasang wadah baru dan widget harus dirender ulang.
+  const [target, setTarget] = React.useState<HTMLDivElement | null>(null);
   const widgetId = React.useRef<string>(undefined);
   const token = React.useRef<string>(undefined);
 
   React.useEffect(() => {
-    const target = container.current;
     if (!ready || !SITE_KEY || !target || !window.turnstile) return;
     const clear = () => {
       token.current = undefined;
@@ -58,7 +58,7 @@ function useHumanCheck() {
       widgetId.current = undefined;
       clear();
     };
-  }, [ready]);
+  }, [ready, target]);
 
   function take(): HumanCheckInput {
     const value = { [HONEYPOT_FIELD]: honeypot, token: token.current };
@@ -90,7 +90,7 @@ function useHumanCheck() {
             src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
             onReady={() => setReady(true)}
           />
-          <div ref={container} className="flex justify-center" />
+          <div ref={setTarget} className="flex justify-center" />
         </>
       )}
     </>
