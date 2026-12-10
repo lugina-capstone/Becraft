@@ -110,6 +110,7 @@ export default async function CertificateIssuedPage({
               <CustomCertificateCanvas
                 template={customTemplate}
                 recipient={data.recipient}
+                role={data.role}
                 eventTitle={data.eventTitle}
                 issuedDateLabel={formatDate(data.issuedAt)}
                 finalScoreLabel={formatScore(data.finalScore)}
@@ -164,8 +165,8 @@ export default async function CertificateIssuedPage({
                     {data.recipient}
                   </span>
                   <span className="text-caption-s font-normal text-muted-foreground sm:text-caption">
-                    Telah menyelesaikan seluruh milestone pembelajaran pada
-                    acara
+                    Sebagai {data.role}, telah menyelesaikan seluruh milestone
+                    pembelajaran pada acara
                   </span>
                   <span className="text-small-strong text-foreground sm:text-h3">
                     {data.eventTitle}

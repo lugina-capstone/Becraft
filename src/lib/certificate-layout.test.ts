@@ -103,6 +103,24 @@ describe("certificateSchema mode details & template", () => {
     );
   });
 
+  it("tidak mencetak sebutan penerima pada tata letak lama", () => {
+    const parsed = parseCertificateLayoutConfig({
+      recipientName: DEFAULT_CERTIFICATE_LAYOUT.recipientName,
+    });
+    expect(parsed.showRole).toBe(false);
+    expect(parsed.role).toEqual(DEFAULT_CERTIFICATE_LAYOUT.role);
+    expect(visibleCertificateFields(parsed).map((f) => f.key)).not.toContain(
+      "role",
+    );
+  });
+
+  it("mencetak sebutan penerima bila diaktifkan", () => {
+    const parsed = parseCertificateLayoutConfig({ showRole: true });
+    expect(visibleCertificateFields(parsed).map((f) => f.key)).toContain(
+      "role",
+    );
+  });
+
   it("menyembunyikan nilai akhir dan membaca posisi tanda tangan", () => {
     const parsed = parseCertificateLayoutConfig({
       showFinalScore: false,

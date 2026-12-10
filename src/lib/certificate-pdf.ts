@@ -115,6 +115,7 @@ async function renderCustomCertificatePdf(data: CertificateData) {
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const values: Record<CertificateFieldKey, string> = {
     recipientName: data.recipient,
+    role: data.role,
     eventTitle: data.eventTitle,
     issuedDate: formatDate(data.issuedAt),
     finalScore: `Nilai akhir: ${formatScore(data.finalScore)}`,
@@ -363,7 +364,7 @@ export async function renderCertificatePdf(data: CertificateData) {
   center("Diberikan kepada", height - 230, 12, regular, MUTED);
   center(data.recipient, height - 275, 34, bold, PRIMARY);
   center(
-    "Telah menyelesaikan seluruh milestone pembelajaran pada acara",
+    `Sebagai ${data.role}, telah menyelesaikan seluruh milestone pembelajaran pada acara`,
     height - 305,
     12,
     regular,

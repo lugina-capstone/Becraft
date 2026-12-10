@@ -48,6 +48,7 @@ export type CertificateViewerData = {
 export function CustomCertificateCanvas({
   template,
   recipient,
+  role,
   eventTitle,
   issuedDateLabel,
   finalScoreLabel,
@@ -57,6 +58,7 @@ export function CustomCertificateCanvas({
   signatureSrc?: string | null;
   template: CertificateCustomTemplateView;
   recipient: string;
+  role: string;
   eventTitle: string;
   issuedDateLabel: string;
   finalScoreLabel: string;
@@ -95,6 +97,7 @@ export function CustomCertificateCanvas({
 
   const values: Record<CertificateFieldKey, string> = {
     recipientName: recipient,
+    role,
     eventTitle,
     issuedDate: issuedDateLabel,
     finalScore: `Nilai akhir: ${finalScoreLabel}`,
@@ -331,6 +334,7 @@ export function CertificateViewer({ data }: { data: CertificateViewerData }) {
             <CustomCertificateCanvas
               template={data.customTemplate}
               recipient={data.recipient}
+              role={data.role}
               eventTitle={data.eventTitle}
               issuedDateLabel={data.issuedDateLabel}
               finalScoreLabel={data.finalScoreLabel}
@@ -368,7 +372,8 @@ export function CertificateViewer({ data }: { data: CertificateViewerData }) {
                   {data.recipient}
                 </span>
                 <span className="text-caption-s font-normal text-muted-foreground sm:text-small">
-                  Telah menyelesaikan seluruh milestone pembelajaran pada acara
+                  Sebagai {data.role}, telah menyelesaikan seluruh milestone
+                  pembelajaran pada acara
                 </span>
                 <span className="text-small-strong text-foreground sm:text-h2">
                   {data.eventTitle}
