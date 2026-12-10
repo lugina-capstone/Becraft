@@ -582,8 +582,10 @@ export default async function GradePage({
                 </dl>
               ) : (
                 <p className="text-small text-muted-foreground">
-                  Peserta belum mengisi survei. Gunakan formulir pengingat di
-                  kiri jika diperlukan.
+                  Peserta belum mengisi survei.{" "}
+                  {isOwner
+                    ? "Gunakan formulir pengingat di kiri jika diperlukan."
+                    : "Pengingat survei hanya bisa dikirim pembuat acara."}
                 </p>
               )}
             </section>

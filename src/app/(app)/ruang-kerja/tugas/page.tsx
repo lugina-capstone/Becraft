@@ -524,7 +524,9 @@ export default async function TasksPage({
       <p className="flex items-start gap-2 text-caption text-muted-foreground">
         <InfoIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
         {tab === "belum"
-          ? "Menampilkan peserta yang belum mengumpulkan tugas pada milestone terkait. Klik Ingatkan untuk mengirim pengingat."
+          ? orgEvent
+            ? "Menampilkan peserta yang belum mengumpulkan tugas pada milestone terkait. Pengingat hanya bisa dikirim pembuat acara."
+            : "Menampilkan peserta yang belum mengumpulkan tugas pada milestone terkait. Klik Ingatkan untuk mengirim pengingat."
           : "Diurutkan dari pengumpulan yang paling lama menunggu. Revisi masuk dibuka lewat Periksa ulang; acara tim membuka Penilaian Kelompok."}
       </p>
     </div>
