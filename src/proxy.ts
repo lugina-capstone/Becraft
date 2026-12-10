@@ -16,12 +16,15 @@ const publicPaths = [
 // Otorisasi sebenarnya tetap di server lewat `requireUser`/`requirePermission`.
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  const isDevTool =
-    process.env.NODE_ENV !== "production" && pathname.startsWith("/dev/");
+  if (pathname.startsWith("/dev/")) {
+    // Balas sebelum redirect login; halaman dev tidak tersedia untuk sesi mana pun.
+    return process.env.NODE_ENV === "production"
+      ? new NextResponse(null, { status: 404 })
+      : NextResponse.next();
+  }
   if (
     publicPaths.includes(pathname) ||
     pathname.startsWith("/daftar/") ||
-    isDevTool ||
     getSessionCookie(request)
   ) {
     return NextResponse.next();
