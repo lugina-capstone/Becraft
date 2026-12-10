@@ -1251,6 +1251,10 @@ function MilestoneState({
     );
   }
   if (latest?.status === "GRADED" && latest.grade) {
+    const graderName = latest.grade.grader?.name ?? creatorName;
+    const graderAvatarFileId = latest.grade.grader
+      ? latest.grade.grader.avatarFileId
+      : creatorAvatarFileId;
     return (
       <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
         <div className="flex items-start justify-between gap-3">
@@ -1265,6 +1269,12 @@ function MilestoneState({
             </div>
             <p className="text-caption text-muted-foreground">
               Dikirim {formatDateTime(latest.submittedAt)} WIB
+            </p>
+            <p className="text-caption text-muted-foreground">
+              Dinilai oleh{" "}
+              <span className="text-caption-strong text-label">
+                {graderName}
+              </span>
             </p>
           </div>
           <span className="text-display text-primary-600">
@@ -1288,17 +1298,17 @@ function MilestoneState({
             </p>
             <div className="flex items-center gap-2.5">
               <Avatar size="sm">
-                {creatorAvatarFileId && (
+                {graderAvatarFileId && (
                   <AvatarImage
-                    src={`/api/files/${creatorAvatarFileId}`}
-                    alt={creatorName}
+                    src={`/api/files/${graderAvatarFileId}`}
+                    alt={graderName}
                   />
                 )}
-                <AvatarFallback>{initialsOf(creatorName)}</AvatarFallback>
+                <AvatarFallback>{initialsOf(graderName)}</AvatarFallback>
               </Avatar>
               <div className="flex flex-col">
                 <span className="text-small-strong text-label">
-                  {creatorName}
+                  {graderName}
                 </span>
                 <span className="text-caption text-muted-foreground">
                   Versi {latest.version}
