@@ -1343,6 +1343,9 @@ function MilestoneState({
       return (
         <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
           <div className="flex items-center gap-3.5">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-success-100 text-success-600">
+              <CheckCircle2Icon aria-hidden="true" className="size-5" />
+            </span>
             <div className="flex flex-col gap-0.5">
               <h2 className="text-display text-foreground">
                 Revisi berhasil dikirim

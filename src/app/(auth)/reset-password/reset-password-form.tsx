@@ -15,6 +15,7 @@ import {
 } from "@/components/layout/auth-panel";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { FormField, fieldDescribedBy } from "@/components/ui/form-field";
+import { IconBox } from "@/components/ui/icon-box";
 import { passwordChecks, passwordStrength } from "@/lib/password-strength";
 import { cn } from "@/lib/utils";
 
@@ -103,6 +104,7 @@ function ResetPasswordForm({ token, email }: { token: string; email: string }) {
         footer="Tautan atur ulang hanya dapat digunakan satu kali demi keamanan akun Anda."
       >
         <AuthHeading
+          icon={<IconBox icon={CircleCheckIcon} tone="success" size="lg" />}
           title="Kata sandi berhasil diubah"
           description="Silakan masuk dengan kata sandi baru. Demi keamanan, semua sesi di perangkat lain sudah dikeluarkan."
         />
