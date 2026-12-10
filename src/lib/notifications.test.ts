@@ -2,16 +2,21 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   db: {
-    notification: { findMany: vi.fn(), count: vi.fn() },
+    notification: { findMany: vi.fn(), count: vi.fn(), createMany: vi.fn() },
     teamInvite: { findMany: vi.fn() },
+    user: { findMany: vi.fn() },
   },
+  sendNoticeEmail: vi.fn(),
 }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/db", () => ({ db: mocks.db }));
+vi.mock("@/lib/organization-email", () => ({
+  sendNoticeEmail: mocks.sendNoticeEmail,
+}));
 
 import { describeNotification } from "@/lib/notification-format";
-import { notificationsFor } from "@/lib/notifications";
+import { notificationsFor, notify } from "@/lib/notifications";
 
 const invite = {
   id: "inv-1",
@@ -95,5 +100,32 @@ describe("describeNotification (Guru / Asesor Tahap 1)", () => {
       "Hendra Wijaya: materi belum sesuai kurikulum",
     );
     expect(rejected.body).toContain("Anda dapat mengajukan lagi.");
+  });
+});
+
+describe("notify", () => {
+  it("mengirim email untuk nilai yang terbit", async () => {
+    mocks.db.user.findMany.mockResolvedValue([{ email: "peserta@x.test" }]);
+    await notify(["u1"], "grade.published", {
+      eventId: "ev-1",
+      eventTitle: "Acara",
+      milestoneTitle: "Proposal",
+      milestoneOrder: "2",
+      score: "80",
+    });
+    await vi.waitFor(() =>
+      expect(mocks.sendNoticeEmail).toHaveBeenCalledWith({
+        to: "peserta@x.test",
+        subject: "Nilai milestone telah diterbitkan",
+        paragraphs: ["Acara – Nilai Proposal: 80"],
+        link: { label: "Lihat penilaian", path: "/acara/ev-1?m=2" },
+      }),
+    );
+  });
+
+  it("tidak mengirim email untuk jenis notifikasi lain", async () => {
+    await notify(["u1"], "submission.new", { eventId: "ev-1" });
+    expect(mocks.db.notification.createMany).toHaveBeenCalled();
+    expect(mocks.db.user.findMany).not.toHaveBeenCalled();
   });
 });

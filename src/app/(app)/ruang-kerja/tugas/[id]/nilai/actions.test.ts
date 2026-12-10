@@ -31,7 +31,10 @@ vi.mock("@/lib/assessment", () => ({
   requireOwnAssessableEvent: mocks.requireOwnAssessableEvent,
   issueCertificateIfEligible: mocks.issueCertificateIfEligible,
 }));
-vi.mock("@/lib/notifications", () => ({ notify: mocks.notify }));
+vi.mock("@/lib/notifications", () => ({
+  notify: mocks.notify,
+  emailNotification: vi.fn(),
+}));
 
 import {
   gradeSubmissionAction,

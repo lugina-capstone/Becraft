@@ -12,7 +12,7 @@ import { db } from "@/lib/db";
 import { eventPhase, milestoneScore } from "@/lib/event-rules";
 import { formatDateTime } from "@/lib/format";
 import type { NotificationPayload } from "@/lib/notification-format";
-import { notify } from "@/lib/notifications";
+import { emailNotification, notify } from "@/lib/notifications";
 import { isRevisionOverdue, revisionDueError } from "@/lib/submission-helpers";
 import {
   gradeDraftSchema,
@@ -250,7 +250,7 @@ async function sendReminderOnce(
   payload: NotificationPayload & { milestoneId: string },
 ) {
   const lockKey = `${type}:${userId}:${payload.milestoneId}`;
-  return db.$transaction(async (tx) => {
+  const rejection = await db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))::text`;
     const last = await tx.notification.findFirst({
       where: {
@@ -269,6 +269,8 @@ async function sendReminderOnce(
     await tx.notification.create({ data: { userId, type, payload } });
     return null;
   });
+  if (rejection === null) void emailNotification([userId], type, payload);
+  return rejection;
 }
 
 /** Kirim pengingat tugas ke peserta yang belum mengumpulkan milestone (#23). */
