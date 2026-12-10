@@ -24,6 +24,8 @@ export default async function CertificatePage({
   const data = await loadCertificate(decodeURIComponent(number), user);
   if (!data) notFound();
   const customTemplate = await previewCustomTemplate(data);
+  // Administrator boleh melihat sertifikat, tetapi tidak punya halaman acara.
+  const canOpenEvent = data.isOwner || user.role !== "ADMINISTRATOR";
   const backHref = data.isOwner
     ? `/portofolio/${data.eventId}`
     : `/ruang-kerja/tugas/${data.eventId}`;
@@ -58,16 +60,18 @@ export default async function CertificatePage({
             {data.eventTitle} | {data.recipient}
           </p>
         </div>
-        <Link
-          href={backHref}
-          className={buttonVariants({
-            variant: "secondary",
-            className: "w-fit",
-          })}
-        >
-          <ArrowLeftIcon aria-hidden="true" />
-          Kembali ke acara
-        </Link>
+        {canOpenEvent && (
+          <Link
+            href={backHref}
+            className={buttonVariants({
+              variant: "secondary",
+              className: "w-fit",
+            })}
+          >
+            <ArrowLeftIcon aria-hidden="true" />
+            Kembali ke acara
+          </Link>
+        )}
       </div>
 
       <CertificateViewer
@@ -79,6 +83,7 @@ export default async function CertificatePage({
           eventTitle: data.eventTitle,
           issuedDateLabel: formatDate(data.issuedAt),
           signer: data.signer,
+          role: data.role,
           finalScoreLabel: formatScore(data.finalScore),
           pdfHref: `/api/sertifikat/${encodeURIComponent(data.number)}/pdf`,
           layout: data.layout,

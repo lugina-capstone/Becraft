@@ -1,6 +1,5 @@
 import {
   ArrowRightIcon,
-  ChartColumnIcon,
   FileSignatureIcon,
   FileSpreadsheetIcon,
   FileTextIcon,
@@ -74,7 +73,6 @@ export default async function ReportPage({
           description="Ringkasan progres, hasil penilaian, dan sertifikat dari acara terpilih."
         />
         <EmptyState
-          icon={ChartColumnIcon}
           title="Belum ada acara terbit"
           description="Laporan tersedia setelah acara diterbitkan."
         />

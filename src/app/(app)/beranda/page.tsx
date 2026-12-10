@@ -2,13 +2,9 @@ import {
   ArrowRightIcon,
   ArrowUpRightIcon,
   AwardIcon,
-  BookOpenIcon,
-  CalendarDaysIcon,
   CircleCheckIcon,
   ClockIcon,
   CompassIcon,
-  LayersIcon,
-  LayoutTemplateIcon,
 } from "lucide-react";
 import type { Metadata } from "next";
 import { roleLabels } from "@/lib/rbac";
@@ -22,7 +18,6 @@ import { requireHomeRole } from "@/app/(app)/home-guard";
 import { PhaseBadge } from "@/app/(app)/jelajah/_components/phase-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { IconBox } from "@/components/ui/icon-box";
 import { MaterialCard } from "@/components/ui/material-card";
 import { Progress } from "@/components/ui/progress";
 import { db } from "@/lib/db";
@@ -262,7 +257,6 @@ export default async function BerandaPage({
       >
         {[
           {
-            icon: isEmpty ? CalendarDaysIcon : LayersIcon,
             value: items.length,
             label: "Acara diikuti",
             note: isEmpty
@@ -274,7 +268,6 @@ export default async function BerandaPage({
                 ],
           },
           {
-            icon: CircleCheckIcon,
             value: `${submitted} / ${total}`,
             label: "Tugas milestone dikumpulkan",
             note: isEmpty
@@ -282,7 +275,6 @@ export default async function BerandaPage({
               : "Dari seluruh acara Anda",
           },
           {
-            icon: BookOpenIcon,
             value: materialCount,
             label: "Materi diikuti",
             note:
@@ -294,7 +286,6 @@ export default async function BerandaPage({
                   ],
           },
           {
-            icon: AwardIcon,
             value: certificateCount,
             label: "Sertifikat tersedia",
             note: isEmpty
@@ -310,7 +301,6 @@ export default async function BerandaPage({
               idx < 3 && "xl:pr-5",
             )}
           >
-            <IconBox icon={stat.icon} tone="primary" size="md" />
             <div className="flex min-w-0 flex-col gap-0.5">
               <p className="text-stat text-foreground">{stat.value}</p>
               <p className="text-small-strong text-label">{stat.label}</p>
@@ -329,7 +319,6 @@ export default async function BerandaPage({
       {isEmpty ? (
         <>
           <section className="flex flex-col items-center gap-5 rounded-2xl border border-border bg-card px-5 py-8 text-center shadow-sm sm:px-10 sm:py-10">
-            <IconBox icon={CompassIcon} tone="primary" size="xl" />
             <div className="flex max-w-xl flex-col gap-1.5">
               <h2 className="text-display text-foreground">
                 Belum ada acara yang diikuti
@@ -368,7 +357,6 @@ export default async function BerandaPage({
             >
               {recommendedEvent && (
                 <article className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:gap-3.5">
-                  <IconBox icon={LayoutTemplateIcon} tone="blue" size="md" />
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <h3 className="truncate text-body-strong text-foreground">
                       {recommendedEvent.title}
@@ -405,7 +393,6 @@ export default async function BerandaPage({
                   );
                   return (
                     <article className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:gap-3.5">
-                      <IconBox icon={BookOpenIcon} tone="success" size="md" />
                       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <h3 className="truncate text-body-strong text-foreground">
                           {recommendedMaterial.title}
@@ -491,7 +478,6 @@ export default async function BerandaPage({
 
           {kind === "materi" ? null : visible.length === 0 ? (
             <EmptyState
-              icon={CompassIcon}
               title="Belum ada acara di kategori ini"
               description="Coba pilih tab lain atau temukan acara baru di halaman Jelajah."
               action={
@@ -793,7 +779,6 @@ export default async function BerandaPage({
           </div>
           {learningCards.length === 0 ? (
             <EmptyState
-              icon={BookOpenIcon}
               title="Belum ada materi yang diikuti"
               description="Belajar mandiri tanpa tugas dan nilai lewat Jelajah › Materi."
             />

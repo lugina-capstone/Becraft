@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import {
   CustomCertificateCanvas,
@@ -32,6 +32,8 @@ export default async function CertificateIssuedPage({
   const { number } = await params;
   const data = await loadCertificate(decodeURIComponent(number), user);
   if (!data) notFound();
+  // Halaman ini ucapan untuk penerima; pengajar memakai halaman sertifikat biasa.
+  if (!data.isOwner) redirect(`/sertifikat/${encodeURIComponent(data.number)}`);
   const customTemplate = await previewCustomTemplate(data);
 
   const backHref = data.isOwner
@@ -87,7 +89,7 @@ export default async function CertificateIssuedPage({
         </Link>
       </div>
 
-      <section className="flex flex-col gap-3 rounded-xl border border-success-200 bg-success-50 p-4 sm:flex-row sm:items-center sm:gap-3.5 sm:px-5 sm:py-4">
+      <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:gap-3.5 sm:px-5 sm:py-4">
         <CircleCheckIcon
           aria-hidden="true"
           className="size-6 shrink-0 text-success-600"
@@ -110,6 +112,7 @@ export default async function CertificateIssuedPage({
               <CustomCertificateCanvas
                 template={customTemplate}
                 recipient={data.recipient}
+                role={data.role}
                 eventTitle={data.eventTitle}
                 issuedDateLabel={formatDate(data.issuedAt)}
                 finalScoreLabel={formatScore(data.finalScore)}
@@ -124,6 +127,7 @@ export default async function CertificateIssuedPage({
                   eventTitle: data.eventTitle,
                   issuer: data.issuer,
                   signer: data.signer,
+                  role: data.role,
                   issuedDateLabel: formatDate(data.issuedAt),
                   issuedLongDateLabel: formatLongDate(data.issuedAt).replace(
                     /^[^,]+, /,
@@ -163,8 +167,8 @@ export default async function CertificateIssuedPage({
                     {data.recipient}
                   </span>
                   <span className="text-caption-s font-normal text-muted-foreground sm:text-caption">
-                    Telah menyelesaikan seluruh milestone pembelajaran pada
-                    acara
+                    Sebagai {data.role}, telah menyelesaikan seluruh milestone
+                    pembelajaran pada acara
                   </span>
                   <span className="text-small-strong text-foreground sm:text-h3">
                     {data.eventTitle}
@@ -316,7 +320,7 @@ export default async function CertificateIssuedPage({
             </ul>
           </section>
 
-          <div className="flex items-start gap-2.5 rounded-xl bg-primary-50 p-4 text-small text-muted-foreground">
+          <div className="flex items-start gap-2.5 rounded-xl border border-border p-4 text-small text-muted-foreground">
             <BellIcon
               aria-hidden="true"
               className="mt-0.5 size-4 shrink-0 text-primary-500"

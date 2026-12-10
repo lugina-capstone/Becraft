@@ -8,7 +8,6 @@ import {
   LinkIcon,
   RotateCcwIcon,
   SaveIcon,
-  SendIcon,
   Trash2Icon,
   XIcon,
 } from "lucide-react";
@@ -34,7 +33,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { FileItem } from "@/components/ui/file-item";
-import { IconBox } from "@/components/ui/icon-box";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { UploadItem } from "@/components/ui/upload-item";
@@ -51,6 +49,7 @@ type UploadingFile = {
   key: string;
   name: string;
   size: number;
+  progress: number;
 };
 
 type FailedUpload = {
@@ -127,6 +126,7 @@ export function SubmissionForm({
   const [pending, startTransition] = React.useTransition();
   const inputRef = React.useRef<HTMLInputElement>(null);
   const seqRef = React.useRef(0);
+  const abortRef = React.useRef(new Map<string, AbortController>());
   const [dragging, setDragging] = React.useState(false);
 
   const isUploading = uploading.length > 0;
@@ -153,10 +153,20 @@ export function SubmissionForm({
 
     setUploading((prev) => [
       ...prev,
-      { key, name: file.name, size: file.size },
+      { key, name: file.name, size: file.size, progress: 0 },
     ]);
-    const uploaded = await uploadFileWithReason(file);
+    const controller = new AbortController();
+    abortRef.current.set(key, controller);
+    const uploaded = await uploadFileWithReason(file, {
+      signal: controller.signal,
+      onProgress: (progress) =>
+        setUploading((prev) =>
+          prev.map((item) => (item.key === key ? { ...item, progress } : item)),
+        ),
+    });
+    abortRef.current.delete(key);
     setUploading((prev) => prev.filter((item) => item.key !== key));
+    if (!uploaded.file && uploaded.reason === "cancelled") return;
     if (uploaded.file) {
       setFiles((prev) =>
         prev.length < MAX_SUBMISSION_FILES ? [...prev, uploaded.file] : prev,
@@ -291,7 +301,7 @@ export function SubmissionForm({
       </div>
 
       {draftSavedAt && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-warning-200 bg-warning-50 px-4 py-3 text-small text-warning-700">
+        <div className="flex items-start gap-2.5 rounded-xl border border-border px-4 py-3 text-small text-warning-700">
           <InfoIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           <p>
             {revision
@@ -349,7 +359,18 @@ export function SubmissionForm({
               key={item.key}
               name={item.name}
               size={item.size}
-              progress={60}
+              progress={item.progress}
+              action={
+                <Button
+                  type="button"
+                  size="icon-sm"
+                  variant="ghost"
+                  aria-label={`Batalkan unggahan ${item.name}`}
+                  onClick={() => abortRef.current.get(item.key)?.abort()}
+                >
+                  <XIcon aria-hidden="true" />
+                </Button>
+              }
             />
           ))}
 
@@ -572,7 +593,6 @@ export function SubmissionForm({
       <AlertDialog open={confirm} onOpenChange={setConfirm}>
         <AlertDialogContent className="sm:max-w-lg">
           <AlertDialogHeader>
-            <IconBox icon={SendIcon} tone="primary" size="lg" />
             <AlertDialogTitle className="text-display">
               {revision
                 ? `Kirim revisi milestone ${order}${nextVersion ? ` (versi ${nextVersion})` : ""}?`

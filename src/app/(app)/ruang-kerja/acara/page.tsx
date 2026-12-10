@@ -1,4 +1,4 @@
-import { CalendarPlusIcon, PlusIcon } from "lucide-react";
+import { PlusIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -200,7 +200,6 @@ export default async function MyEventsPage({
 
       {events.length === 0 ? (
         <EmptyState
-          icon={CalendarPlusIcon}
           title={
             q || phase
               ? "Tidak ada acara yang cocok"

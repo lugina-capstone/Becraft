@@ -1,11 +1,4 @@
-import {
-  ArrowUpRightIcon,
-  BookOpenIcon,
-  LayersIcon,
-  PencilIcon,
-  UsersIcon,
-  UsersRoundIcon,
-} from "lucide-react";
+import { ArrowUpRightIcon, BookOpenIcon, PencilIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -123,18 +116,9 @@ export default async function EventDetailPage({
         </Alert>
       )}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <StatCard label="Peserta" value={event._count.enrollments} />
+        <StatCard label="Milestone" value={event.milestones.length} />
         <StatCard
-          icon={UsersIcon}
-          label="Peserta"
-          value={event._count.enrollments}
-        />
-        <StatCard
-          icon={LayersIcon}
-          label="Milestone"
-          value={event.milestones.length}
-        />
-        <StatCard
-          icon={UsersRoundIcon}
           label={
             event.participantType === "TEAM" ? "Kelompok" : "Materi pendukung"
           }

@@ -10,7 +10,7 @@ export function SavedProfileBanner() {
   return (
     <div
       role="status"
-      className="flex items-start gap-3 rounded-xl border border-success-200 bg-success-50 p-4"
+      className="flex items-start gap-3 rounded-xl border border-border bg-card p-4"
     >
       <CircleCheckIcon
         aria-hidden="true"

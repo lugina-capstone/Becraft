@@ -85,6 +85,7 @@ export function UiUxQuadrantChart({
       <Card className={cn(className)}>
         <CardContent className="p-4 sm:p-5">
           <Alert
+            filled
             tone="info"
             title="Pemetaan Kuadran I–IV belum tersedia di mode live"
           >

@@ -1,6 +1,5 @@
 "use client";
 
-import { TriangleAlertIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect } from "react";
 
@@ -32,7 +31,6 @@ function ErrorView({
 
   return (
     <EmptyState
-      icon={TriangleAlertIcon}
       title="Terjadi kesalahan"
       description={
         digest

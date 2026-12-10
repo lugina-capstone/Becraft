@@ -1,14 +1,4 @@
-import {
-  BookOpenIcon,
-  CircleCheckIcon,
-  CompassIcon,
-  FileTextIcon,
-  PaperclipIcon,
-  PencilLineIcon,
-  UploadIcon,
-  UsersIcon,
-  VideoIcon,
-} from "lucide-react";
+import { BookOpenIcon, FileTextIcon, UploadIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -28,7 +18,6 @@ import { MaterialMenu } from "@/app/(app)/ruang-kerja/materi/_components/materia
 import { PublishedToast } from "@/app/(app)/ruang-kerja/materi/_components/published-toast";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import { IconBox } from "@/components/ui/icon-box";
 import { PageHeader } from "@/components/ui/page-header";
 import { Progress } from "@/components/ui/progress";
 import { StatCard } from "@/components/ui/stat-card";
@@ -154,16 +143,6 @@ export default async function MaterialsPage({
           </Link>
         </div>
         <section className="flex flex-col items-center gap-5 rounded-2xl border border-border bg-linear-to-br from-card to-primary-50 px-5 py-10 text-center sm:px-10">
-          <div className="flex items-center" aria-hidden="true">
-            <IconBox icon={VideoIcon} tone="peach" className="-mr-2" />
-            <IconBox
-              icon={BookOpenIcon}
-              tone="blue"
-              size="xl"
-              className="z-10"
-            />
-            <IconBox icon={FileTextIcon} tone="sage" className="-ml-2" />
-          </div>
           <div className="flex max-w-lg flex-col gap-2">
             <h2 className="text-display text-foreground">Belum ada materi</h2>
             <p className="text-small text-muted-foreground">
@@ -228,10 +207,10 @@ export default async function MaterialsPage({
         </Link>
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={BookOpenIcon} label="Total materi" value={all} />
-        <StatCard icon={CircleCheckIcon} label="Terbit" value={published} />
-        <StatCard icon={PencilLineIcon} label="Draf" value={drafts} />
-        <StatCard icon={UsersIcon} label="Peserta enroll" value={learners} />
+        <StatCard label="Total materi" value={all} />
+        <StatCard label="Terbit" value={published} />
+        <StatCard label="Draf" value={drafts} />
+        <StatCard label="Peserta enroll" value={learners} />
       </div>
       <div className="grid grid-cols-1 gap-3 rounded-2xl border border-border bg-card p-3 sm:grid-cols-2 sm:p-4 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
         <SearchParamInput
@@ -361,13 +340,6 @@ export default async function MaterialsPage({
                         size="sm"
                         tone={m._count.events ? "primary" : "neutral"}
                       >
-                        {m._count.events ? (
-                          <PaperclipIcon aria-hidden="true" />
-                        ) : (
-                          m.visibility === "PUBLIC" && (
-                            <CompassIcon aria-hidden="true" />
-                          )
-                        )}
                         {m._count.events
                           ? `Terlampir | ${m._count.events} acara`
                           : m.visibility === "PUBLIC"

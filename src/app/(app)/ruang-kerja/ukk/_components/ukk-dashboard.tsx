@@ -506,7 +506,7 @@ export function UkkDashboard() {
       ) : (
         <>
           {sourceNotice && (
-            <Alert tone="info" title="Status Sumber Data">
+            <Alert filled tone="info" title="Status Sumber Data">
               {sourceNotice}
             </Alert>
           )}

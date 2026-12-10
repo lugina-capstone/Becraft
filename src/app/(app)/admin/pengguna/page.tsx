@@ -1,9 +1,3 @@
-import {
-  GraduationCapIcon,
-  ShieldCheckIcon,
-  UserCheckIcon,
-  UsersIcon,
-} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -264,25 +258,21 @@ export default async function UsersPage({
       />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          icon={UsersIcon}
           tone="primary"
           label="Total pengguna"
           value={formatNumber(totalUsers)}
         />
         <StatCard
-          icon={GraduationCapIcon}
           tone="success"
           label="Peserta"
           value={formatNumber(peserta)}
         />
         <StatCard
-          icon={UserCheckIcon}
           tone="warning"
           label="Anggota organisasi"
           value={formatNumber(members)}
         />
         <StatCard
-          icon={ShieldCheckIcon}
           tone="primary"
           label="Admin organisasi"
           value={formatNumber(admins)}
@@ -340,7 +330,6 @@ export default async function UsersPage({
         />
         {users.length === 0 ? (
           <EmptyState
-            icon={UsersIcon}
             title="Tidak ada pengguna"
             description="Pengguna yang cocok dengan filter akan tampil di sini."
             className="border-0"

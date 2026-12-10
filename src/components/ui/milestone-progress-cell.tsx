@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { CircleCheckIcon, CircleDashedIcon, ClockIcon } from "lucide-react";
+import { CircleCheckIcon, CircleDashedIcon } from "lucide-react";
 
 type CellStatus = "graded" | "submitted" | "revision" | "empty";
 
@@ -10,11 +10,11 @@ const STATUS = {
     label: "Sudah dinilai",
   },
   submitted: {
-    icon: ClockIcon,
+    icon: null,
     color: "text-primary-500",
     label: "Menunggu dinilai",
   },
-  revision: { icon: ClockIcon, color: "text-warning-500", label: "Revisi" },
+  revision: { icon: null, color: "text-warning-500", label: "Revisi" },
   empty: {
     icon: CircleDashedIcon,
     color: "text-subtle",
@@ -43,13 +43,9 @@ function MilestoneProgressCell({
   return (
     <div className={cn("flex w-30 flex-col gap-1.25", className)}>
       <div className="flex items-center gap-1.75">
-        <Icon
-          aria-hidden="true"
-          className={cn(
-            "size-4 shrink-0",
-            isOverdueRevision ? "text-danger-500" : color,
-          )}
-        />
+        {Icon && (
+          <Icon aria-hidden="true" className={cn("size-4 shrink-0", color)} />
+        )}
         <span className="text-body text-label">
           {value ??
             (status === "revision"
@@ -63,10 +59,8 @@ function MilestoneProgressCell({
         <>
           <span
             className={cn(
-              "w-fit rounded-sm px-1.75 py-0.75 text-caption-strong",
-              isOverdueRevision
-                ? "bg-danger-50 text-danger-700"
-                : "bg-warning-100 text-warning-700",
+              "w-fit text-caption-strong",
+              isOverdueRevision ? "text-danger-700" : "text-warning-700",
             )}
           >
             {isOverdueRevision ? "Batas revisi lewat" : "Revisi"}

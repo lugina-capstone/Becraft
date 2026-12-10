@@ -1,4 +1,4 @@
-import { ArrowRightIcon, ImagesIcon, LockIcon } from "lucide-react";
+import { ArrowRightIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -108,7 +108,6 @@ export default async function GalleryPage({
           description="Jelajahi arsip pekerjaan peserta berdasarkan acara yang diikuti."
         />
         <Badge tone="neutral" className="w-fit">
-          <LockIcon aria-hidden="true" />
           Hanya baca
         </Badge>
       </div>
@@ -143,7 +142,6 @@ export default async function GalleryPage({
       </div>
       {visible.length === 0 ? (
         <EmptyState
-          icon={ImagesIcon}
           title={q || status ? "Tidak ada acara yang cocok" : "Belum ada karya"}
           description={
             q || status

@@ -58,7 +58,7 @@ export function SectionActions({
       )}
       <div className="flex flex-wrap gap-2">
         {done ? (
-          <span className="inline-flex h-10 items-center gap-1.5 rounded-lg bg-success-50 px-4 text-small-strong text-success-700">
+          <span className="inline-flex h-10 items-center gap-1.5 text-small-strong text-success-700">
             <CheckIcon aria-hidden="true" className="size-4" />
             Sudah selesai
           </span>

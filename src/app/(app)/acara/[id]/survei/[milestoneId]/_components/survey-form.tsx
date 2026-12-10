@@ -83,7 +83,7 @@ export function SurveyForm({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-2 rounded-xl bg-primary-50 px-4 py-3 text-small">
+      <div className="flex items-center gap-2 rounded-xl border border-border px-4 py-3 text-small">
         <CheckCircle2Icon
           aria-hidden="true"
           className="size-4 text-primary-500"

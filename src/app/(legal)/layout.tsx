@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { DEVELOPER_CREDIT } from "@/components/brand/credit";
 import { BecraftLogo } from "@/components/brand/logo";
 
 export default function LegalLayout({
@@ -15,6 +16,9 @@ export default function LegalLayout({
         </Link>
       </header>
       <main className="flex flex-1 flex-col py-10 sm:py-14">{children}</main>
+      <footer className="border-t border-border py-5 text-center text-caption text-subtle">
+        © Becraft · {DEVELOPER_CREDIT}
+      </footer>
     </div>
   );
 }

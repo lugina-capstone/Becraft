@@ -138,7 +138,11 @@ export function TechnostressWordcloudSection({
       </CardHeader>
       <CardContent className="flex flex-col gap-6">
         {!canRenderWordcloud ? (
-          <Alert tone="warning" title="Visualisasi word cloud tidak tersedia">
+          <Alert
+            filled
+            tone="warning"
+            title="Visualisasi word cloud tidak tersedia"
+          >
             Kolom teks esai (<code>[Q][Essay]</code>) tidak ditemukan pada data
             survei.
           </Alert>
@@ -249,7 +253,7 @@ export function TechnostressWordcloudSection({
                     <span className="text-body-strong text-foreground">
                       Top Frasa Stres Tinggi
                     </span>
-                    <Badge tone="danger" size="sm">
+                    <Badge filled tone="danger" size="sm">
                       Keluhan
                     </Badge>
                   </div>
@@ -265,7 +269,7 @@ export function TechnostressWordcloudSection({
                     <span className="text-body-strong text-foreground">
                       Top Frasa Stres Sedang
                     </span>
-                    <Badge tone="primary" size="sm">
+                    <Badge filled tone="primary" size="sm">
                       Adaptasi
                     </Badge>
                   </div>
@@ -281,7 +285,7 @@ export function TechnostressWordcloudSection({
                     <span className="text-body-strong text-foreground">
                       Top Frasa Stres Rendah
                     </span>
-                    <Badge tone="success" size="sm">
+                    <Badge filled tone="success" size="sm">
                       Positif
                     </Badge>
                   </div>

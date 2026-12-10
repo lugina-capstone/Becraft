@@ -5,8 +5,6 @@ import {
   CircleCheckIcon,
   CircleDotIcon,
   CircleIcon,
-  ClockIcon,
-  HourglassIcon,
 } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
@@ -42,7 +40,6 @@ import {
 } from "@/components/layout/auth-panel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { IconBox } from "@/components/ui/icon-box";
 import { ORG_TYPES } from "@/components/ui/org-type-selected";
 import type { OrganizationType } from "@/generated/prisma/enums";
 import { formatDateTime } from "@/lib/format";
@@ -75,7 +72,6 @@ function SubmittedScreen({
   return (
     <AuthPanel topStart={<AuthTag>Pengajuan organisasi</AuthTag>}>
       <AuthHeading
-        icon={<IconBox icon={HourglassIcon} tone="warning" size="xl" />}
         title="Pengajuan terkirim"
         description={
           email ? (
@@ -104,10 +100,7 @@ function SubmittedScreen({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <dt className="text-small text-muted-foreground">Status</dt>
           <dd>
-            <Badge tone="neutral">
-              <ClockIcon aria-hidden="true" />
-              Menunggu persetujuan
-            </Badge>
+            <Badge tone="neutral">Menunggu persetujuan</Badge>
           </dd>
         </div>
       </dl>

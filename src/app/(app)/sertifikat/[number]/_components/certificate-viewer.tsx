@@ -31,6 +31,8 @@ export type CertificateViewerData = {
   eventTitle: string;
   issuedDateLabel: string;
   signer: string;
+  /** Sebutan penerima di kalimat "Sebagai … dalam kegiatan". */
+  role: string;
   finalScoreLabel: string;
   pdfHref: string;
   /** Kunci tampilan bawaan, mis. "telkom". */
@@ -46,6 +48,7 @@ export type CertificateViewerData = {
 export function CustomCertificateCanvas({
   template,
   recipient,
+  role,
   eventTitle,
   issuedDateLabel,
   finalScoreLabel,
@@ -55,6 +58,7 @@ export function CustomCertificateCanvas({
   signatureSrc?: string | null;
   template: CertificateCustomTemplateView;
   recipient: string;
+  role: string;
   eventTitle: string;
   issuedDateLabel: string;
   finalScoreLabel: string;
@@ -93,6 +97,7 @@ export function CustomCertificateCanvas({
 
   const values: Record<CertificateFieldKey, string> = {
     recipientName: recipient,
+    role,
     eventTitle,
     issuedDate: issuedDateLabel,
     finalScore: `Nilai akhir: ${finalScoreLabel}`,
@@ -194,6 +199,7 @@ export function TelkomCertificateCanvas({
     | "eventTitle"
     | "issuer"
     | "signer"
+    | "role"
     | "issuedDateLabel"
     | "issuedLongDateLabel"
     | "signatureSrc"
@@ -242,7 +248,7 @@ export function TelkomCertificateCanvas({
       </div>
       <div className="absolute inset-x-[9%] top-[40.8%] flex flex-col items-center gap-[0.7cqw] text-[1.9cqw] leading-tight">
         <span>
-          Sebagai <strong>Peserta</strong> dalam kegiatan:
+          Sebagai <strong>{data.role}</strong> dalam kegiatan:
         </span>
         <span className="line-clamp-2">{data.eventTitle}</span>
         <span className="line-clamp-2">
@@ -328,6 +334,7 @@ export function CertificateViewer({ data }: { data: CertificateViewerData }) {
             <CustomCertificateCanvas
               template={data.customTemplate}
               recipient={data.recipient}
+              role={data.role}
               eventTitle={data.eventTitle}
               issuedDateLabel={data.issuedDateLabel}
               finalScoreLabel={data.finalScoreLabel}
@@ -365,7 +372,8 @@ export function CertificateViewer({ data }: { data: CertificateViewerData }) {
                   {data.recipient}
                 </span>
                 <span className="text-caption-s font-normal text-muted-foreground sm:text-small">
-                  Telah menyelesaikan seluruh milestone pembelajaran pada acara
+                  Sebagai {data.role}, telah menyelesaikan seluruh milestone
+                  pembelajaran pada acara
                 </span>
                 <span className="text-small-strong text-foreground sm:text-h2">
                   {data.eventTitle}

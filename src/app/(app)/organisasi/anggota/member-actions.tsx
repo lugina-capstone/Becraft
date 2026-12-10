@@ -40,7 +40,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { IconBox } from "@/components/ui/icon-box";
 import { MenuItem } from "@/components/ui/menu-item";
 import type { MemberRole } from "@/generated/prisma/enums";
 import { LAST_ADMIN_REASON } from "@/lib/organization-rules";
@@ -219,7 +218,6 @@ function MemberActions({
       >
         <DialogContent showCloseButton={false} className="sm:max-w-md">
           <DialogHeader>
-            <IconBox icon={UserCogIcon} tone="neutral" size="md" />
             <DialogTitle>Ubah peran {member.name}</DialogTitle>
             <DialogDescription>
               Peran menentukan fitur yang tersedia di ruang kerja anggota.
@@ -289,11 +287,6 @@ function MemberActions({
       >
         <DialogContent showCloseButton={false} className="sm:max-w-md">
           <DialogHeader>
-            <IconBox
-              icon={member.isAdmin ? ShieldMinusIcon : ShieldCheckIcon}
-              tone={member.isAdmin ? "warning" : "primary"}
-              size="md"
-            />
             <DialogTitle>
               {member.isAdmin
                 ? `Turunkan ${member.name} jadi anggota?`
@@ -332,7 +325,6 @@ function MemberActions({
       >
         <DialogContent showCloseButton={false} className="sm:max-w-md">
           <DialogHeader>
-            <IconBox icon={UserMinusIcon} tone="danger" size="md" />
             <DialogTitle>Keluarkan {member.name} dari organisasi?</DialogTitle>
             <DialogDescription>
               {firstName} tidak lagi menjadi anggota {organizationName} dan

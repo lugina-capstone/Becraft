@@ -1,12 +1,8 @@
 import {
   ArrowRightIcon,
-  AwardIcon,
   BookOpenIcon,
-  CalendarIcon,
   CircleCheckIcon,
-  InfoIcon,
   LockIcon,
-  PaperclipIcon,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -15,7 +11,6 @@ import { notFound } from "next/navigation";
 import { EnrollButton } from "@/app/(app)/materi/_components/enroll-button";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import { IconBox } from "@/components/ui/icon-box";
 import { OrgLogo } from "@/components/ui/org-logo";
 import { db } from "@/lib/db";
 import { COVER_CLASS } from "@/lib/event-cover";
@@ -120,15 +115,13 @@ export default async function MaterialDetailPage({
           <span>| Trainer: {material.trainer.name}</span>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Badge size="sm" tone="primary" className="bg-card">
+          <Badge size="sm" tone="primary">
             {materialLevelLabels[material.level]}
           </Badge>
-          <Badge size="sm" tone="neutral" className="bg-card">
-            <BookOpenIcon aria-hidden="true" />
+          <Badge size="sm" tone="neutral">
             Tanpa tugas
           </Badge>
-          <Badge size="sm" tone="neutral" className="bg-card">
-            <AwardIcon aria-hidden="true" />
+          <Badge size="sm" tone="neutral">
             Tanpa sertifikat
           </Badge>
         </div>
@@ -137,7 +130,6 @@ export default async function MaterialDetailPage({
         <div className="flex min-w-0 flex-col gap-6">
           <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
             <div className="flex items-center gap-3">
-              <IconBox icon={InfoIcon} tone="primary" size="sm" />
               <h2 className="text-h2 text-foreground">Tentang materi</h2>
             </div>
             <p className="text-body whitespace-pre-line text-label">
@@ -167,7 +159,6 @@ export default async function MaterialDetailPage({
           </section>
           <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
             <div className="flex items-start gap-3">
-              <IconBox icon={LockIcon} tone="primary" size="sm" />
               <div className="flex flex-col gap-0.5">
                 <h2 className="text-h2 text-foreground">Isi materi</h2>
                 <p className="text-caption text-muted-foreground">
@@ -265,7 +256,6 @@ export default async function MaterialDetailPage({
           {material.events.length > 0 && (
             <section className="flex flex-col gap-3.5 rounded-2xl border border-border bg-card p-5">
               <div className="flex items-start gap-3">
-                <IconBox icon={PaperclipIcon} tone="primary" size="sm" />
                 <div className="flex flex-col gap-0.5">
                   <h2 className="text-h3 text-foreground">
                     Juga materi pendukung di
@@ -275,16 +265,11 @@ export default async function MaterialDetailPage({
                   </p>
                 </div>
               </div>
-              {material.events.map(({ event }, idx) => (
+              {material.events.map(({ event }) => (
                 <div
                   key={event.id}
                   className="flex items-center gap-3 text-small"
                 >
-                  <IconBox
-                    icon={CalendarIcon}
-                    tone={idx % 2 === 0 ? "blue" : "sage"}
-                    size="sm"
-                  />
                   <span className="flex min-w-0 flex-col">
                     <span className="truncate text-small-strong text-foreground">
                       {event.title}

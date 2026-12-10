@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, HistoryIcon, LockIcon } from "lucide-react";
+import { ArrowLeftIcon, HistoryIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -10,7 +10,7 @@ import {
 } from "@/app/(app)/ruang-kerja/tugas/[id]/_components/submission-preview";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import { requireAssessableEvent } from "@/lib/assessment";
+import { requireOwnAssessableEvent } from "@/lib/assessment";
 import { db } from "@/lib/db";
 import { kkmStatusLabel, loadEventResults } from "@/lib/event-results";
 import { formatDate, formatDateTime, formatScore } from "@/lib/format";
@@ -36,7 +36,7 @@ export default async function WorkDetailPage({
 }: PageProps<"/ruang-kerja/galeri/[id]/[userId]">) {
   const { id, userId } = await params;
   const sp = await searchParams;
-  const { event } = await requireAssessableEvent(id);
+  const { event } = await requireOwnAssessableEvent(id);
   const { milestones, rows } = await loadEventResults(id, event.kkm);
   const row = rows.find((r) => r.userId === userId);
   if (!row || milestones.length === 0) notFound();
@@ -137,7 +137,6 @@ export default async function WorkDetailPage({
           </p>
         </div>
         <Badge tone="neutral" className="w-fit shrink-0">
-          <LockIcon aria-hidden="true" />
           Hanya baca
         </Badge>
       </div>

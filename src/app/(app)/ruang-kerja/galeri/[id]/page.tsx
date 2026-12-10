@@ -1,4 +1,4 @@
-import { ArrowRightIcon, ImagesIcon, LockIcon } from "lucide-react";
+import { ArrowRightIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -27,7 +27,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { requireAssessableEvent } from "@/lib/assessment";
+import { requireOwnAssessableEvent } from "@/lib/assessment";
 import { eventPhase } from "@/lib/event-rules";
 import { kkmStatusLabel, loadEventResults } from "@/lib/event-results";
 import { formatDate, formatScore } from "@/lib/format";
@@ -54,7 +54,7 @@ export default async function EventGalleryPage({
   searchParams,
 }: PageProps<"/ruang-kerja/galeri/[id]">) {
   const { id } = await params;
-  const { event } = await requireAssessableEvent(id);
+  const { event } = await requireOwnAssessableEvent(id);
   const sp = await searchParams;
   const PATH = `/ruang-kerja/galeri/${id}`;
   const q = param(sp, "q").trim().toLowerCase();
@@ -108,7 +108,6 @@ export default async function EventGalleryPage({
           </p>
         </div>
         <Badge tone="neutral" className="w-fit shrink-0">
-          <LockIcon aria-hidden="true" />
           Hanya baca
         </Badge>
       </div>
@@ -150,7 +149,6 @@ export default async function EventGalleryPage({
         </div>
         {visible.length === 0 ? (
           <EmptyState
-            icon={ImagesIcon}
             title={
               q || resultFilter
                 ? "Tidak ada peserta yang cocok"

@@ -1,13 +1,11 @@
 "use client";
 
-import { MailIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 import { toast } from "sonner";
 
 import { respondInviteAction } from "@/app/(app)/jelajah/actions";
 import { Button } from "@/components/ui/button";
-import { IconBox } from "@/components/ui/icon-box";
 
 /** Undangan tim yang menunggu jawaban peserta. */
 function InviteResponse({
@@ -46,7 +44,6 @@ function InviteResponse({
 
   return (
     <section className="flex flex-col gap-3 rounded-2xl border border-primary-200 bg-primary-50 p-4 sm:flex-row sm:items-center">
-      <IconBox icon={MailIcon} tone="primary" />
       <div className="min-w-0 flex-1">
         <p className="text-body-strong text-foreground">Undangan tim</p>
         <p className="text-small text-label">

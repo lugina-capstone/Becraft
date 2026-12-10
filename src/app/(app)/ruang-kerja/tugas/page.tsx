@@ -1,12 +1,4 @@
-import {
-  ArrowUpRightIcon,
-  CalendarClockIcon,
-  CheckCircle2Icon,
-  ClipboardCheckIcon,
-  HourglassIcon,
-  InfoIcon,
-  RotateCcwIcon,
-} from "lucide-react";
+import { ArrowUpRightIcon, InfoIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -99,14 +91,36 @@ export default async function TasksPage({
   const tab = TABS.find((t) => t.value === param(sp, "tab"))?.value ?? "perlu";
   const q = param(sp, "q").trim().toLowerCase();
   const eventFilter = param(sp, "acara");
-  const orderFilter = param(sp, "milestone");
+  const requestedOrder = param(sp, "milestone");
   const now = new Date();
 
+  // Acara pengajar lain hanya dimuat saat dipilih dari kelompok "Acara organisasi".
+  const [ownEvents, orgEvents] = await Promise.all([
+    db.event.findMany({
+      where: {
+        organizationId,
+        creatorId: user.id,
+        status: { in: ["PUBLISHED", "CLOSED"] },
+      },
+      orderBy: { startsAt: "desc" },
+      select: { id: true, title: true },
+    }),
+    db.event.findMany({
+      where: {
+        organizationId,
+        creatorId: { not: user.id },
+        status: { in: ["PUBLISHED", "CLOSED"] },
+      },
+      orderBy: { startsAt: "desc" },
+      select: { id: true, title: true, creator: { select: { name: true } } },
+    }),
+  ]);
+  const orgEvent = orgEvents.find((e) => e.id === eventFilter) ?? null;
   const events = await db.event.findMany({
     where: {
       organizationId,
-      creatorId: user.id,
       status: { in: ["PUBLISHED", "CLOSED"] },
+      ...(orgEvent ? { id: orgEvent.id } : { creatorId: user.id }),
     },
     orderBy: { startsAt: "desc" },
     select: {
@@ -208,6 +222,11 @@ export default async function TasksPage({
     }
   }
 
+  const maxOrder = Math.max(0, ...events.map((e) => e.milestones.length));
+  // Filter milestone dari acara sebelumnya diabaikan bila acara terpilih tidak punya milestone itu.
+  const orderFilter =
+    requestedOrder && Number(requestedOrder) <= maxOrder ? requestedOrder : "";
+
   // Kartu ringkasan dan angka tab mengikuti acara, milestone, dan pencarian yang dipilih.
   const scoped = rows.filter(
     (r) =>
@@ -228,7 +247,6 @@ export default async function TasksPage({
     );
   const page = pageOf(sp);
   const visible = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const maxOrder = Math.max(0, ...events.map((e) => e.milestones.length));
   const timeLabel =
     tab === "sudah"
       ? "Dinilai"
@@ -254,29 +272,13 @@ export default async function TasksPage({
       <PageHeader
         eyebrow="Tugas & Penilaian"
         title="Tugas & penilaian"
-        description="Semua pengumpulan tugas dari acara Anda yang perlu ditindaklanjuti, tanpa membuka acara satu per satu."
+        description="Semua pengumpulan tugas dari acara Anda yang perlu ditindaklanjuti, tanpa membuka acara satu per satu. Pilih Acara organisasi di filter acara untuk menilai acara pengajar lain."
       />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          icon={ClipboardCheckIcon}
-          label="Perlu dinilai"
-          value={counts.perlu - revisionsIn}
-        />
-        <StatCard
-          icon={RotateCcwIcon}
-          label="Revisi masuk"
-          value={revisionsIn}
-        />
-        <StatCard
-          icon={HourglassIcon}
-          label="Menunggu revisi peserta"
-          value={counts.menunggu}
-        />
-        <StatCard
-          icon={CalendarClockIcon}
-          label="Belum mengumpulkan"
-          value={counts.belum}
-        />
+        <StatCard label="Perlu dinilai" value={counts.perlu - revisionsIn} />
+        <StatCard label="Revisi masuk" value={revisionsIn} />
+        <StatCard label="Menunggu revisi peserta" value={counts.menunggu} />
+        <StatCard label="Belum mengumpulkan" value={counts.belum} />
       </div>
 
       <SectionCard>
@@ -294,17 +296,30 @@ export default async function TasksPage({
               }),
             }))}
           />
-          <div className="grid grid-cols-1 gap-3 pb-4 md:grid-cols-[minmax(0,1fr)_14rem_12rem]">
-            <SearchParamInput
-              label="Cari peserta"
-              placeholder="Cari nama peserta…"
-            />
+          <div className="grid grid-cols-1 gap-3 pb-4 md:grid-cols-[minmax(0,1fr)_12rem] xl:grid-cols-[minmax(12rem,1fr)_minmax(14rem,max-content)_12rem]">
+            <div className="md:col-span-2 xl:col-span-1">
+              <SearchParamInput
+                label="Cari peserta"
+                placeholder="Cari nama peserta…"
+              />
+            </div>
             <SearchParamSelect
               name="acara"
               label="Filter acara"
               options={[
                 { value: "semua", label: "Semua acara" },
-                ...events.map((e) => ({ value: e.id, label: e.title })),
+                ...ownEvents.map((e) => ({ value: e.id, label: e.title })),
+              ]}
+              triggerClassName="h-auto min-h-11 py-2 whitespace-normal *:data-[slot=select-value]:whitespace-normal"
+              contentClassName="w-max max-w-[min(28rem,calc(100vw-2rem))] min-w-(--anchor-width)"
+              groups={[
+                {
+                  label: "Acara organisasi",
+                  options: orgEvents.map((e) => ({
+                    value: e.id,
+                    label: `${e.title} · ${e.creator.name}`,
+                  })),
+                },
               ]}
             />
             <SearchParamSelect
@@ -322,7 +337,9 @@ export default async function TasksPage({
           {eventFilter && (
             <div className="flex items-center justify-between gap-2 border-t border-border py-2.5 text-small">
               <span className="text-muted-foreground">
-                Menampilkan tugas untuk acara terpilih.
+                {orgEvent
+                  ? `Acara milik ${orgEvent.creator.name}. Anda bisa menilai dan meminta revisi; nilai tercatat atas nama Anda.`
+                  : "Menampilkan tugas untuk acara terpilih."}
               </span>
               <Link
                 href={`${PATH}/${eventFilter}`}
@@ -337,7 +354,6 @@ export default async function TasksPage({
         {visible.length === 0 ? (
           tab === "perlu" && !hasFilter ? (
             <EmptyState
-              icon={CheckCircle2Icon}
               title="Semua tugas sudah dinilai"
               description="Tidak ada pengumpulan yang menunggu penilaian. Pengumpulan baru dan revisi yang masuk akan muncul di sini."
               className="border-0 py-12"
@@ -354,7 +370,6 @@ export default async function TasksPage({
             />
           ) : (
             <EmptyState
-              icon={ClipboardCheckIcon}
               title={
                 hasFilter
                   ? "Tidak ada tugas yang cocok"
@@ -462,7 +477,7 @@ export default async function TasksPage({
                           ? r.version === 1 || r.overdueRevision
                             ? "Nilai"
                             : "Periksa ulang"
-                          : r.tab === "belum"
+                          : r.tab === "belum" && !orgEvent
                             ? "Ingatkan"
                             : "Rincian"}
                         <ArrowUpRightIcon aria-hidden="true" />
@@ -490,7 +505,9 @@ export default async function TasksPage({
       <p className="flex items-start gap-2 text-caption text-muted-foreground">
         <InfoIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
         {tab === "belum"
-          ? "Menampilkan peserta yang belum mengumpulkan tugas pada milestone terkait. Klik Ingatkan untuk mengirim pengingat."
+          ? orgEvent
+            ? "Menampilkan peserta yang belum mengumpulkan tugas pada milestone terkait. Pengingat hanya bisa dikirim pembuat acara."
+            : "Menampilkan peserta yang belum mengumpulkan tugas pada milestone terkait. Klik Ingatkan untuk mengirim pengingat."
           : "Diurutkan dari pengumpulan yang paling lama menunggu. Revisi masuk dibuka lewat Periksa ulang; acara tim membuka Penilaian Kelompok."}
       </p>
     </div>

@@ -193,7 +193,11 @@ export function TechnostressOverviewSection({
             className="flex flex-col gap-6 pt-2"
           >
             {!canRenderChart ? (
-              <Alert tone="warning" title="Visualisasi grafik tidak tersedia">
+              <Alert
+                filled
+                tone="warning"
+                title="Visualisasi grafik tidak tersedia"
+              >
                 Data kalkulasi numerik tidak ditemukan pada file survei.
               </Alert>
             ) : (
@@ -263,7 +267,11 @@ export function TechnostressOverviewSection({
               className="flex flex-col gap-5 pt-2"
             >
               {!canRenderScatter || displayedQuestions.length === 0 ? (
-                <Alert tone="info" title="Pertanyaan Likert belum tersedia">
+                <Alert
+                  filled
+                  tone="info"
+                  title="Pertanyaan Likert belum tersedia"
+                >
                   Data tidak memuat kolom pertanyaan skala 1–5 (
                   <code>[Q][Likert]</code>).
                 </Alert>

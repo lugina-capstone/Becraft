@@ -1,12 +1,4 @@
-import {
-  BookOpenIcon,
-  CalendarIcon,
-  ChartLineIcon,
-  CircleCheckIcon,
-  GlobeIcon,
-  PencilIcon,
-  UsersIcon,
-} from "lucide-react";
+import { BookOpenIcon, CalendarIcon, PencilIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -139,11 +131,9 @@ export default async function MaterialDetailPage({
                 size="sm"
                 tone={material.status === "PUBLISHED" ? "success" : "warning"}
               >
-                <CircleCheckIcon aria-hidden="true" />
                 {material.status === "PUBLISHED" ? "Terbit" : "Diarsipkan"}
               </Badge>
               <Badge size="sm" tone="primary">
-                <GlobeIcon aria-hidden="true" />
                 {material.visibility === "PUBLIC"
                   ? "Publik"
                   : "Hanya lewat acara"}
@@ -177,20 +167,15 @@ export default async function MaterialDetailPage({
         </div>
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={UsersIcon} label="Peserta enroll" value={learners} />
-        <StatCard icon={BookOpenIcon} label="Sedang belajar" value={learning} />
+        <StatCard label="Peserta enroll" value={learners} />
+        <StatCard label="Sedang belajar" value={learning} />
         <StatCard
-          icon={CircleCheckIcon}
           label="Selesai"
           value={completed}
           delta={`${materialProgress(completed, learners)}%`}
           tone="success"
         />
-        <StatCard
-          icon={ChartLineIcon}
-          label="Rata-rata progres"
-          value={`${average}%`}
-        />
+        <StatCard label="Rata-rata progres" value={`${average}%`} />
       </div>
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <SectionCard
