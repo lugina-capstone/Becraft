@@ -1,11 +1,4 @@
-import {
-  CircleCheckIcon,
-  CircleXIcon,
-  ClockIcon,
-  GraduationCapIcon,
-  ShieldCheckIcon,
-  BanIcon,
-} from "lucide-react";
+import { CircleCheckIcon, CircleXIcon, ClockIcon, BanIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { ORG_TYPES } from "@/components/ui/org-type-selected";
@@ -65,21 +58,11 @@ function RoleBadge({ role }: { role: MemberRole }) {
 }
 
 function AdminBadge({ label = "Admin" }: { label?: string }) {
-  return (
-    <Badge tone="primary">
-      <ShieldCheckIcon aria-hidden="true" />
-      {label}
-    </Badge>
-  );
+  return <Badge tone="primary">{label}</Badge>;
 }
 
 function PesertaBadge() {
-  return (
-    <Badge tone="success">
-      <GraduationCapIcon aria-hidden="true" />
-      Peserta
-    </Badge>
-  );
+  return <Badge tone="success">Peserta</Badge>;
 }
 
 export {

@@ -54,6 +54,7 @@ import {
   type CertificateFieldKey,
   type CertificateFieldPlacement,
   type CertificateTextAlign,
+  DEFAULT_CERTIFICATE_ROLE,
 } from "@/lib/certificate-layout";
 import { formatDate, formatFileSize, formatLongDate } from "@/lib/format";
 import {
@@ -146,8 +147,10 @@ function StepCertificate({
     (m) => m.key === selectedField,
   )!;
 
+  const roleValue = value.certificateRole.trim() || DEFAULT_CERTIFICATE_ROLE;
   const sampleValues: Record<CertificateFieldKey, string> = {
     recipientName: "Aisyah Putri",
+    role: roleValue,
     eventTitle: title.trim() || "Desain Identitas Visual",
     issuedDate: formatDate(new Date()),
     finalScore: `Nilai akhir: ${Number.isNaN(value.kkm) ? 80 : Math.min(100, Math.max(value.kkm + 5, 80))}`,
@@ -210,6 +213,23 @@ function StepCertificate({
     });
   }
 
+  const roleField = (
+    <FormField
+      id="cert-role"
+      label="Sebagai"
+      description="Sebutan penerima di sertifikat, berlaku untuk semua peserta acara ini. Tidak dapat diubah setelah acara diterbitkan."
+      error={errors.certificateRole}
+    >
+      <Input
+        id="cert-role"
+        value={value.certificateRole}
+        maxLength={60}
+        placeholder={DEFAULT_CERTIFICATE_ROLE}
+        onChange={(e) => set("certificateRole", e.target.value)}
+        aria-invalid={Boolean(errors.certificateRole)}
+      />
+    </FormField>
+  );
   const signatureField = (
     <div className="flex flex-col gap-2">
       <Label htmlFor="cert-signature">Tanda tangan penanggung jawab</Label>
@@ -297,6 +317,7 @@ function StepCertificate({
     set("customTemplateLayout", {
       ...structuredClone(DEFAULT_CERTIFICATE_LAYOUT),
       showFinalScore: layout.showFinalScore,
+      showRole: layout.showRole,
     });
   }
 
@@ -501,6 +522,7 @@ function StepCertificate({
                       />
                     </FormField>
                   </div>
+                  {roleField}
                   {signatureField}
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <FormField
@@ -623,6 +645,31 @@ function StepCertificate({
                   </div>
 
                   {signatureField}
+
+                  <label className="flex items-start gap-3 rounded-lg border border-border p-3.5">
+                    <Checkbox
+                      checked={layout.showRole}
+                      onCheckedChange={(checked) => {
+                        if (!checked && selectedField === "role") {
+                          setSelectedField("recipientName");
+                        }
+                        set("customTemplateLayout", {
+                          ...layout,
+                          showRole: checked,
+                        });
+                      }}
+                    />
+                    <span>
+                      <span className="block text-small-strong text-foreground">
+                        Tampilkan sebutan penerima di sertifikat
+                      </span>
+                      <span className="text-caption text-muted-foreground">
+                        Mencetak isi kolom &quot;Sebagai&quot; di posisi yang
+                        Anda atur.
+                      </span>
+                    </span>
+                  </label>
+                  {layout.showRole && roleField}
 
                   <label className="flex items-start gap-3 rounded-lg border border-border p-3.5">
                     <Checkbox
@@ -1098,6 +1145,7 @@ function StepCertificate({
                 eventTitle: title || "Judul acara",
                 issuer: value.certificateIssuer || data.organization.name,
                 signer: value.certificateSigner || data.creatorName,
+                role: roleValue,
                 signatureSrc,
                 issuedDateLabel: formatDate(new Date()),
                 issuedLongDateLabel: formatLongDate(new Date()).replace(
@@ -1120,7 +1168,7 @@ function StepCertificate({
             </p>
             <p className="text-h3 text-foreground">Nama Peserta</p>
             <p className="text-small text-muted-foreground">
-              atas penyelesaian{" "}
+              sebagai {roleValue} atas penyelesaian{" "}
               <span className="text-small-strong">{title || "acara"}</span>
             </p>
             {value.certificateEnabled && signatureSrc && (

@@ -1,4 +1,3 @@
-import { BookOpenIcon, UsersIcon } from "lucide-react";
 import type { Metadata } from "next";
 
 import { AdminBadge, RoleBadge } from "@/app/(app)/_components/badges";
@@ -277,7 +276,6 @@ export default async function MembersPage({
         {isRequests ? (
           requests.length === 0 ? (
             <EmptyState
-              icon={BookOpenIcon}
               title="Tidak ada pengajuan"
               description="Pengajuan akses Trainer dari anggota akan tampil di sini."
               className="border-0"
@@ -329,7 +327,6 @@ export default async function MembersPage({
           )
         ) : members.length === 0 ? (
           <EmptyState
-            icon={UsersIcon}
             title="Tidak ada anggota"
             description="Anggota yang cocok dengan filter akan tampil di sini."
             className="border-0"

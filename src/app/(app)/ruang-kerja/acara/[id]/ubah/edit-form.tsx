@@ -1,6 +1,6 @@
 "use client";
 
-import { LockIcon, SaveIcon } from "lucide-react";
+import { SaveIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import * as React from "react";
@@ -153,7 +153,6 @@ function EditEventForm({
                     </span>
                     {milestone.locked && (
                       <Badge tone="neutral" className="w-fit">
-                        <LockIcon aria-hidden="true" />
                         Sudah dikumpulkan
                       </Badge>
                     )}

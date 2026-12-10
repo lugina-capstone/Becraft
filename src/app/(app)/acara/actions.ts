@@ -277,7 +277,9 @@ export async function submitMilestoneAction(
     db.submission.findFirst({
       where: { milestoneId, userId: user.id },
       orderBy: { version: "desc" },
-      include: { revisionRequest: { select: { dueAt: true } } },
+      include: {
+        revisionRequest: { select: { dueAt: true, requestedById: true } },
+      },
     }),
     db.submissionDraft.findUnique({
       where: { milestoneId_userId: { milestoneId, userId: user.id } },
@@ -360,8 +362,23 @@ export async function submitMilestoneAction(
     throw error;
   }
   await purgeStoredObjects(released);
+  // Revisi juga dikabarkan ke pengajar yang memintanya selama ia masih anggota aktif organisasi acara.
+  const requesterId = isRevision
+    ? latest.revisionRequest?.requestedById
+    : undefined;
+  const requester =
+    requesterId && requesterId !== event.creatorId
+      ? await db.membership.findFirst({
+          where: {
+            userId: requesterId,
+            organizationId: event.organizationId,
+            status: "ACTIVE",
+          },
+          select: { userId: true },
+        })
+      : null;
   await notify(
-    [event.creatorId],
+    [event.creatorId, ...(requester ? [requester.userId] : [])],
     isRevision ? "submission.revised" : "submission.new",
     {
       userName: user.name,

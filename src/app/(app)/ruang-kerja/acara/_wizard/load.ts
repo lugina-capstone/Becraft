@@ -5,6 +5,7 @@ import {
   parseCertificateLayoutConfig,
   type CertificateLayoutConfig,
 } from "@/lib/certificate-layout";
+import { DEFAULT_CERTIFICATE_ROLE } from "@/lib/certificate-layout";
 import { db } from "@/lib/db";
 import { publishIssues } from "@/lib/event-publish";
 import { logoUrlOf } from "@/lib/organization-access";
@@ -66,6 +67,7 @@ export type WizardData = {
     certificateTitle: string;
     certificateIssuer: string;
     certificateSigner: string;
+    certificateRole: string;
     customTemplateFile: {
       id: string;
       name: string;
@@ -238,6 +240,7 @@ export async function loadWizard(input: {
       certificateTitle: event?.certificateTitle ?? "Sertifikat Penyelesaian",
       certificateIssuer: event?.certificateIssuer ?? organization.name,
       certificateSigner: event?.certificateSigner ?? input.userName,
+      certificateRole: event?.certificateRole ?? DEFAULT_CERTIFICATE_ROLE,
       customTemplateFile: isCustomTemplate
         ? event!.certificateTemplate!.file!
         : null,

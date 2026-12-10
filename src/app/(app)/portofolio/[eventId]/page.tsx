@@ -4,7 +4,6 @@ import {
   CheckIcon,
   ChevronDownIcon,
   CircleCheckIcon,
-  CircleXIcon,
   ClipboardCheckIcon,
   ClockIcon,
   DownloadIcon,
@@ -356,6 +355,14 @@ export default async function PortfolioEventDetailPage({
                     <p className="text-caption text-muted-foreground">
                       Dikirim {formatDateTime(latest.submittedAt)} WIB | Versi{" "}
                       {latest.version}
+                    </p>
+                  )}
+                  {latest?.status === "GRADED" && latest.grade && (
+                    <p className="text-caption text-muted-foreground">
+                      Dinilai oleh{" "}
+                      <span className="text-caption-strong text-label">
+                        {latest.grade.grader?.name ?? event.creator.name}
+                      </span>
                     </p>
                   )}
                 </div>
@@ -795,7 +802,6 @@ export default async function PortfolioEventDetailPage({
                 </section>
               ) : allGraded && belowKkm && event.certificateEnabled ? (
                 <section className="flex flex-col gap-3 rounded-xl border border-danger-200 bg-card p-5">
-                  <IconBox icon={CircleXIcon} tone="danger" size="md" />
                   <h3 className="text-h3 text-foreground">
                     Sertifikat tidak terbit
                   </h3>
@@ -835,7 +841,7 @@ export default async function PortfolioEventDetailPage({
                 )
               )}
 
-              <div className="flex items-start gap-2.5 rounded-xl bg-primary-50 p-4 text-small text-muted-foreground">
+              <div className="flex items-start gap-2.5 rounded-xl border border-border p-4 text-small text-muted-foreground">
                 <InfoIcon
                   aria-hidden="true"
                   className="mt-0.5 size-4 shrink-0 text-primary-500"

@@ -47,7 +47,7 @@ export function UiUxRubricAnalysisCard({
                     {idx + 1}. {item.criterionName}
                   </span>
                   <div className="flex items-center gap-2">
-                    <Badge tone={badgeTone} size="sm">
+                    <Badge filled tone={badgeTone} size="sm">
                       {item.qualityLabel}
                     </Badge>
                     <span className="text-small-strong text-foreground tabular-nums">

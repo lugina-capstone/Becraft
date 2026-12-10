@@ -56,7 +56,7 @@ export default async function TeamGradingPage({
 }: PageProps<"/ruang-kerja/tugas/[id]/kelompok/[teamId]">) {
   const { id, teamId } = await params;
   const sp = await searchParams;
-  const { event, user } = await requireAssessableEvent(id);
+  const { event, user, isOwner } = await requireAssessableEvent(id);
 
   const [team, allTeams, milestones] = await Promise.all([
     db.team.findFirst({
@@ -211,6 +211,10 @@ export default async function TeamGradingPage({
   const gradeDraft = latest?.gradeDrafts[0] ?? null;
   const survey = surveyByUser.get(member.userId) ?? null;
   const firstName = member.user.name.split(/\s+/)[0] ?? member.user.name;
+  const certificate = await db.certificate.findFirst({
+    where: { enrollment: { eventId: id, userId: member.userId } },
+    select: { number: true },
+  });
   const revisionOverdue =
     latest?.status === "REVISION_REQUESTED" &&
     isRevisionOverdue(latest.revisionRequest?.dueAt);
@@ -395,6 +399,14 @@ export default async function TeamGradingPage({
               );
             })}
           </div>
+          {certificate && (
+            <Link
+              href={`/sertifikat/${encodeURIComponent(certificate.number)}`}
+              className="w-fit text-caption text-primary-600 hover:underline"
+            >
+              Lihat sertifikat {firstName}
+            </Link>
+          )}
         </div>
       </section>
 
@@ -448,7 +460,7 @@ export default async function TeamGradingPage({
             )}
 
             {latest.status === "REVISION_REQUESTED" && (
-              <section className="flex flex-col gap-3 rounded-2xl border border-warning-200 bg-warning-50 p-5 sm:p-6">
+              <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 sm:p-6">
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge
                     tone={revisionOverdue ? "danger" : "warning"}
@@ -468,6 +480,12 @@ export default async function TeamGradingPage({
                     ? `${firstName} tidak mengirim revisi tepat waktu`
                     : `Menunggu unggah ulang ${firstName}`}
                 </h2>
+                {latest.revisionRequest && (
+                  <p className="text-caption text-muted-foreground">
+                    Revisi diminta oleh{" "}
+                    {latest.revisionRequest.requestedBy.name}
+                  </p>
+                )}
                 <p className="text-small whitespace-pre-line text-label">
                   {latest.revisionRequest?.note}
                 </p>
@@ -495,8 +513,8 @@ export default async function TeamGradingPage({
               previous={previous ? toPreview(previous) : null}
             />
 
-            {surveyPending && (
-              <section className="flex flex-col gap-4 rounded-2xl border border-warning-200 bg-warning-50/70 p-5 sm:p-6">
+            {surveyPending && isOwner && (
+              <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
                 <div className="flex items-start gap-3">
                   <AlertCircleIcon
                     aria-hidden="true"
@@ -575,7 +593,7 @@ export default async function TeamGradingPage({
             )}
 
             {prevRevisionRequest && (
-              <section className="flex flex-col gap-2 rounded-2xl border border-warning-200 bg-warning-50/70 p-5">
+              <section className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-5">
                 <h2 className="text-h3 text-foreground">
                   Arahan revisi sebelumnya
                 </h2>
@@ -642,19 +660,23 @@ export default async function TeamGradingPage({
                 pengumpulannya masing-masing.
               </p>
             </section>
-            <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
-              <h2 className="text-h3 text-foreground">Kirim pengingat tugas</h2>
-              <ReminderForm
-                key={`task-${milestone.id}-${member.userId}`}
-                kind="task"
-                eventId={id}
-                milestoneId={milestone.id}
-                milestoneOrder={milestone.order}
-                userId={member.userId}
-                participantFirstName={firstName}
-                defaultMessage={taskReminderMessage}
-              />
-            </section>
+            {isOwner && (
+              <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
+                <h2 className="text-h3 text-foreground">
+                  Kirim pengingat tugas
+                </h2>
+                <ReminderForm
+                  key={`task-${milestone.id}-${member.userId}`}
+                  kind="task"
+                  eventId={id}
+                  milestoneId={milestone.id}
+                  milestoneOrder={milestone.order}
+                  userId={member.userId}
+                  participantFirstName={firstName}
+                  defaultMessage={taskReminderMessage}
+                />
+              </section>
+            )}
           </div>
           <aside className="flex flex-col gap-4">
             <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5">

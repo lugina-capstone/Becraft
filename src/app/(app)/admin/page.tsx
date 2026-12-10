@@ -1,14 +1,4 @@
-import {
-  ArrowRightIcon,
-  Building2Icon,
-  CalendarIcon,
-  CircleCheckIcon,
-  ClipboardCheckIcon,
-  ClockIcon,
-  PowerIcon,
-  RotateCcwIcon,
-  UsersIcon,
-} from "lucide-react";
+import { ArrowRightIcon, ClipboardCheckIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -19,7 +9,6 @@ import { applicantSelect, verifiedApplicant } from "@/app/(app)/admin/queries";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { IconBox } from "@/components/ui/icon-box";
 import { OrgLogo } from "@/components/ui/org-logo";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
@@ -108,26 +97,18 @@ export default async function AdminPage() {
     switch (organization.status) {
       case "APPROVED":
         return {
-          icon: CircleCheckIcon,
-          tone: "success" as const,
           text: `${organization.name} disetujui`,
         };
       case "REJECTED":
         return {
-          icon: RotateCcwIcon,
-          tone: "warning" as const,
           text: `Pengajuan ${organization.name} ditolak`,
         };
       case "DISABLED":
         return {
-          icon: PowerIcon,
-          tone: "danger" as const,
           text: `${organization.name} dinonaktifkan`,
         };
       default:
         return {
-          icon: Building2Icon,
-          tone: "primary" as const,
           text: `Pengajuan baru dari ${organization.name}`,
         };
     }
@@ -150,25 +131,21 @@ export default async function AdminPage() {
       />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          icon={ClipboardCheckIcon}
           tone="warning"
           label="Menunggu persetujuan"
           value={formatNumber(pendingCount)}
         />
         <StatCard
-          icon={Building2Icon}
           tone="primary"
           label="Organisasi aktif"
           value={formatNumber(activeOrganizations)}
         />
         <StatCard
-          icon={UsersIcon}
           tone="primary"
           label="Pengguna terdaftar"
           value={formatNumber(users)}
         />
         <StatCard
-          icon={CalendarIcon}
           tone="success"
           label="Acara aktif"
           value={formatNumber(activeEvents)}
@@ -180,7 +157,6 @@ export default async function AdminPage() {
       >
         {queue.length === 0 ? (
           <EmptyState
-            icon={ClipboardCheckIcon}
             title="Belum ada pengajuan"
             description="Pengajuan organisasi baru akan tampil di sini."
             className="border-0"
@@ -232,10 +208,7 @@ export default async function AdminPage() {
                         <div className="flex min-w-28 flex-wrap items-center gap-2">
                           {formatDate(organization.createdAt)}
                           {late && (
-                            <Badge tone="neutral">
-                              <ClockIcon aria-hidden="true" />
-                              Lewat 2 hari kerja
-                            </Badge>
+                            <Badge tone="neutral">Lewat 2 hari kerja</Badge>
                           )}
                         </div>
                       </TableCell>
@@ -297,11 +270,6 @@ export default async function AdminPage() {
             <ul className="flex flex-col gap-4">
               {recent.map((organization, index) => (
                 <li key={organization.id} className="flex items-start gap-3">
-                  <IconBox
-                    icon={activity[index]!.icon}
-                    tone={activity[index]!.tone}
-                    size="sm"
-                  />
                   <div className="flex min-w-0 flex-col gap-0.5">
                     <p className="text-body-medium text-foreground">
                       {activity[index]!.text}

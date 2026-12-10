@@ -180,7 +180,7 @@ export function CorrelationScatterPlot({
         <div className="flex flex-col gap-1">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-h3 text-foreground">{title}</h3>
-            <Badge tone={corrMeta.tone} size="sm">
+            <Badge filled tone={corrMeta.tone} size="sm">
               {corrMeta.label}
             </Badge>
           </div>
@@ -216,7 +216,7 @@ export function CorrelationScatterPlot({
       </div>
 
       {plotPoints.length === 0 ? (
-        <Alert tone="info" title={emptyTitle}>
+        <Alert filled tone="info" title={emptyTitle}>
           {emptyDescription}
         </Alert>
       ) : (

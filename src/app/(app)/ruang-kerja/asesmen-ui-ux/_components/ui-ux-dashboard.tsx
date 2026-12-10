@@ -151,16 +151,18 @@ export function UiUxAssessmentDashboard({
       />
 
       {errorMessage ? (
-        <Alert tone="danger" title="Gagal Memuat Endpoint UI/UX">
+        <Alert filled tone="danger" title="Gagal Memuat Endpoint UI/UX">
           {errorMessage}
         </Alert>
       ) : (
         <Alert
+          filled
           tone={data.source === "api" ? "success" : "info"}
           title={
             <span className="inline-flex items-center gap-2">
               Sumber Data Asesmen UI/UX
               <Badge
+                filled
                 tone={data.source === "api" ? "success" : "neutral"}
                 size="sm"
               >

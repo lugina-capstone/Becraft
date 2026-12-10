@@ -213,7 +213,7 @@ export function SubmissionPreview({
         )}
 
         {latest.revisionNote && (
-          <div className="flex flex-col gap-1 rounded-xl border border-primary-100 bg-primary-50/70 p-3.5 text-small">
+          <div className="flex flex-col gap-1 rounded-xl border border-border p-3.5 text-small">
             <span className="text-caption-strong text-primary-700">
               Catatan perubahan peserta
             </span>

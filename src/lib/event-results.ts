@@ -50,6 +50,7 @@ export async function loadEventResults(eventId: string, kkm: number) {
                 totalScore: true,
                 maxScore: true,
                 feedback: true,
+                grader: { select: { name: true } },
               },
             },
           },

@@ -2,10 +2,8 @@ import {
   ArrowLeftIcon,
   CalendarIcon,
   CheckCircle2Icon,
-  LockIcon,
   PencilIcon,
   PlusIcon,
-  SparklesIcon,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -102,7 +100,7 @@ export default async function RubricDetailPage({
       {updated && (
         <section
           role="status"
-          className="flex flex-col gap-3 rounded-2xl border border-success-200 bg-success-50 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+          className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5"
         >
           <div className="flex items-start gap-3">
             <CheckCircle2Icon
@@ -187,22 +185,11 @@ export default async function RubricDetailPage({
       />
 
       <div className="flex flex-wrap items-center gap-2 text-small text-muted-foreground">
-        {updated && (
-          <Badge tone="success">
-            <SparklesIcon aria-hidden="true" />
-            Baru diperbarui
-          </Badge>
-        )}
+        {updated && <Badge tone="success">Baru diperbarui</Badge>}
         {rubric.locked ? (
-          <Badge tone="warning">
-            <LockIcon aria-hidden="true" />
-            Terkunci | sudah dipakai acara terbit
-          </Badge>
+          <Badge tone="warning">Terkunci | sudah dipakai acara terbit</Badge>
         ) : (
-          <Badge tone="success">
-            <PencilIcon aria-hidden="true" />
-            Dapat diedit
-          </Badge>
+          <Badge tone="success">Dapat diedit</Badge>
         )}
         <span>
           {rubric.criteria.length} kriteria | skor maks. {maxScore} | dibuat{" "}

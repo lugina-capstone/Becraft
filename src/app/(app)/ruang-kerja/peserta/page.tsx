@@ -1,11 +1,4 @@
-import {
-  ArrowUpRightIcon,
-  CheckCircle2Icon,
-  ClipboardCheckIcon,
-  InfoIcon,
-  LayersIcon,
-  UsersIcon,
-} from "lucide-react";
+import { ArrowUpRightIcon, InfoIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
@@ -65,7 +58,6 @@ export default async function ParticipantsPage({
           description="Kelola data peserta dan tinjau pengisian survei pada setiap milestone acara."
         />
         <EmptyState
-          icon={UsersIcon}
           title="Belum ada acara terbit"
           description="Data peserta tersedia setelah acara diterbitkan."
         />
@@ -227,17 +219,9 @@ export default async function ParticipantsPage({
         </span>
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <StatCard icon={UsersIcon} label="Peserta acara" value={rows.length} />
-        <StatCard
-          icon={ClipboardCheckIcon}
-          label="Respons survei terkirim"
-          value={responses}
-        />
-        <StatCard
-          icon={LayersIcon}
-          label="Milestone acara"
-          value={milestones.length}
-        />
+        <StatCard label="Peserta acara" value={rows.length} />
+        <StatCard label="Respons survei terkirim" value={responses} />
+        <StatCard label="Milestone acara" value={milestones.length} />
       </div>
       <SectionCard
         title={
@@ -342,7 +326,6 @@ export default async function ParticipantsPage({
                         </Badge>
                         {isReviewed && (
                           <Badge size="sm" tone="primary">
-                            <CheckCircle2Icon aria-hidden="true" />
                             Ditinjau
                           </Badge>
                         )}

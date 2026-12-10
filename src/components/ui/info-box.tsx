@@ -15,7 +15,7 @@ function InfoBox({
     <aside
       data-slot="info-box"
       className={cn(
-        "flex w-full items-start gap-3 rounded-xl bg-primary-50 p-4",
+        "flex w-full items-start gap-3 rounded-xl border border-border p-4",
         className,
       )}
     >

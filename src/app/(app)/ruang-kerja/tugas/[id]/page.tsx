@@ -1,9 +1,4 @@
-import {
-  ArrowUpRightIcon,
-  ClipboardCheckIcon,
-  MessageSquareWarningIcon,
-  UsersIcon,
-} from "lucide-react";
+import { ArrowUpRightIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { roleLabels } from "@/lib/rbac";
 import Link from "next/link";
@@ -47,6 +42,10 @@ import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Pantau progres" };
 
+/** Di lebar `md`–`xl` tabel digulir mendatar; kolom Tindakan tetap terlihat. */
+const STICKY_ACTION =
+  "md:max-xl:sticky md:max-xl:right-0 md:max-xl:border-l md:max-xl:border-border";
+
 const TABS_INDIVIDUAL = [
   { value: "semua", label: "Semua peserta" },
   { value: "perlu", label: "Perlu dinilai" },
@@ -81,7 +80,7 @@ export default async function ProgressPage({
   searchParams,
 }: PageProps<"/ruang-kerja/tugas/[id]">) {
   const { id } = await params;
-  const { event } = await requireAssessableEvent(id);
+  const { event, isOwner } = await requireAssessableEvent(id);
   const sp = await searchParams;
   const PATH = `/ruang-kerja/tugas/${id}`;
   const isTeam = event.participantType === "TEAM";
@@ -120,6 +119,7 @@ export default async function ProgressPage({
         userId: true,
         user: { select: { name: true, email: true } },
         team: { select: { id: true, name: true, leaderId: true } },
+        certificate: { select: { number: true } },
       },
     }),
     db.user.findUnique({
@@ -375,21 +375,30 @@ export default async function ProgressPage({
                 : "Lihat perkembangan tiap milestone dan buka tugas untuk menilai atau memberi revisi."}
           </p>
         </div>
-        <div className="flex shrink-0 flex-wrap gap-2">
-          <Link
-            href={`${PATH}/rekap`}
-            className={buttonVariants({ variant: "secondary", size: "sm" })}
-          >
-            Rekap akhir
-          </Link>
-          <Link
-            href={`/ruang-kerja/galeri/${id}`}
-            className={buttonVariants({ variant: "secondary", size: "sm" })}
-          >
-            Galeri karya
-          </Link>
-        </div>
+        {isOwner && (
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <Link
+              href={`${PATH}/rekap`}
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
+            >
+              Rekap akhir
+            </Link>
+            <Link
+              href={`/ruang-kerja/galeri/${id}`}
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
+            >
+              Galeri karya
+            </Link>
+          </div>
+        )}
       </div>
+      {!isOwner && (
+        <p className="rounded-xl border border-border px-4 py-3 text-small text-label">
+          Acara milik {creator?.name ?? "pengajar lain"}. Anda bisa menilai dan
+          meminta revisi; nilai tercatat atas nama Anda. Rekap, galeri, dan
+          pengingat hanya untuk pembuat acara.
+        </p>
+      )}
 
       <section className="flex flex-col gap-4 rounded-2xl bg-primary-50 p-5 sm:p-6 lg:flex-row lg:items-end lg:justify-between">
         <div className="flex min-w-0 flex-col gap-2">
@@ -424,7 +433,6 @@ export default async function ProgressPage({
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard
-          icon={UsersIcon}
           tone="neutral"
           label="Peserta terdaftar"
           value={rows.length}
@@ -437,14 +445,12 @@ export default async function ProgressPage({
           }
         />
         <StatCard
-          icon={ClipboardCheckIcon}
           tone={ungraded > 0 ? "warning" : "neutral"}
           label="Tugas belum dinilai"
           value={ungraded}
           delta="Termasuk revisi terbaru dan revisi lewat batas"
         />
         <StatCard
-          icon={MessageSquareWarningIcon}
           tone={revisions > 0 ? "warning" : "neutral"}
           label="Tugas berstatus revisi"
           value={revisions}
@@ -485,6 +491,7 @@ export default async function ProgressPage({
             )}
           </div>
           <LinkTabs
+            className="md:max-xl:flex-wrap md:max-xl:gap-x-4"
             label={isTeam ? "Filter kelompok" : "Filter peserta"}
             active={tab}
             tabs={tabs.map((t) => ({
@@ -515,7 +522,15 @@ export default async function ProgressPage({
                     </TableHead>
                   ))}
                   <TableHead>Nilai akhir</TableHead>
-                  <TableHead className="text-center">Tindakan</TableHead>
+                  <TableHead
+                    className={cn(
+                      "text-center",
+                      STICKY_ACTION,
+                      "md:max-xl:bg-background",
+                    )}
+                  >
+                    Tindakan
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -638,7 +653,13 @@ export default async function ProgressPage({
                           </span>
                         )}
                       </TableCell>
-                      <TableCell className="text-center">
+                      <TableCell
+                        className={cn(
+                          "text-center",
+                          STICKY_ACTION,
+                          "md:max-xl:bg-card",
+                        )}
+                      >
                         <Link
                           href={`${PATH}/kelompok/${tr.team.id}?m=${tr.firstReviewMilestone}`}
                           className={buttonVariants({
@@ -670,7 +691,15 @@ export default async function ProgressPage({
                     </TableHead>
                   ))}
                   <TableHead>Nilai akhir</TableHead>
-                  <TableHead className="text-center">Tindakan</TableHead>
+                  <TableHead
+                    className={cn(
+                      "text-center",
+                      STICKY_ACTION,
+                      "md:max-xl:bg-background",
+                    )}
+                  >
+                    Tindakan
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -775,8 +804,22 @@ export default async function ProgressPage({
                             {formatScore(r.final)}
                           </span>
                         )}
+                        {r.en.certificate && (
+                          <Link
+                            href={`/sertifikat/${encodeURIComponent(r.en.certificate.number)}`}
+                            className="block text-caption text-primary-600 hover:underline"
+                          >
+                            Lihat sertifikat
+                          </Link>
+                        )}
                       </TableCell>
-                      <TableCell className="text-center">
+                      <TableCell
+                        className={cn(
+                          "text-center",
+                          STICKY_ACTION,
+                          "md:max-xl:bg-card",
+                        )}
+                      >
                         {target ? (
                           <Link
                             href={`${PATH}/nilai/${target.id}`}
@@ -796,7 +839,7 @@ export default async function ProgressPage({
                               variant: "secondary",
                             })}
                           >
-                            Ingatkan
+                            {isOwner ? "Ingatkan" : "Rincian"}
                             <ArrowUpRightIcon aria-hidden="true" />
                           </Link>
                         ) : (

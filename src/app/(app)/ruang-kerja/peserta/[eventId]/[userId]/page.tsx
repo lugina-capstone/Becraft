@@ -3,7 +3,6 @@ import {
   CheckCircle2Icon,
   CircleDashedIcon,
   InfoIcon,
-  LockIcon,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -13,7 +12,7 @@ import { param } from "@/app/(app)/_components/href";
 import { ParticipantReviewPanel } from "@/app/(app)/ruang-kerja/peserta/[eventId]/[userId]/_components/participant-review-panel";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import { requireAssessableEvent } from "@/lib/assessment";
+import { requireOwnAssessableEvent } from "@/lib/assessment";
 import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -41,7 +40,7 @@ export default async function ParticipantDetailPage({
 }: PageProps<"/ruang-kerja/peserta/[eventId]/[userId]">) {
   const { eventId, userId } = await params;
   const sp = await searchParams;
-  const { event } = await requireAssessableEvent(eventId);
+  const { event } = await requireOwnAssessableEvent(eventId);
 
   const [enrollment, milestones, reviews] = await Promise.all([
     db.enrollment.findUnique({
@@ -178,7 +177,6 @@ export default async function ParticipantDetailPage({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-h3 text-foreground">Ringkasan survei peserta</h2>
           <Badge tone="neutral" size="sm">
-            <LockIcon aria-hidden="true" />
             Hanya baca
           </Badge>
         </div>

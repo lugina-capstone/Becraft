@@ -20,7 +20,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { FormField, fieldDescribedBy } from "@/components/ui/form-field";
-import { IconBox } from "@/components/ui/icon-box";
 import { Input } from "@/components/ui/input";
 
 function Consequence({
@@ -78,7 +77,6 @@ function DeleteAccountDialog({
           }}
         >
           <DialogHeader>
-            <IconBox icon={Trash2Icon} tone="danger" size="md" />
             <DialogTitle className="text-h2">
               Hapus akun secara permanen?
             </DialogTitle>

@@ -840,6 +840,7 @@ export function renderReportXlsx(input: ReportExportInput): Uint8Array {
     detailHeader.push(
       `M${m.order} Nilai (${m.title})`,
       `M${m.order} Skor rubrik`,
+      `M${m.order} Penilai`,
       `M${m.order} Survei`,
     );
   }
@@ -869,6 +870,7 @@ export function renderReportXlsx(input: ReportExportInput): Uint8Array {
           ? `${grade.totalScore} / ${grade.maxScore}`
           : "",
       );
+      row.push(grade?.grader?.name ?? "");
       row.push(
         !cell.hasSurvey
           ? "Tanpa survei"
@@ -898,6 +900,7 @@ export function renderReportXlsx(input: ReportExportInput): Uint8Array {
     avgDetailRow.push(
       mAvg.avgScore === null ? "" : Math.round(mAvg.avgScore * 100) / 100,
       `${mAvg.gradedCount}/${input.summary.participantCount} dinilai`,
+      "",
       `${mAvg.surveyDoneCount}/${input.summary.participantCount} survei`,
     );
   }

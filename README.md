@@ -37,7 +37,7 @@ Satu akun hanya bisa menjadi anggota satu organisasi. Akun tanpa keanggotaan akt
 
 Hal lain yang perlu diketahui:
 
-- **Penilaian:** rubrik dengan kriteria berskor 1–5 dan KKM per acara. Hanya pembuat acara yang menilai acaranya.
+- **Penilaian:** rubrik dengan kriteria berskor 1–5 dan KKM per acara. Semua pengajar aktif (Guru/Asesor dan Trainer) di organisasi bisa menilai dan meminta revisi di acara terbit milik pengajar lain lewat pilihan "Acara organisasi" di Tugas & Penilaian; nama penilai tercatat dari akun yang mengirim nilai. Rekap, galeri karya, peserta acara, pengingat, laporan, dan ekspor tetap hanya untuk pembuat acara. Sertifikat peserta bisa dilihat semua pengajar organisasi.
 - **Milestone:** berurutan dengan tenggat. Survei per milestone bisa dimatikan saat acara masih draf (`Milestone.surveyEnabled`); milestone tanpa survei tidak menahan milestone berikutnya maupun sertifikat.
 - **Sertifikat:** templat bawaan Klasik, Modern, dan Telkom University, atau templat kustom (unggah desain lalu atur posisi teks). Tersedia sebagai halaman web dan PDF.
 - **Berita acara:** PDF dari halaman Laporan, tersedia setelah acara selesai, ditutup, atau diarsipkan. Tidak tersedia untuk acara yang ditutup sebelum dimulai.

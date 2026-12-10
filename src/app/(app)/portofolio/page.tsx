@@ -4,7 +4,6 @@ import {
   BookOpenIcon,
   CheckCircle2Icon,
   ClockIcon,
-  FolderOpenIcon,
   InfoIcon,
   LockIcon,
 } from "lucide-react";
@@ -185,18 +184,9 @@ export default async function PortfolioPage({
         description="Karya, sertifikat acara, dan riwayat belajar materi Anda."
       />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Sertifikat acara" value={certificates.length} />
+        <StatCard label="Materi diikuti" value={materials.length} />
         <StatCard
-          icon={AwardIcon}
-          label="Sertifikat acara"
-          value={certificates.length}
-        />
-        <StatCard
-          icon={BookOpenIcon}
-          label="Materi diikuti"
-          value={materials.length}
-        />
-        <StatCard
-          icon={CheckCircle2Icon}
           tone="success"
           label="Materi selesai"
           value={completedMaterials.length}
@@ -207,7 +197,6 @@ export default async function PortfolioPage({
           }
         />
         <StatCard
-          icon={ClockIcon}
           tone="warning"
           label="Waktu belajar"
           value={
@@ -288,7 +277,6 @@ export default async function PortfolioPage({
           </nav>
           {visible.length === 0 ? (
             <EmptyState
-              icon={FolderOpenIcon}
               title="Belum ada karya"
               description="Karya dari acara yang Anda ikuti akan tersimpan di sini."
               action={
@@ -373,7 +361,7 @@ export default async function PortfolioPage({
                       </div>
                     </div>
                     {w.certificate ? (
-                      <div className="flex flex-col gap-1 rounded-xl bg-success-50 p-4">
+                      <div className="flex flex-col gap-1 rounded-xl border border-border p-4">
                         <span className="flex items-center gap-2 text-h3 text-success-700">
                           <AwardIcon aria-hidden="true" className="size-4" />
                           Sertifikat tersedia
@@ -461,7 +449,6 @@ export default async function PortfolioPage({
       {tab === "sertifikat" &&
         (certificates.length === 0 ? (
           <EmptyState
-            icon={AwardIcon}
             title="Belum ada sertifikat"
             description="Sertifikat terbit otomatis setelah semua milestone dinilai dan nilai akhir memenuhi KKM."
           />
@@ -516,7 +503,6 @@ export default async function PortfolioPage({
           {materials.length === 0 ? (
             <div className="p-6">
               <EmptyState
-                icon={BookOpenIcon}
                 title="Belum ada riwayat belajar"
                 description="Materi mandiri yang Anda ikuti akan tercatat di sini."
               />

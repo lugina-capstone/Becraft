@@ -1,9 +1,4 @@
-import {
-  ArrowRightIcon,
-  ArrowUpRightIcon,
-  BookOpenIcon,
-  SearchXIcon,
-} from "lucide-react";
+import { ArrowRightIcon, ArrowUpRightIcon } from "lucide-react";
 import Link from "next/link";
 
 import {
@@ -20,7 +15,6 @@ import {
 import { ListFooter } from "@/app/(app)/_components/list-footer";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { IconBox } from "@/components/ui/icon-box";
 import { MaterialCard } from "@/components/ui/material-card";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
@@ -204,7 +198,6 @@ export async function MaterialExplore({
       {cards.length === 0 ? (
         hasFilters ? (
           <div className="flex flex-col items-center gap-4 rounded-2xl border border-border bg-card px-6 py-12 text-center shadow-sm">
-            <IconBox icon={SearchXIcon} tone="primary" size="xl" />
             <div className="flex max-w-md flex-col gap-1.5">
               <h2 className="text-h2 text-foreground">
                 Tidak ada materi yang cocok
@@ -228,7 +221,6 @@ export async function MaterialExplore({
           </div>
         ) : (
           <EmptyState
-            icon={BookOpenIcon}
             title="Belum ada materi tersedia"
             description="Materi mandiri yang diterbitkan penyelenggara akan tampil di sini."
           />

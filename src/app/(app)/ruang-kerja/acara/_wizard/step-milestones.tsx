@@ -7,6 +7,7 @@ import {
   PlusIcon,
   Trash2Icon,
   UploadIcon,
+  XIcon,
 } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
@@ -63,8 +64,10 @@ function StepMilestones({
   const [upload, setUpload] = React.useState<{
     name: string;
     size: number;
+    progress?: number;
     error?: string;
   } | null>(null);
+  const uploadAbortRef = React.useRef<AbortController | null>(null);
   const inputRef = React.useRef<HTMLInputElement>(null);
   const index = Math.min(active, list.length - 1);
   const current = list[index]!;
@@ -119,10 +122,21 @@ function StepMilestones({
       });
       return;
     }
-    setUpload({ name: file.name, size: file.size });
-    const result = await uploadFileWithReason(file);
+    setUpload({ name: file.name, size: file.size, progress: 0 });
+    const controller = new AbortController();
+    uploadAbortRef.current = controller;
+    const result = await uploadFileWithReason(file, {
+      signal: controller.signal,
+      onProgress: (progress) =>
+        setUpload({ name: file.name, size: file.size, progress }),
+    });
+    uploadAbortRef.current = null;
     const uploaded = result.file;
     if (!uploaded) {
+      if (result.reason === "cancelled") {
+        setUpload(null);
+        return;
+      }
       setUpload({
         name: file.name,
         size: file.size,
@@ -356,8 +370,19 @@ function StepMilestones({
                 <UploadItem
                   name={upload.name}
                   size={upload.size}
-                  progress={upload.error ? 0 : 60}
+                  progress={upload.error ? 0 : (upload.progress ?? 0)}
                   error={upload.error}
+                  action={
+                    !upload.error && (
+                      <IconButton
+                        type="button"
+                        label={`Batalkan unggahan ${upload.name}`}
+                        onClick={() => uploadAbortRef.current?.abort()}
+                      >
+                        <XIcon aria-hidden="true" />
+                      </IconButton>
+                    )
+                  }
                 />
               )}
               <input

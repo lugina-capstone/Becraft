@@ -601,13 +601,6 @@ export async function transferEventAction(
         throw new RuleError(
           "Pengelola acara sudah berubah. Muat ulang halaman.",
         );
-      // Pembuat lama tidak lagi menilai acara ini; draf nilainya tidak boleh tertinggal.
-      await tx.gradeDraft.deleteMany({
-        where: {
-          graderId: event.creatorId,
-          submission: { milestone: { eventId: event.id } },
-        },
-      });
     }, SERIALIZABLE),
   );
   if (!result.ok) return result;

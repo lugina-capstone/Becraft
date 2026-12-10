@@ -5,17 +5,13 @@ import {
   BookOpenIcon,
   CalendarClockIcon,
   CheckCircle2Icon,
-  CircleXIcon,
-  ClipboardListIcon,
   ClockIcon,
   DownloadIcon,
   ExternalLinkIcon,
   LayersIcon,
   LinkIcon,
   LockKeyholeIcon,
-  PaperclipIcon,
   PauseCircleIcon,
-  RotateCcwIcon,
   UploadIcon,
 } from "lucide-react";
 import type { Metadata } from "next";
@@ -320,7 +316,6 @@ export default async function WorkspacePage({
       {tab === "materi" ? (
         <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
           <div className="flex items-start gap-3">
-            <IconBox icon={PaperclipIcon} tone="primary" size="sm" />
             <div className="flex flex-col gap-0.5">
               <h2 className="text-h3 text-foreground">
                 Materi pendukung dari Trainer
@@ -760,8 +755,8 @@ export default async function WorkspacePage({
                   className={cn(
                     "flex flex-col gap-1 rounded-xl p-5",
                     current.revisionOverdue
-                      ? "border border-danger-200 bg-danger-50"
-                      : "bg-primary-50",
+                      ? "border border-danger-200"
+                      : "border border-border",
                   )}
                 >
                   <p
@@ -942,7 +937,6 @@ export default async function WorkspacePage({
                     </Badge>
                   ) : current.latest ? (
                     <Badge tone="warning" className="w-fit">
-                      <ClipboardListIcon aria-hidden="true" />
                       Belum diisi
                     </Badge>
                   ) : (
@@ -1058,7 +1052,6 @@ export default async function WorkspacePage({
                   </section>
                   {event.certificateEnabled && (
                     <section className="flex flex-col gap-3 rounded-xl border border-danger-200 bg-card p-5">
-                      <IconBox icon={CircleXIcon} tone="danger" size="md" />
                       <h2 className="text-h3 text-foreground">
                         Sertifikat tidak terbit
                       </h2>
@@ -1195,7 +1188,6 @@ function MilestoneState({
             </p>
           </div>
           <Badge tone={m.revisionOverdue ? "danger" : "warning"}>
-            <RotateCcwIcon aria-hidden="true" />
             {m.revisionOverdue ? "Batas revisi terlewat" : "Revisi"}
           </Badge>
         </div>
@@ -1259,6 +1251,10 @@ function MilestoneState({
     );
   }
   if (latest?.status === "GRADED" && latest.grade) {
+    const graderName = latest.grade.grader?.name ?? creatorName;
+    const graderAvatarFileId = latest.grade.grader
+      ? latest.grade.grader.avatarFileId
+      : creatorAvatarFileId;
     return (
       <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
         <div className="flex items-start justify-between gap-3">
@@ -1273,6 +1269,12 @@ function MilestoneState({
             </div>
             <p className="text-caption text-muted-foreground">
               Dikirim {formatDateTime(latest.submittedAt)} WIB
+            </p>
+            <p className="text-caption text-muted-foreground">
+              Dinilai oleh{" "}
+              <span className="text-caption-strong text-label">
+                {graderName}
+              </span>
             </p>
           </div>
           <span className="text-display text-primary-600">
@@ -1296,17 +1298,17 @@ function MilestoneState({
             </p>
             <div className="flex items-center gap-2.5">
               <Avatar size="sm">
-                {creatorAvatarFileId && (
+                {graderAvatarFileId && (
                   <AvatarImage
-                    src={`/api/files/${creatorAvatarFileId}`}
-                    alt={creatorName}
+                    src={`/api/files/${graderAvatarFileId}`}
+                    alt={graderName}
                   />
                 )}
-                <AvatarFallback>{initialsOf(creatorName)}</AvatarFallback>
+                <AvatarFallback>{initialsOf(graderName)}</AvatarFallback>
               </Avatar>
               <div className="flex flex-col">
                 <span className="text-small-strong text-label">
-                  {creatorName}
+                  {graderName}
                 </span>
                 <span className="text-caption text-muted-foreground">
                   Versi {latest.version}
@@ -1368,8 +1370,8 @@ function MilestoneState({
               Menunggu hasil pemeriksaan
             </h3>
             <p className="text-body text-muted-foreground">
-              Versi terbaru sudah diterima dan akan diperiksa oleh {creatorName}
-              . Hasil pemeriksaan dan permintaan perbaikan lanjutan akan muncul
+              Versi terbaru sudah diterima dan akan diperiksa oleh pengajar.
+              Hasil pemeriksaan dan permintaan perbaikan lanjutan akan muncul
               melalui notifikasi.
             </p>
           </div>

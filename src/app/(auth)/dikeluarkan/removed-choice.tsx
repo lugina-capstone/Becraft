@@ -6,7 +6,6 @@ import {
   Building2Icon,
   CircleCheckIcon,
   CircleIcon,
-  ClockIcon,
   GraduationCapIcon,
   InfoIcon,
   KeyRoundIcon,
@@ -49,12 +48,7 @@ const CHOICES: {
     description:
       "Daftarkan sekolah, lembaga, atau perusahaan dan jadi Admin Organisasi.",
     icon: Building2Icon,
-    badge: (
-      <Badge tone="neutral">
-        <ClockIcon aria-hidden="true" />
-        Perlu persetujuan Administrator
-      </Badge>
-    ),
+    badge: <Badge tone="neutral">Perlu persetujuan Administrator</Badge>,
   },
   {
     value: "gabung",
@@ -62,12 +56,7 @@ const CHOICES: {
     description:
       "Masukkan kode organisasi dari admin, lalu langsung aktif sebagai anggota.",
     icon: KeyRoundIcon,
-    badge: (
-      <Badge tone="success">
-        <CircleCheckIcon aria-hidden="true" />
-        Langsung aktif
-      </Badge>
-    ),
+    badge: <Badge tone="success">Langsung aktif</Badge>,
   },
   {
     value: "peserta",
@@ -75,12 +64,7 @@ const CHOICES: {
     description:
       "Ikuti acara dari organisasi mana pun. Anda tetap bisa membuat atau bergabung ke organisasi nanti.",
     icon: GraduationCapIcon,
-    badge: (
-      <Badge tone="success">
-        <CircleCheckIcon aria-hidden="true" />
-        Tanpa kode
-      </Badge>
-    ),
+    badge: <Badge tone="success">Tanpa kode</Badge>,
   },
 ];
 

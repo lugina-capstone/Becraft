@@ -1,6 +1,9 @@
 import "server-only";
 
-import { parseCertificateLayoutConfig } from "@/lib/certificate-layout";
+import {
+  DEFAULT_CERTIFICATE_ROLE,
+  parseCertificateLayoutConfig,
+} from "@/lib/certificate-layout";
 import { db } from "@/lib/db";
 import type { CurrentUser } from "@/lib/session";
 import { getObjectInfo } from "@/lib/storage";
@@ -63,10 +66,8 @@ export async function loadCertificate(number: string, user: CurrentUser) {
   const canView =
     enrollment.userId === user.id ||
     user.role === "ADMINISTRATOR" ||
-    // Di organisasi: hanya pembuat acara atau Admin Organisasi.
-    event.organization.members.some(
-      (m) => m.isAdmin || event.creatorId === user.id,
-    );
+    // Di organisasi: semua pengajar aktif (`members` sudah disaring ke user ini).
+    event.organization.members.length > 0;
   if (!canView) return null;
 
   const tpl = certificate.template ?? event.certificateTemplate;
@@ -105,6 +106,7 @@ export async function loadCertificate(number: string, user: CurrentUser) {
       `Kompetensi ${event.field?.name ?? "Pembelajaran Berbasis Proyek"}`,
     issuer: event.certificateIssuer ?? event.organization.name,
     signer: event.certificateSigner ?? event.creator?.name ?? "Penyelenggara",
+    role: event.certificateRole ?? DEFAULT_CERTIFICATE_ROLE,
     /** Kunci tampilan bawaan ("classic", "telkom", dst.); diabaikan bila templat kustom dipakai. */
     layout: tpl?.layout ?? "classic",
     /** Gambar tanda tangan penanggung jawab, bila diunggah di acara. */

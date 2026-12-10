@@ -18,6 +18,49 @@ export async function notify(
   await db.notification.createMany({
     data: unique.map((userId) => ({ userId, type, payload })),
   });
+  void emailNotification(unique, type, payload);
+}
+
+/** Nilai, permintaan revisi, dan pengingat juga dikabarkan lewat email, selain panel notifikasi. */
+const EMAILED_TYPES = new Set<NotificationType>([
+  "grade.published",
+  "revision.requested",
+  "task.reminder",
+  "survey.reminder",
+]);
+
+/** Kegagalan email tidak boleh menggagalkan aksi yang memicu notifikasi. */
+export async function emailNotification(
+  userIds: string[],
+  type: NotificationType,
+  payload: NotificationPayload,
+) {
+  if (!EMAILED_TYPES.has(type)) return;
+  try {
+    const [recipients, { sendNoticeEmail }] = await Promise.all([
+      db.user.findMany({
+        where: { id: { in: userIds }, status: "ACTIVE", emailVerified: true },
+        select: { email: true },
+      }),
+      import("@/lib/organization-email"),
+    ]);
+    const view = describeNotification(type, payload);
+    await Promise.all(
+      recipients.map(({ email }) =>
+        sendNoticeEmail({
+          to: email,
+          subject: view.title,
+          paragraphs: [view.body.replaceAll(" | ", " – ")],
+          link: {
+            label: view.actionLabel ?? "Buka Becraft",
+            path: view.href,
+          },
+        }),
+      ),
+    );
+  } catch (error) {
+    console.error(`Gagal menyiapkan email notifikasi "${type}"`, error);
+  }
 }
 
 export async function notifyAdministrators(

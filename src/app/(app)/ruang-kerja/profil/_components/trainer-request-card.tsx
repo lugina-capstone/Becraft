@@ -83,7 +83,7 @@ export function TrainerRequestCard({
       ) : (
         <>
           {request?.status === "REJECTED" && (
-            <p className="rounded-lg bg-danger-50 p-3 text-caption text-danger-700">
+            <p className="rounded-lg border border-border p-3 text-caption text-danger-700">
               Pengajuan sebelumnya ditolak
               {request.rejectionReason ? `: ${request.rejectionReason}` : "."}
             </p>

@@ -1,10 +1,4 @@
-import {
-  CircleAlertIcon,
-  CircleCheckIcon,
-  MailCheckIcon,
-  SendIcon,
-  UserPlusIcon,
-} from "lucide-react";
+import { CircleAlertIcon, CircleCheckIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -15,7 +9,6 @@ import { SectionCard } from "@/app/(app)/_components/section-card";
 import { ReviewActions } from "@/app/(app)/admin/persetujuan/[id]/review-actions";
 import { applicantSelect } from "@/app/(app)/admin/queries";
 import { Badge } from "@/components/ui/badge";
-import { IconBox } from "@/components/ui/icon-box";
 import { OrgLogo } from "@/components/ui/org-logo";
 import { UserRow } from "@/components/ui/user-row";
 import { db } from "@/lib/db";
@@ -191,12 +184,7 @@ export default async function ApprovalDetailPage({
             <UserRow
               name={applicant.name}
               detail={applicant.email}
-              trailing={
-                <Badge tone="success">
-                  <CircleCheckIcon aria-hidden="true" />
-                  Email terverifikasi
-                </Badge>
-              }
+              trailing={<Badge tone="success">Email terverifikasi</Badge>}
             />
             <InfoRows
               rows={[
@@ -221,10 +209,6 @@ export default async function ApprovalDetailPage({
                 ...(organization.reviewedAt
                   ? [
                       {
-                        icon:
-                          organization.status === "REJECTED"
-                            ? CircleAlertIcon
-                            : CircleCheckIcon,
                         title:
                           organization.status === "REJECTED"
                             ? `Ditolak oleh ${organization.reviewedBy?.name ?? "Administrator"}`
@@ -234,23 +218,19 @@ export default async function ApprovalDetailPage({
                     ]
                   : []),
                 {
-                  icon: SendIcon,
                   title: "Pengajuan dikirim ke Administrator",
                   date: organization.createdAt,
                 },
                 {
-                  icon: MailCheckIcon,
                   title: "Email pemohon terverifikasi",
                   date: null,
                 },
                 {
-                  icon: UserPlusIcon,
                   title: "Akun pemohon dibuat",
                   date: applicant.createdAt,
                 },
               ].map((step) => (
                 <li key={step.title} className="flex items-start gap-3">
-                  <IconBox icon={step.icon} tone="neutral" size="sm" />
                   <div className="flex flex-col gap-0.5">
                     <p className="text-body-medium text-foreground">
                       {step.title}
@@ -319,20 +299,14 @@ export default async function ApprovalDetailPage({
               bodyClassName="gap-3 px-4 pb-4 sm:px-5"
             >
               <div className="flex flex-col gap-1.5">
-                <Badge tone="success">
-                  <CircleCheckIcon aria-hidden="true" />
-                  Disetujui
-                </Badge>
+                <Badge tone="success">Disetujui</Badge>
                 <p className="text-small text-label">
                   Pemohon menjadi Admin Organisasi, kode organisasi aktif, dan
                   email persetujuan dikirim.
                 </p>
               </div>
               <div className="flex flex-col gap-1.5">
-                <Badge tone="danger">
-                  <CircleAlertIcon aria-hidden="true" />
-                  Ditolak
-                </Badge>
+                <Badge tone="danger">Ditolak</Badge>
                 <p className="text-small text-label">
                   Alasan dikirim lewat email. Pemohon dapat memperbaiki data
                   lalu mengajukan ulang.

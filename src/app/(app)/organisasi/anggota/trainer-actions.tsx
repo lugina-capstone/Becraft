@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpenIcon, CircleCheckIcon, CircleXIcon } from "lucide-react";
+import { CircleCheckIcon } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
 
@@ -15,7 +15,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { FormField } from "@/components/ui/form-field";
-import { IconBox } from "@/components/ui/icon-box";
 import { Input } from "@/components/ui/input";
 
 /** Setujui / tolak pengajuan Trainer (PRD-05). Tolak wajib alasan. */
@@ -72,7 +71,6 @@ function TrainerRequestActions({
       >
         <DialogContent showCloseButton={false} className="sm:max-w-md">
           <DialogHeader>
-            <IconBox icon={BookOpenIcon} tone="success" size="md" />
             <DialogTitle>Setujui {name} menjadi Trainer?</DialogTitle>
             <DialogDescription>
               {firstName} mendapat menu Materi untuk mengunggah materi
@@ -104,7 +102,6 @@ function TrainerRequestActions({
             }}
           >
             <DialogHeader>
-              <IconBox icon={CircleXIcon} tone="danger" size="md" />
               <DialogTitle>Tolak pengajuan {name}?</DialogTitle>
               <DialogDescription>
                 {firstName} tetap menjadi {currentRole} dan dapat mengajukan

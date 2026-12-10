@@ -38,7 +38,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { IconBox } from "@/components/ui/icon-box";
 import { MenuItem } from "@/components/ui/menu-item";
 import { Textarea } from "@/components/ui/textarea";
 import type { EventStatus } from "@/generated/prisma/enums";
@@ -319,7 +318,6 @@ function EventMenu({
         {active && (
           <DialogContent showCloseButton={false} className="sm:max-w-md">
             <DialogHeader>
-              <IconBox icon={active.icon} tone={active.tone} size="md" />
               <DialogTitle>{active.title}</DialogTitle>
               <DialogDescription>{active.description}</DialogDescription>
             </DialogHeader>

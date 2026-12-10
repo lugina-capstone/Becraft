@@ -3,7 +3,7 @@ import type { LucideIcon } from "lucide-react";
 
 import { IconBox } from "@/components/ui/icon-box";
 
-/** Keadaan kosong: ikon, judul, keterangan, dan aksi opsional. */
+/** Keadaan kosong: judul, keterangan, dan aksi opsional. */
 function EmptyState({
   icon,
   title,
@@ -11,7 +11,8 @@ function EmptyState({
   action,
   className,
 }: {
-  icon: LucideIcon;
+  /** Ikon opsional; hanya untuk dasbor analitik. */
+  icon?: LucideIcon;
   title: string;
   description?: string;
   action?: React.ReactNode;
@@ -25,7 +26,7 @@ function EmptyState({
         className,
       )}
     >
-      <IconBox icon={icon} tone="muted" size="lg" />
+      {icon && <IconBox icon={icon} tone="muted" size="lg" />}
       <div className="flex max-w-sm flex-col gap-1">
         <p className="text-h3 text-foreground">{title}</p>
         {description && (

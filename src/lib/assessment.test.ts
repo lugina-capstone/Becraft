@@ -16,7 +16,10 @@ vi.mock("@/lib/session", () => ({
   requirePermission: mocks.requirePermission,
 }));
 
-import { requireAssessableEvent } from "@/lib/assessment";
+import {
+  requireAssessableEvent,
+  requireOwnAssessableEvent,
+} from "@/lib/assessment";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -27,26 +30,59 @@ beforeEach(() => {
 });
 
 describe("requireAssessableEvent", () => {
-  it("hanya mencari acara terbit buatan pengajar yang login", async () => {
-    mocks.findFirst.mockResolvedValue({ id: "acara-1" });
+  it("mencari acara terbit di organisasi penilai tanpa membatasi pembuatnya", async () => {
+    mocks.findFirst.mockResolvedValue({ id: "acara-1", creatorId: "guru-a" });
 
-    await requireAssessableEvent("acara-1");
+    const ctx = await requireAssessableEvent("acara-1");
 
     expect(mocks.requirePermission).toHaveBeenCalledWith("assessment:manage");
     expect(mocks.findFirst).toHaveBeenCalledWith({
       where: {
         id: "acara-1",
         organizationId: "org",
-        creatorId: "guru-a",
         status: { not: "DRAFT" },
       },
+    });
+    expect(ctx.isOwner).toBe(true);
+  });
+
+  it("mengizinkan acara buatan pengajar lain di organisasi yang sama", async () => {
+    mocks.findFirst.mockResolvedValue({
+      id: "acara-rekan",
+      creatorId: "guru-b",
+    });
+
+    const ctx = await requireAssessableEvent("acara-rekan");
+
+    expect(ctx.user.id).toBe("guru-a");
+    expect(ctx.isOwner).toBe(false);
+  });
+
+  it("menolak acara di luar organisasi atau yang masih draf", async () => {
+    mocks.findFirst.mockResolvedValue(null);
+
+    await expect(requireAssessableEvent("acara-lain")).rejects.toThrow(
+      "NOT_FOUND",
+    );
+  });
+});
+
+describe("requireOwnAssessableEvent", () => {
+  it("menerima acara buatan pengajar yang login", async () => {
+    mocks.findFirst.mockResolvedValue({ id: "acara-1", creatorId: "guru-a" });
+
+    await expect(requireOwnAssessableEvent("acara-1")).resolves.toMatchObject({
+      isOwner: true,
     });
   });
 
   it("menolak acara buatan pengajar lain di organisasi yang sama", async () => {
-    mocks.findFirst.mockResolvedValue(null);
+    mocks.findFirst.mockResolvedValue({
+      id: "acara-rekan",
+      creatorId: "guru-b",
+    });
 
-    await expect(requireAssessableEvent("acara-rekan")).rejects.toThrow(
+    await expect(requireOwnAssessableEvent("acara-rekan")).rejects.toThrow(
       "NOT_FOUND",
     );
   });

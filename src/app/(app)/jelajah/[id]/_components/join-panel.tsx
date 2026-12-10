@@ -4,8 +4,6 @@ import {
   ArrowRightIcon,
   ArrowUpRightIcon,
   CalendarClockIcon,
-  PanelsTopLeftIcon,
-  UserPlusIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -24,7 +22,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { IconBox } from "@/components/ui/icon-box";
 import { initialsOf } from "@/components/ui/org-logo";
 import { cn } from "@/lib/utils";
 
@@ -170,7 +167,6 @@ function JoinPanel({
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <IconBox icon={UserPlusIcon} tone="primary" size="lg" />
             <DialogTitle className="text-display">
               {isTeam ? "Ikuti acara tim ini?" : "Ikuti acara ini?"}
             </DialogTitle>
@@ -182,7 +178,6 @@ function JoinPanel({
           </DialogHeader>
 
           <div className="flex items-start gap-3 rounded-xl bg-background p-3.5">
-            <IconBox icon={PanelsTopLeftIcon} tone="blue" size="md" />
             <div className="flex min-w-0 flex-col gap-1">
               <p className="text-h3 text-label">{title}</p>
               <p className="text-caption text-muted-foreground">

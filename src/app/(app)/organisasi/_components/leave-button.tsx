@@ -21,7 +21,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { IconBox } from "@/components/ui/icon-box";
 
 /** Keluar dari organisasi. Admin terakhir tidak dapat keluar (dicek juga di server). */
 function LeaveOrganizationButton({
@@ -55,7 +54,6 @@ function LeaveOrganizationButton({
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent showCloseButton={false} className="sm:max-w-md">
           <DialogHeader>
-            <IconBox icon={LogOutIcon} tone="warning" size="md" />
             <DialogTitle>Keluar dari {organizationName}?</DialogTitle>
             <DialogDescription>
               Anda akan kehilangan akses ke ruang kerja dan pengelolaan

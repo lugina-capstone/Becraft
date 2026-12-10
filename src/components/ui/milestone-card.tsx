@@ -1,8 +1,4 @@
-import {
-  CalendarDaysIcon,
-  FileTextIcon,
-  MessageSquareTextIcon,
-} from "lucide-react";
+import { CalendarDaysIcon, FileTextIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -64,7 +60,6 @@ function MilestoneCard({
         </span>
         {hasSurvey && (
           <Badge tone="neutral" size="sm">
-            <MessageSquareTextIcon aria-hidden="true" />
             Survei
           </Badge>
         )}

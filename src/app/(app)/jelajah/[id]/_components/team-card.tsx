@@ -1,6 +1,6 @@
 "use client";
 
-import { SearchIcon, UserMinusIcon, UserPlusIcon } from "lucide-react";
+import { SearchIcon, UserPlusIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 import { toast } from "sonner";
@@ -22,7 +22,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { IconBox } from "@/components/ui/icon-box";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { UserRow } from "@/components/ui/user-row";
@@ -201,7 +200,6 @@ function TeamCard({
       >
         <DialogContent>
           <DialogHeader>
-            <IconBox icon={UserPlusIcon} tone="primary" />
             <DialogTitle>Tambah anggota tim</DialogTitle>
             <DialogDescription>
               Cari peserta yang sudah punya akun Becraft dengan nama lengkap.{" "}
@@ -287,7 +285,6 @@ function TeamCard({
       >
         <DialogContent>
           <DialogHeader>
-            <IconBox icon={UserMinusIcon} tone="danger" />
             <DialogTitle>Keluarkan {removing?.name}?</DialogTitle>
             <DialogDescription>
               {removing?.name} tidak lagi terdaftar di acara ini dan menerima
