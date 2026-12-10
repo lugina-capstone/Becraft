@@ -42,7 +42,7 @@ export function UiUxStudentTableCard({
       (s) =>
         s.name.toLowerCase().includes(q) ||
         s.kelas.toLowerCase().includes(q) ||
-        s.quadrant.toLowerCase().includes(q) ||
+        (s.quadrant?.toLowerCase().includes(q) ?? false) ||
         s.participantRef.toLowerCase().includes(q),
     );
   }, [students, query]);
@@ -126,19 +126,27 @@ export function UiUxStudentTableCard({
                           {row.uiUxScore}
                         </TableCell>
                         <TableCell className="text-right tabular-nums">
-                          <div className="flex flex-col items-end leading-tight">
-                            <span className="font-medium text-foreground">
-                              {row.psychReadiness}
-                            </span>
-                            <span className="text-caption text-muted-foreground">
-                              {row.psychLabel}
-                            </span>
-                          </div>
+                          {row.psychReadiness !== null ? (
+                            <div className="flex flex-col items-end leading-tight">
+                              <span className="font-medium text-foreground">
+                                {row.psychReadiness}
+                              </span>
+                              <span className="text-caption text-muted-foreground">
+                                {row.psychLabel}
+                              </span>
+                            </div>
+                          ) : (
+                            <span className="text-muted-foreground">-</span>
+                          )}
                         </TableCell>
                         <TableCell className="text-right">
-                          <Badge tone={QUADRANT_BADGE_TONE[row.quadrant]}>
-                            {row.quadrant}
-                          </Badge>
+                          {row.quadrant ? (
+                            <Badge tone={QUADRANT_BADGE_TONE[row.quadrant]}>
+                              {row.quadrant}
+                            </Badge>
+                          ) : (
+                            <span className="text-muted-foreground">-</span>
+                          )}
                         </TableCell>
                       </TableRow>
                     );

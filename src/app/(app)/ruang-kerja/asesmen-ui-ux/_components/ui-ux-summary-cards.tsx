@@ -15,10 +15,10 @@ import type { UiUxQuadrant } from "./ui-ux-data";
 
 export interface UiUxSummaryCardsProps {
   averageUiUxScore: number;
-  averagePsychReadiness: number;
-  quadrantCounts: Record<UiUxQuadrant, { count: number; pct: number }>;
-  urgentCount: number;
-  urgentNote: string;
+  averagePsychReadiness: number | null;
+  quadrantCounts: Record<UiUxQuadrant, { count: number; pct: number }> | null;
+  urgentCount: number | null;
+  urgentNote: string | null;
   className?: string;
 }
 
@@ -54,7 +54,16 @@ export function UiUxSummaryCards({
         <StatCard
           icon={SmileIcon}
           label="Kesiapan Psikologis"
-          value={`${averagePsychReadiness.toFixed(1)}/100`}
+          value={
+            averagePsychReadiness !== null
+              ? `${averagePsychReadiness.toFixed(1)}/100`
+              : "Belum tersedia"
+          }
+          delta={
+            averagePsychReadiness === null
+              ? "Tidak diekspor API live"
+              : undefined
+          }
           tone="neutral"
         />
 
@@ -67,28 +76,34 @@ export function UiUxSummaryCards({
               <span className="text-caption text-muted-foreground">
                 Distribusi Kuadran
               </span>
-              <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">
-                {quadrantItems.map((q) => (
-                  <div key={q.key} className="flex items-start gap-1.5">
-                    <span
-                      className={cn(
-                        "mt-1 size-2 shrink-0 rounded-full",
-                        q.dotClass,
-                      )}
-                    />
-                    <div className="min-w-0 leading-tight">
-                      <p className="text-caption-strong text-foreground">
-                        {q.key}
-                      </p>
-                      <p className="text-caption text-muted-foreground tabular-nums">
-                        {quadrantCounts[q.key].count} (
-                        {quadrantCounts[q.key].pct}
-                        %)
-                      </p>
+              {quadrantCounts ? (
+                <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">
+                  {quadrantItems.map((q) => (
+                    <div key={q.key} className="flex items-start gap-1.5">
+                      <span
+                        className={cn(
+                          "mt-1 size-2 shrink-0 rounded-full",
+                          q.dotClass,
+                        )}
+                      />
+                      <div className="min-w-0 leading-tight">
+                        <p className="text-caption-strong text-foreground">
+                          {q.key}
+                        </p>
+                        <p className="text-caption text-muted-foreground tabular-nums">
+                          {quadrantCounts[q.key].count} (
+                          {quadrantCounts[q.key].pct}%)
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-caption leading-snug text-muted-foreground">
+                  Belum tersedia di mode live (memerlukan skor kesiapan
+                  psikologis).
+                </p>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -102,12 +117,23 @@ export function UiUxSummaryCards({
               <span className="text-caption text-muted-foreground">
                 Rekomendasi Tindakan
               </span>
-              <div className="rounded-lg bg-danger-50 px-2.5 py-1.5 text-caption-strong text-danger-700">
-                • {urgentCount} Siswa Butuh Tindak Lanjut Cepat
-              </div>
-              <p className="text-caption leading-snug text-muted-foreground">
-                {urgentNote}
-              </p>
+              {urgentCount !== null ? (
+                <>
+                  <div className="rounded-lg bg-danger-50 px-2.5 py-1.5 text-caption-strong text-danger-700">
+                    • {urgentCount} Siswa Butuh Tindak Lanjut Cepat
+                  </div>
+                  {urgentNote && (
+                    <p className="text-caption leading-snug text-muted-foreground">
+                      {urgentNote}
+                    </p>
+                  )}
+                </>
+              ) : (
+                <p className="text-caption leading-snug text-muted-foreground">
+                  Belum tersedia di mode live karena tidak ada data kesiapan
+                  psikologis.
+                </p>
+              )}
             </div>
           </CardContent>
         </Card>

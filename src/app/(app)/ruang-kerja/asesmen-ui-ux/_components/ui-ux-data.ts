@@ -41,11 +41,11 @@ export type UiUxStudentRow = {
   shortName: string;
   kelas: string;
   uiUxScore: number;
-  psychReadiness: number;
-  psychLabel: "Terkendali" | "Waspada" | "Rentan";
-  quadrant: UiUxQuadrant;
-  plotX: number;
-  plotY: number;
+  psychReadiness: number | null;
+  psychLabel: "Terkendali" | "Waspada" | "Rentan" | null;
+  quadrant: UiUxQuadrant | null;
+  plotX: number | null;
+  plotY: number | null;
 };
 
 export type UiUxRubricStat = {
@@ -68,11 +68,11 @@ export type UiUxDashboardData = {
   source: "api" | "dummy";
   sourceNote: string;
   averageUiUxScore: number;
-  averagePsychReadiness: number;
+  averagePsychReadiness: number | null;
   totalStudents: number;
-  urgentCount: number;
-  urgentNote: string;
-  quadrantCounts: Record<UiUxQuadrant, { count: number; pct: number }>;
+  urgentCount: number | null;
+  urgentNote: string | null;
+  quadrantCounts: Record<UiUxQuadrant, { count: number; pct: number }> | null;
   students: UiUxStudentRow[];
   rubricStats: UiUxRubricStat[];
   recommendations: UiUxRecommendation[];
@@ -526,7 +526,7 @@ function buildRecommendations(
 }
 
 function computeQuadrantCounts(
-  students: UiUxStudentRow[],
+  students: Array<{ quadrant: UiUxQuadrant }>,
 ): Record<UiUxQuadrant, { count: number; pct: number }> {
   const total = students.length || 1;
   const counts: Record<UiUxQuadrant, number> = {
@@ -559,7 +559,7 @@ function computeQuadrantCounts(
 }
 
 export function buildDummyUiUxDashboardData(
-  sourceNote = "Menampilkan data dummy (endpoint /api/v1/assessments/ui-ux belum terhubung ke eventId aktif).",
+  sourceNote = "Menampilkan data dummy.",
 ): UiUxDashboardData {
   const students: UiUxStudentRow[] = DUMMY_STUDENTS_SEED.map((s) => ({
     participantRef: s.ref,
@@ -581,11 +581,11 @@ export function buildDummyUiUxDashboardData(
     ) / 10;
   const avgPsych =
     Math.round(
-      (students.reduce((acc, s) => acc + s.psychReadiness, 0) /
+      (students.reduce((acc, s) => acc + (s.psychReadiness ?? 0), 0) /
         students.length) *
         10,
     ) / 10;
-  const quadrantCounts = computeQuadrantCounts(students);
+  const quadrantCounts = computeQuadrantCounts(DUMMY_STUDENTS_SEED);
 
   return {
     source: "dummy",
@@ -613,55 +613,43 @@ export function buildUiUxDashboardDataFromApi(
     );
   }
 
-  // Kelompokkan nilai per participantRef sesuai dokumentasi commit-ui-ux-api.md
+  // Kelompokkan berdasarkan pasangan (eventId, participantRef) sesuai dokumentasi commit-ui-ux-api.md
   const byParticipant = new Map<
     string,
-    { scores: number[]; kkm: number | null; eventName: string }
+    { participantRef: string; scores: number[] }
   >();
   for (const row of summaryRows) {
-    const existing = byParticipant.get(row.participantRef);
+    const key = `${row.eventId}::${row.participantRef}`;
+    const existing = byParticipant.get(key);
     if (existing) {
       existing.scores.push(row.score);
     } else {
-      byParticipant.set(row.participantRef, {
+      byParticipant.set(key, {
+        participantRef: row.participantRef,
         scores: [row.score],
-        kkm: row.kkm,
-        eventName: row.eventName,
       });
     }
   }
 
-  const students: UiUxStudentRow[] = Array.from(byParticipant.entries()).map(
-    ([ref, info], index) => {
+  // Pada mode live, tidak ada skor psikologis, nama, atau kelas dari API -> jangan isi kuadran/rekomendasi dummy.
+  const students: UiUxStudentRow[] = Array.from(byParticipant.values()).map(
+    (info) => {
       const avgScore =
         Math.round(
           (info.scores.reduce((a, b) => a + b, 0) / info.scores.length) * 10,
         ) / 10;
-      const kkmThreshold = info.kkm ?? 70;
-      // Data kesiapan psikologis, nama, & kelas belum diekspor oleh API draft -> isi deterministik dummy
-      const dummyPsych = 45 + ((index * 17 + Math.round(avgScore)) % 45);
-      const isSkillHigh = avgScore >= kkmThreshold;
-      const isPsychHealthy = dummyPsych >= 50;
-      const quadrant: UiUxQuadrant =
-        isSkillHigh && isPsychHealthy
-          ? "Unggul"
-          : isSkillHigh && !isPsychHealthy
-            ? "Potensial"
-            : !isSkillHigh && isPsychHealthy
-              ? "Adaptif"
-              : "Rentan";
 
       return {
-        participantRef: ref,
-        name: `Peserta ${ref.slice(0, 8)}`,
-        shortName: `Peserta ${index + 1}`,
-        kelas: "XII RPL 1",
+        participantRef: info.participantRef,
+        name: info.participantRef,
+        shortName: info.participantRef,
+        kelas: "-",
         uiUxScore: avgScore,
-        psychReadiness: dummyPsych,
-        psychLabel: psychLabelFromScore(dummyPsych),
-        quadrant,
-        plotX: Math.min(88, Math.max(12, avgScore)),
-        plotY: Math.min(86, Math.max(18, dummyPsych)),
+        psychReadiness: null,
+        psychLabel: null,
+        quadrant: null,
+        plotX: null,
+        plotY: null,
       };
     },
   );
@@ -687,97 +675,39 @@ export function buildUiUxDashboardDataFromApi(
     }
   }
 
-  const rubricStats: UiUxRubricStat[] =
-    criteriaMap.size > 0
-      ? Array.from(criteriaMap.entries())
-          .map(([criterionId, info]) => {
-            const pct =
-              Math.round(
-                (info.pcts.reduce((a, b) => a + b, 0) / info.pcts.length) * 10,
-              ) / 10;
-            return {
-              criterionId,
-              order: info.order,
-              criterionName: info.name,
-              percentage: pct,
-              qualityLabel: qualityLabelFromPct(pct),
-            };
-          })
-          .sort((a, b) => a.order - b.order)
-      : DUMMY_RUBRIC_STATS;
+  const rubricStats: UiUxRubricStat[] = Array.from(criteriaMap.entries())
+    .map(([criterionId, info]) => {
+      const pct =
+        Math.round(
+          (info.pcts.reduce((a, b) => a + b, 0) / info.pcts.length) * 10,
+        ) / 10;
+      return {
+        criterionId,
+        order: info.order,
+        criterionName: info.name,
+        percentage: pct,
+        qualityLabel: qualityLabelFromPct(pct),
+      };
+    })
+    .sort((a, b) => a.order - b.order);
 
   const avgUiUx =
     Math.round(
       (students.reduce((acc, s) => acc + s.uiUxScore, 0) / students.length) *
         10,
     ) / 10;
-  const avgPsych =
-    Math.round(
-      (students.reduce((acc, s) => acc + s.psychReadiness, 0) /
-        students.length) *
-        10,
-    ) / 10;
-  const quadrantCounts = computeQuadrantCounts(students);
 
   return {
     source: "api",
-    sourceNote: `Data skor & rubrik dimuat dari /api/v1/assessments/ui-ux (${students.length} peserta). Kolom nama, kelas, dan kesiapan psikologis menggunakan data dummy sementara.`,
+    sourceNote: `Data skor & rubrik dimuat dari /api/v1/assessments/ui-ux (${students.length} peserta). Kesiapan psikologis, kuadran, dan rekomendasi pembinaan tidak diekspor oleh endpoint live.`,
     averageUiUxScore: avgUiUx,
-    averagePsychReadiness: avgPsych,
+    averagePsychReadiness: null,
     totalStudents: students.length,
-    urgentCount: quadrantCounts.Rentan.count,
-    urgentNote:
-      "Terdeteksi kombinasi penguasaan Figma di bawah KKM (<70) dan indikasi kecemasan deadline tinggi.",
-    quadrantCounts,
+    urgentCount: null,
+    urgentNote: null,
+    quadrantCounts: null,
     students,
     rubricStats,
-    recommendations: buildRecommendations(quadrantCounts),
+    recommendations: [],
   };
-}
-
-export async function fetchUiUxDashboardData(options?: {
-  eventId?: string;
-  assignmentId?: string;
-  signal?: AbortSignal;
-}): Promise<UiUxDashboardData> {
-  const params = new URLSearchParams();
-  if (options?.eventId?.trim()) {
-    params.set("eventId", options.eventId.trim());
-  }
-  if (options?.assignmentId?.trim()) {
-    params.set("assignmentId", options.assignmentId.trim());
-  }
-  const qs = params.toString();
-  const res = await fetch(`/api/asesmen-ui-ux${qs ? `?${qs}` : ""}`, {
-    method: "GET",
-    signal: options?.signal,
-  });
-
-  if (!res.ok) {
-    let msg = `Layanan Asesmen UI/UX merespons status ${res.status}.`;
-    try {
-      const err = (await res.json()) as { detail?: string; message?: string };
-      msg = err.detail || err.message || msg;
-    } catch {
-      // Abaikan jika bukan JSON.
-    }
-    throw new Error(msg);
-  }
-
-  const payload = (await res.json()) as
-    | { source: "dummy"; message?: string }
-    | {
-        source: "api";
-        summary: UiUxApiSummaryResponse;
-        rubric: UiUxApiRubricResponse;
-      };
-
-  if (payload.source === "api") {
-    return buildUiUxDashboardDataFromApi(
-      payload.summary.data ?? [],
-      payload.rubric.data ?? [],
-    );
-  }
-
-  return buildDummyUiUxDashboardData(payload.message);
 }

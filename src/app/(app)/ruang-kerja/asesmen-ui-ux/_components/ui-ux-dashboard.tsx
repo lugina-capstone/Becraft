@@ -9,13 +9,20 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PageHeader } from "@/components/ui/page-header";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   SkeletonStatGrid,
   SkeletonTable,
 } from "@/components/ui/skeleton-patterns";
 
+import { loadUiUxDashboardAction } from "../_actions";
 import {
   buildDummyUiUxDashboardData,
-  fetchUiUxDashboardData,
   type UiUxDashboardData,
 } from "./ui-ux-data";
 import { UiUxQuadrantChart } from "./ui-ux-quadrant-chart";
@@ -24,7 +31,17 @@ import { UiUxRubricAnalysisCard } from "./ui-ux-rubric-analysis-card";
 import { UiUxStudentTableCard } from "./ui-ux-student-table-card";
 import { UiUxSummaryCards } from "./ui-ux-summary-cards";
 
-export function UiUxAssessmentDashboard() {
+export type UiUxEventOption = {
+  id: string;
+  title: string;
+  organizationName: string;
+};
+
+export function UiUxAssessmentDashboard({
+  events = [],
+}: {
+  events?: UiUxEventOption[];
+}) {
   const [data, setData] = React.useState<UiUxDashboardData>(() =>
     buildDummyUiUxDashboardData(),
   );
@@ -33,25 +50,47 @@ export function UiUxAssessmentDashboard() {
   const [isLoading, setIsLoading] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
 
+  const eventOptions = React.useMemo(
+    () => [
+      { value: "", label: "Data Dummy (Demo)" },
+      ...events.map((ev) => ({
+        value: ev.id,
+        label: `${ev.title} (${ev.organizationName})`,
+      })),
+    ],
+    [events],
+  );
+
+  const loadDashboardData = React.useCallback(
+    async (targetEventId: string, targetAssignmentId: string) => {
+      setIsLoading(true);
+      setErrorMessage(null);
+      try {
+        const result = await loadUiUxDashboardAction({
+          eventId: targetEventId.trim() || undefined,
+          assignmentId: targetAssignmentId.trim() || undefined,
+        });
+        if (!result.ok) {
+          setErrorMessage(result.error);
+          return;
+        }
+        setData(result.data);
+      } catch (err) {
+        setErrorMessage(
+          err instanceof Error
+            ? err.message
+            : "Gagal mengambil data dari endpoint /api/v1/assessments/ui-ux.",
+        );
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [],
+  );
+
   const handleLoadFromApi = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsLoading(true);
-    setErrorMessage(null);
-    try {
-      const next = await fetchUiUxDashboardData({
-        eventId: eventId.trim() || undefined,
-        assignmentId: assignmentId.trim() || undefined,
-      });
-      setData(next);
-    } catch (err) {
-      setErrorMessage(
-        err instanceof Error
-          ? err.message
-          : "Gagal mengambil data dari endpoint /api/v1/assessments/ui-ux.",
-      );
-    } finally {
-      setIsLoading(false);
-    }
+    await loadDashboardData(eventId, assignmentId);
   };
 
   return (
@@ -63,19 +102,37 @@ export function UiUxAssessmentDashboard() {
             onSubmit={(e) => void handleLoadFromApi(e)}
             className="flex flex-wrap items-center gap-2"
           >
-            <Input
+            <Select
+              items={eventOptions}
               value={eventId}
-              onChange={(e) => setEventId(e.target.value)}
-              placeholder="eventId (opsional)"
-              aria-label="Filter eventId"
-              className="h-9 w-40"
-            />
+              onValueChange={(value) => {
+                if (value == null) return;
+                const nextEventId = String(value);
+                setEventId(nextEventId);
+                void loadDashboardData(nextEventId, assignmentId);
+              }}
+            >
+              <SelectTrigger
+                size="sm"
+                aria-label="Pilih acara UI/UX"
+                className="w-full min-w-56 sm:w-64"
+              >
+                <SelectValue placeholder="Pilih acara UI/UX" />
+              </SelectTrigger>
+              <SelectContent>
+                {eventOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <Input
               value={assignmentId}
               onChange={(e) => setAssignmentId(e.target.value)}
               placeholder="assignmentId (opsional)"
               aria-label="Filter assignmentId"
-              className="h-9 w-44"
+              className="h-9 w-full sm:w-44"
             />
             <Button
               type="submit"

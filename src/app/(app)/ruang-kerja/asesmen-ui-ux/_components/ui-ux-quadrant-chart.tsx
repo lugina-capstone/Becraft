@@ -2,6 +2,7 @@
 
 import * as React from "react";
 
+import { Alert } from "@/components/ui/alert";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
@@ -77,6 +78,25 @@ export function UiUxQuadrantChart({
   const [hoveredStudent, setHoveredStudent] =
     React.useState<UiUxStudentRow | null>(null);
 
+  const hasQuadrantData = students.some((s) => s.quadrant !== null);
+
+  if (!hasQuadrantData) {
+    return (
+      <Card className={cn(className)}>
+        <CardContent className="p-4 sm:p-5">
+          <Alert
+            tone="info"
+            title="Pemetaan Kuadran I–IV belum tersedia di mode live"
+          >
+            Endpoint <code>/api/v1/assessments/ui-ux</code> belum mengekspor
+            skor kesiapan psikologis, sehingga pengelompokan Kuadran I–IV tidak
+            ditampilkan agar tidak memakai data dummy.
+          </Alert>
+        </CardContent>
+      </Card>
+    );
+  }
+
   return (
     <Card className={cn(className)}>
       <CardContent className="p-4 sm:p-5">
@@ -131,8 +151,8 @@ export function UiUxQuadrantChart({
                         key={student.participantRef}
                         className="absolute -translate-x-1/2 -translate-y-1/2"
                         style={{
-                          left: `${Math.min(88, Math.max(12, student.plotX))}%`,
-                          bottom: `${Math.min(82, Math.max(12, student.plotY))}%`,
+                          left: `${Math.min(88, Math.max(12, student.plotX ?? 50))}%`,
+                          bottom: `${Math.min(82, Math.max(12, student.plotY ?? 50))}%`,
                         }}
                       >
                         <button
