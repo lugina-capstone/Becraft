@@ -35,7 +35,7 @@ export type CodeCheck =
   { valid: true; name: string; type: OrganizationType } | { valid: false };
 
 const INVALID_CODE =
-  "Kode tidak ditemukan atau sudah tidak aktif. Periksa kembali, atau minta kode terbaru ke admin organisasi.";
+  "Kode tidak ditemukan, sudah kedaluwarsa, atau tidak aktif. Periksa kembali, atau minta kode terbaru ke admin organisasi.";
 
 function OrganizationPreview({
   name,

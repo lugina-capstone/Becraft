@@ -23,14 +23,21 @@ describe("securityHeaders", () => {
       storageOrigin: "https://abc.r2.cloudflarestorage.com",
       isDev: false,
     })["Content-Security-Policy-Report-Only"];
-    for (const directive of ["connect-src", "img-src", "media-src"]) {
+    for (const directive of [
+      "connect-src",
+      "img-src",
+      "media-src",
+      "frame-src",
+    ]) {
       expect(csp).toMatch(
         new RegExp(
           `${directive} [^;]*https://abc\\.r2\\.cloudflarestorage\\.com`,
         ),
       );
     }
-    expect(csp).toContain("frame-src 'self' https://challenges.cloudflare.com");
+    expect(csp).toContain(
+      "frame-src 'self' https://challenges.cloudflare.com https://abc.r2.cloudflarestorage.com",
+    );
   });
 
   it("hanya melonggarkan eval dan websocket di development", () => {

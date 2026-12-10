@@ -20,7 +20,8 @@ export function securityHeaders({
     `media-src 'self' blob:${storage}`,
     "font-src 'self'",
     `connect-src 'self'${storage}${isDev ? " ws:" : ""}`,
-    `frame-src 'self' ${TURNSTILE_ORIGIN}`,
+    // Pratinjau PDF di iframe dialihkan dari /api/files ke URL sementara storage.
+    `frame-src 'self' ${TURNSTILE_ORIGIN}${storage}`,
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
