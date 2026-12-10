@@ -87,7 +87,7 @@ export default async function CertificateIssuedPage({
         </Link>
       </div>
 
-      <section className="flex flex-col gap-3 rounded-xl border border-success-200 bg-success-50 p-4 sm:flex-row sm:items-center sm:gap-3.5 sm:px-5 sm:py-4">
+      <section className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:gap-3.5 sm:px-5 sm:py-4">
         <CircleCheckIcon
           aria-hidden="true"
           className="size-6 shrink-0 text-success-600"

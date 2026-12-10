@@ -100,7 +100,7 @@ export default async function RubricDetailPage({
       {updated && (
         <section
           role="status"
-          className="flex flex-col gap-3 rounded-2xl border border-success-200 bg-success-50 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+          className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5"
         >
           <div className="flex items-start gap-3">
             <CheckCircle2Icon

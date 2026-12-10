@@ -361,7 +361,7 @@ export default async function PortfolioPage({
                       </div>
                     </div>
                     {w.certificate ? (
-                      <div className="flex flex-col gap-1 rounded-xl bg-success-50 p-4">
+                      <div className="flex flex-col gap-1 rounded-xl border border-border p-4">
                         <span className="flex items-center gap-2 text-h3 text-success-700">
                           <AwardIcon aria-hidden="true" className="size-4" />
                           Sertifikat tersedia

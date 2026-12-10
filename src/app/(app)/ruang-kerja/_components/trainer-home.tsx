@@ -418,7 +418,7 @@ function TrainerWelcome({
       <WelcomeSeen id={id} />
       <div
         role="status"
-        className="flex gap-3 rounded-xl border border-success-200 bg-success-50 px-4 py-3"
+        className="flex gap-3 rounded-xl border border-border bg-card px-4 py-3"
       >
         <CircleCheckIcon
           aria-hidden="true"

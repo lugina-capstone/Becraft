@@ -3,7 +3,6 @@ import {
   ArrowRightIcon,
   CalendarClockIcon,
   ClipboardListIcon,
-  FileClockIcon,
   InfoIcon,
 } from "lucide-react";
 import type { Metadata } from "next";
@@ -177,9 +176,6 @@ export default async function UnsubmittedTaskPage({
         <div className="flex min-w-0 flex-col gap-6">
           <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
             <div className="flex items-start gap-3">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
-                <FileClockIcon aria-hidden="true" className="size-5" />
-              </span>
               <div className="flex flex-col gap-1">
                 <h2 className="text-h3 text-foreground">
                   Belum ada tugas untuk diperiksa

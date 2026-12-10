@@ -44,7 +44,7 @@ function OrganizationPreview({
 }) {
   const { label, icon: Icon } = ORG_TYPES[type];
   return (
-    <div className="flex items-start gap-3 rounded-xl border border-success-200 bg-success-50 p-4">
+    <div className="flex items-start gap-3 rounded-xl border border-border bg-card p-4">
       <span className="grid size-9 shrink-0 place-items-center rounded-md bg-card text-success-600">
         <Icon aria-hidden="true" className="size-4.5" />
       </span>

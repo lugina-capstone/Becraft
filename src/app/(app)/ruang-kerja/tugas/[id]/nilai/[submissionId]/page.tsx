@@ -359,7 +359,7 @@ export default async function GradePage({
           )}
 
           {latest.status === "REVISION_REQUESTED" && (
-            <section className="flex flex-col gap-3 rounded-2xl border border-warning-200 bg-warning-50 p-5 sm:p-6">
+            <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 sm:p-6">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge
                   tone={revisionOverdue ? "danger" : "warning"}
@@ -418,7 +418,7 @@ export default async function GradePage({
           />
 
           {surveyPending && isOwner && (
-            <section className="flex flex-col gap-4 rounded-2xl border border-warning-200 bg-warning-50/70 p-5 sm:p-6">
+            <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
               <div className="flex items-start gap-3">
                 <AlertCircleIcon
                   aria-hidden="true"
@@ -501,7 +501,7 @@ export default async function GradePage({
           )}
 
           {prevRevisionRequest && (
-            <section className="flex flex-col gap-2.5 rounded-2xl border border-warning-200 bg-warning-50/70 p-5">
+            <section className="flex flex-col gap-2.5 rounded-2xl border border-border bg-card p-5">
               <h2 className="text-h3 text-foreground">
                 Arahan revisi sebagai pembanding
               </h2>
