@@ -28,7 +28,7 @@ function ConnectedAccount({ name, email }: { name: string; email: string }) {
         <p className="truncate text-body-strong text-foreground">{name}</p>
         <p className="truncate text-caption text-muted-foreground">{email}</p>
       </div>
-      <span className="flex items-center gap-1 rounded-md bg-success-50 px-2 py-1 text-caption-strong text-success-600">
+      <span className="flex items-center gap-1 text-caption-strong text-success-600">
         <CircleCheckIcon aria-hidden="true" className="size-3.5" />
         Terhubung
       </span>
@@ -115,7 +115,7 @@ function GoogleProfileForm({
             aria-describedby={fieldDescribedBy("phone", { error: phoneError })}
           />
         </FormField>
-        <p className="rounded-lg border border-border bg-muted p-3 text-caption text-muted-foreground">
+        <p className="rounded-lg border border-border p-3 text-caption text-muted-foreground">
           Becraft hanya menerima nama, email, dan foto profil Google Anda. Kata
           sandi Google tidak pernah dibagikan.
         </p>

@@ -1,6 +1,6 @@
 "use client";
 
-import { InfoIcon, MailCheckIcon } from "lucide-react";
+import { InfoIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
@@ -14,7 +14,6 @@ import {
 import { AuthHeading } from "@/components/layout/auth-panel";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { IconBox } from "@/components/ui/icon-box";
 import { OTP_LENGTH, OtpInput } from "@/components/ui/otp-input";
 import { formatCountdown } from "@/lib/format";
 import { OTP_RESEND_SECONDS, OTP_VALID_MINUTES } from "@/lib/otp";
@@ -91,7 +90,6 @@ function OtpStep({
       }}
     >
       <AuthHeading
-        icon={<IconBox icon={MailCheckIcon} tone="primary" size="lg" />}
         title="Verifikasi alamat email Anda"
         description={
           <>
@@ -184,7 +182,7 @@ function OtpStep({
           terverifikasi. Gabung organisasi: akun langsung aktif sebagai anggota.
         </Alert>
       ) : (
-        <p className="flex items-start gap-2 rounded-lg border border-border bg-muted p-3 text-caption text-muted-foreground">
+        <p className="flex items-start gap-2 rounded-lg border border-border p-3 text-caption text-muted-foreground">
           <InfoIcon aria-hidden="true" className="mt-px size-3.5 shrink-0" />
           Belum menemukan email? Periksa folder Spam atau Promosi, atau pastikan
           penulisan email sudah benar.

@@ -1,11 +1,4 @@
-import {
-  ArrowRightIcon,
-  Building2Icon,
-  CircleCheckIcon,
-  CircleXIcon,
-  ClockIcon,
-  InboxIcon,
-} from "lucide-react";
+import { ArrowRightIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -172,25 +165,21 @@ export default async function ApprovalQueuePage({
       />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          icon={ClockIcon}
           tone="warning"
           label="Menunggu persetujuan"
           value={formatNumber(pending)}
         />
         <StatCard
-          icon={CircleCheckIcon}
           tone="success"
           label="Disetujui bulan ini"
           value={formatNumber(approvedMonth)}
         />
         <StatCard
-          icon={CircleXIcon}
           tone="neutral"
           label="Ditolak bulan ini"
           value={formatNumber(rejectedMonth)}
         />
         <StatCard
-          icon={Building2Icon}
           tone="primary"
           label="Organisasi aktif"
           value={formatNumber(active)}
@@ -248,7 +237,6 @@ export default async function ApprovalQueuePage({
         />
         {organizations.length === 0 ? (
           <EmptyState
-            icon={InboxIcon}
             title="Tidak ada pengajuan"
             description="Pengajuan yang cocok dengan filter akan tampil di sini."
             className="border-0"

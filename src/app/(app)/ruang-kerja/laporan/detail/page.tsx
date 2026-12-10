@@ -1,6 +1,5 @@
 import {
   ArrowLeftIcon,
-  ChartColumnIcon,
   FileSpreadsheetIcon,
   FileTextIcon,
   InfoIcon,
@@ -70,7 +69,6 @@ export default async function ReportDetailPage({
           description="Matriks progres, skor rubrik, nilai konversi, dan survei per milestone."
         />
         <EmptyState
-          icon={ChartColumnIcon}
           title="Belum ada acara terbit"
           description="Detail laporan tersedia setelah acara diterbitkan."
         />

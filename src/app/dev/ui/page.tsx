@@ -5,11 +5,8 @@ import { Suspense } from "react";
 import {
   BookOpenIcon,
   CalendarDaysIcon,
-  ClipboardCheckIcon,
-  InboxIcon,
   PlusIcon,
   TrashIcon,
-  UsersIcon,
 } from "lucide-react";
 
 import { AppShell } from "@/components/layout/app-shell";
@@ -346,31 +343,10 @@ async function Gallery({
 
         <Section title="Statistik dan kartu">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard
-              icon={CalendarDaysIcon}
-              label="Acara aktif"
-              value="8"
-              delta="+2 minggu ini"
-            />
-            <StatCard
-              icon={ClipboardCheckIcon}
-              tone="warning"
-              label="Perlu dinilai"
-              value="12"
-            />
-            <StatCard
-              icon={UsersIcon}
-              tone="success"
-              label="Peserta"
-              value="146"
-            />
-            <StatCard
-              icon={BookOpenIcon}
-              tone="neutral"
-              label="Materi"
-              value="5"
-              compact
-            />
+            <StatCard label="Acara aktif" value="8" delta="+2 minggu ini" />
+            <StatCard tone="warning" label="Perlu dinilai" value="12" />
+            <StatCard tone="success" label="Peserta" value="146" />
+            <StatCard tone="neutral" label="Materi" value="5" compact />
           </div>
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
             <EventCard
@@ -500,7 +476,6 @@ async function Gallery({
             </Table>
           </div>
           <EmptyState
-            icon={InboxIcon}
             title="Belum ada pengajuan"
             description="Pengajuan Trainer dari anggota akan muncul di sini."
           />

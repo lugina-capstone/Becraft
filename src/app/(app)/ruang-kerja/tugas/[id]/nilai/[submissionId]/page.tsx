@@ -49,7 +49,7 @@ export default async function GradePage({
   params,
 }: PageProps<"/ruang-kerja/tugas/[id]/nilai/[submissionId]">) {
   const { id, submissionId } = await params;
-  const { event, user } = await requireAssessableEvent(id);
+  const { event, user, isOwner } = await requireAssessableEvent(id);
   const submission = await db.submission.findFirst({
     where: { id: submissionId, milestone: { eventId: id } },
     include: {
@@ -112,7 +112,8 @@ export default async function GradePage({
                 userId: submission.userId,
               },
             },
-            include: { answers: true },
+            // Jawaban survei hanya untuk pembuat acara; pengajar lain cukup tahu statusnya.
+            include: { answers: isOwner },
           })
         : Promise.resolve(null),
       db.enrollment.findUnique({
@@ -359,7 +360,7 @@ export default async function GradePage({
           )}
 
           {latest.status === "REVISION_REQUESTED" && (
-            <section className="flex flex-col gap-3 rounded-2xl border border-warning-200 bg-warning-50 p-5 sm:p-6">
+            <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5 sm:p-6">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge
                   tone={revisionOverdue ? "danger" : "warning"}
@@ -379,6 +380,11 @@ export default async function GradePage({
                   ? "Peserta tidak mengirim revisi tepat waktu"
                   : "Menunggu unggah ulang peserta"}
               </h2>
+              {latest.revisionRequest && (
+                <p className="text-caption text-muted-foreground">
+                  Revisi diminta oleh {latest.revisionRequest.requestedBy.name}
+                </p>
+              )}
               <p className="text-small whitespace-pre-line text-label">
                 {latest.revisionRequest?.note}
               </p>
@@ -412,8 +418,8 @@ export default async function GradePage({
             previous={previous ? toPreview(previous) : null}
           />
 
-          {surveyPending && (
-            <section className="flex flex-col gap-4 rounded-2xl border border-warning-200 bg-warning-50/70 p-5 sm:p-6">
+          {surveyPending && isOwner && (
+            <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
               <div className="flex items-start gap-3">
                 <AlertCircleIcon
                   aria-hidden="true"
@@ -496,7 +502,7 @@ export default async function GradePage({
           )}
 
           {prevRevisionRequest && (
-            <section className="flex flex-col gap-2.5 rounded-2xl border border-warning-200 bg-warning-50/70 p-5">
+            <section className="flex flex-col gap-2.5 rounded-2xl border border-border bg-card p-5">
               <h2 className="text-h3 text-foreground">
                 Arahan revisi sebagai pembanding
               </h2>
@@ -563,7 +569,12 @@ export default async function GradePage({
               <h2 className="text-h3 text-foreground">
                 Survei milestone {milestone.order}
               </h2>
-              {survey ? (
+              {survey && !isOwner ? (
+                <p className="text-small text-muted-foreground">
+                  Peserta sudah mengisi survei. Jawaban survei hanya bisa
+                  dilihat pembuat acara.
+                </p>
+              ) : survey ? (
                 <dl className="flex flex-col gap-2 text-small">
                   {milestone.survey.questions.map((q) => (
                     <div key={q.id} className="flex flex-col">
@@ -577,8 +588,10 @@ export default async function GradePage({
                 </dl>
               ) : (
                 <p className="text-small text-muted-foreground">
-                  Peserta belum mengisi survei. Gunakan formulir pengingat di
-                  kiri jika diperlukan.
+                  Peserta belum mengisi survei.{" "}
+                  {isOwner
+                    ? "Gunakan formulir pengingat di kiri jika diperlukan."
+                    : "Pengingat survei hanya bisa dikirim pembuat acara."}
                 </p>
               )}
             </section>

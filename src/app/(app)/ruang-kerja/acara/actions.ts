@@ -548,6 +548,7 @@ export async function saveCertificateAction(
             "Penyelenggara",
           certificateSigner:
             data.certificateSigner ?? event.certificateSigner ?? user.name,
+          certificateRole: data.certificateRole,
           certificateSignatureFileId: signatureFileId,
           draftStep: Math.max(event.draftStep, 5),
         },
@@ -604,6 +605,7 @@ export async function saveCertificateAction(
         certificateTitle: data.certificateTitle,
         certificateIssuer: data.certificateIssuer,
         certificateSigner: data.certificateSigner,
+        certificateRole: data.certificateRole,
         certificateSignatureFileId: signatureFileId,
         draftStep: Math.max(event.draftStep, 5),
       },

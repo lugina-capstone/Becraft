@@ -235,6 +235,8 @@ model Event {
   certificateTitle      String?
   certificateIssuer     String?
   certificateSigner     String?
+  /// Sebutan penerima di sertifikat ("Sebagai … dalam kegiatan"); kosong berarti "Peserta".
+  certificateRole       String?
   /// Gambar tanda tangan penanggung jawab (PNG/JPG, maks. 1 MB) yang dicetak di sertifikat.
   certificateSignatureFileId String? @unique
   publishedAt           DateTime?

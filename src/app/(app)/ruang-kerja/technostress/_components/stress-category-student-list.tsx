@@ -54,7 +54,9 @@ export function StressCategoryStudentList({
             className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4"
           >
             <div className="flex items-center justify-between gap-2">
-              <Badge tone={cat.tone}>{cat.label}</Badge>
+              <Badge filled tone={cat.tone}>
+                {cat.label}
+              </Badge>
               <span className="text-caption text-muted-foreground">
                 {cat.rangeLabel}
               </span>

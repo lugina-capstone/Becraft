@@ -9,20 +9,20 @@ const mocks = vi.hoisted(() => ({
       deleteMany: vi.fn(),
     },
   },
-  requireAssessableEvent: vi.fn(),
+  requireOwnAssessableEvent: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("@/lib/db", () => ({ db: mocks.db }));
 vi.mock("@/lib/assessment", () => ({
-  requireAssessableEvent: mocks.requireAssessableEvent,
+  requireOwnAssessableEvent: mocks.requireOwnAssessableEvent,
 }));
 
 import { saveParticipantReviewAction } from "@/app/(app)/ruang-kerja/peserta/actions";
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.requireAssessableEvent.mockResolvedValue({
+  mocks.requireOwnAssessableEvent.mockResolvedValue({
     user: { id: "guru-1" },
     organizationId: "org-1",
     event: { id: "ev-1", title: "Desain Kantin" },

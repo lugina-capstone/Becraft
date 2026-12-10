@@ -191,7 +191,7 @@ export function LikertFluctuationLineChart({
             <FilterIcon aria-hidden="true" className="size-4" />
             <span>Filter Data</span>
             {filterSummaryLabel && (
-              <Badge tone="primary" size="sm">
+              <Badge filled tone="primary" size="sm">
                 {filterSummaryLabel}
               </Badge>
             )}
@@ -295,7 +295,7 @@ export function LikertFluctuationLineChart({
                           </div>
                         </div>
                         {s.kategori && (
-                          <Badge tone={badgeTone} size="sm">
+                          <Badge filled tone={badgeTone} size="sm">
                             {s.kategori}
                           </Badge>
                         )}
@@ -421,7 +421,7 @@ export function LikertFluctuationLineChart({
                           </div>
                         </div>
                         {s.kategori && (
-                          <Badge tone={badgeTone} size="sm">
+                          <Badge filled tone={badgeTone} size="sm">
                             {s.kategori}
                           </Badge>
                         )}

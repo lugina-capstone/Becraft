@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  Building2Icon,
-  ChevronRightIcon,
-  MailIcon,
-  UserRoundIcon,
-} from "lucide-react";
+import { ChevronRightIcon, MailIcon, UserRoundIcon } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
 import { toast } from "sonner";
@@ -211,9 +206,6 @@ function SignUpForm({
         href="/daftar/organisasi"
         className="flex items-center gap-3 rounded-xl border border-border bg-muted p-3.5 hover:border-primary-200 hover:bg-primary-50"
       >
-        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary-100 text-primary-500">
-          <Building2Icon aria-hidden="true" className="size-4.5" />
-        </span>
         <span className="min-w-0 flex-1">
           <span className="block text-small-strong text-primary-500">
             Daftar sebagai organisasi

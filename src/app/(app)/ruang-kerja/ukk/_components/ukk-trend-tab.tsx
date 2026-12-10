@@ -215,7 +215,9 @@ export function UkkTrendTab({
                 {UKK_CATEGORIES.map((cat) => (
                   <TableRow key={cat}>
                     <TableCell>
-                      <Badge tone={UKK_CATEGORY_BADGE_TONE[cat]}>{cat}</Badge>
+                      <Badge filled tone={UKK_CATEGORY_BADGE_TONE[cat]}>
+                        {cat}
+                      </Badge>
                     </TableCell>
                     {summaries.map((s) => {
                       const match = categoryProportions.find(

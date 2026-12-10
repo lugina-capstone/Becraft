@@ -1,13 +1,4 @@
-import {
-  CalendarIcon,
-  ClipboardListIcon,
-  EyeIcon,
-  InfoIcon,
-  LockIcon,
-  PencilIcon,
-  PlusIcon,
-  SlidersHorizontalIcon,
-} from "lucide-react";
+import { EyeIcon, InfoIcon, PencilIcon, PlusIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -133,19 +124,16 @@ export default async function RubricsPage({
       />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard
-          icon={ClipboardListIcon}
           label="Total rubrik"
           value={totalAll}
           delta={`${lockedTotal} terkunci | ${totalAll - lockedTotal} dapat diedit`}
         />
         <StatCard
-          icon={SlidersHorizontalIcon}
           label="Skala standar"
           value="1–5"
           delta="Setara tanpa bobot | konversi 0–100"
         />
         <StatCard
-          icon={CalendarIcon}
           label="Dipakai di acara"
           value={`${usedEvents.length} acara`}
           delta="Digunakan lintas milestone penilaian"
@@ -197,7 +185,6 @@ export default async function RubricsPage({
         />
         {rubrics.length === 0 ? (
           <EmptyState
-            icon={ClipboardListIcon}
             title={
               q || fieldId ? "Tidak ada rubrik yang cocok" : "Belum ada rubrik"
             }
@@ -266,15 +253,9 @@ export default async function RubricsPage({
                     </TableCell>
                     <TableCell>
                       {locked ? (
-                        <Badge tone="warning">
-                          <LockIcon aria-hidden="true" />
-                          Terkunci
-                        </Badge>
+                        <Badge tone="warning">Terkunci</Badge>
                       ) : (
-                        <Badge tone="success">
-                          <PencilIcon aria-hidden="true" />
-                          Dapat diedit
-                        </Badge>
+                        <Badge tone="success">Dapat diedit</Badge>
                       )}
                     </TableCell>
                     <TableCell className="whitespace-nowrap">

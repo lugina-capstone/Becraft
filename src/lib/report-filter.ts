@@ -29,6 +29,7 @@ export interface ReportCellLike {
       totalScore?: number;
       maxScore?: number;
       feedback?: string | null;
+      grader?: { name: string } | null;
     } | null;
   } | null;
   hasSurvey: boolean;

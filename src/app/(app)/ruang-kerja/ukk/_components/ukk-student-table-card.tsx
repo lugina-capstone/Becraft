@@ -102,7 +102,10 @@ export function UkkStudentTableCard({
                       {row.nilai.toFixed(1)}
                     </TableCell>
                     <TableCell>
-                      <Badge tone={UKK_CATEGORY_BADGE_TONE[row.kesimpulan]}>
+                      <Badge
+                        filled
+                        tone={UKK_CATEGORY_BADGE_TONE[row.kesimpulan]}
+                      >
                         {row.kesimpulan}
                       </Badge>
                     </TableCell>

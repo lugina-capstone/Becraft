@@ -36,7 +36,7 @@ export function WordCloudImageCard({
         )}
       >
         <span className={cn("text-small-strong", titleClass)}>{title}</span>
-        <Badge tone={badgeTone} size="sm">
+        <Badge filled tone={badgeTone} size="sm">
           {badgeLabel}
         </Badge>
       </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { BellRingIcon, CheckCircle2Icon } from "lucide-react";
+import { BellRingIcon } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
 
@@ -77,7 +77,6 @@ export function ReminderForm({
           </label>
           {sent && (
             <Badge tone="success" size="sm">
-              <CheckCircle2Icon aria-hidden="true" />
               Pengingat terkirim
             </Badge>
           )}

@@ -13,6 +13,7 @@ export type CertificateTemplateMimeType =
 
 export const CERTIFICATE_FIELD_KEYS = [
   "recipientName",
+  "role",
   "eventTitle",
   "issuedDate",
   "finalScore",
@@ -42,6 +43,8 @@ export type CertificateLayoutConfig = Record<
 > & {
   /** `false` menyembunyikan bidang "Nilai akhir" dari sertifikat. */
   showFinalScore: boolean;
+  /** `true` mencetak sebutan penerima ("Peserta", "Finalis", dst.); tata letak lama tidak memilikinya. */
+  showRole: boolean;
   signature: CertificateSignaturePlacement;
 };
 
@@ -74,7 +77,9 @@ export const CERTIFICATE_SIGNATURE_BOX_RATIO = 0.4;
 /** Bidang teks yang dicetak pada templat kustom; "Nilai akhir" dilewati bila disembunyikan. */
 export function visibleCertificateFields(config: CertificateLayoutConfig) {
   return CERTIFICATE_FIELD_META.filter(
-    (field) => field.key !== "finalScore" || config.showFinalScore,
+    (field) =>
+      (field.key !== "finalScore" || config.showFinalScore) &&
+      (field.key !== "role" || config.showRole),
   );
 }
 
@@ -93,22 +98,29 @@ export const CERTIFICATE_FIELD_META: readonly {
     bold: true,
   },
   {
-    key: "eventTitle",
+    key: "role",
     order: 2,
+    label: "Sebutan penerima",
+    description: 'Isi kolom "Sebagai", mis. Peserta atau Finalis',
+    bold: true,
+  },
+  {
+    key: "eventTitle",
+    order: 3,
     label: "Judul acara",
     description: "Nama acara yang diselesaikan",
     bold: true,
   },
   {
     key: "issuedDate",
-    order: 3,
+    order: 4,
     label: "Tanggal terbit",
     description: "Tanggal sertifikat terbit otomatis",
     bold: false,
   },
   {
     key: "finalScore",
-    order: 4,
+    order: 5,
     label: "Nilai akhir",
     description: "Skor akhir pencapaian peserta",
     bold: false,
@@ -124,7 +136,7 @@ export const CERTIFICATE_COLOR_SWATCHES = [
   { hex: "#FFFFFF", label: "Putih" },
 ] as const;
 
-/** Tata letak bawaan pemetaan 4 bidang pada templat A4 lanskap (persen 0–100). */
+/** Tata letak bawaan pemetaan bidang pada templat A4 lanskap (persen 0–100). */
 export const DEFAULT_CERTIFICATE_LAYOUT: CertificateLayoutConfig = {
   recipientName: {
     x: 50,
@@ -132,6 +144,13 @@ export const DEFAULT_CERTIFICATE_LAYOUT: CertificateLayoutConfig = {
     fontSize: 24,
     align: "center",
     color: "#1D4ED8",
+  },
+  role: {
+    x: 50,
+    y: 49,
+    fontSize: 14,
+    align: "center",
+    color: "#334155",
   },
   eventTitle: {
     x: 50,
@@ -155,6 +174,7 @@ export const DEFAULT_CERTIFICATE_LAYOUT: CertificateLayoutConfig = {
     color: "#334155",
   },
   showFinalScore: true,
+  showRole: true,
   signature: { x: 50, y: 70, width: 18 },
 };
 
@@ -180,10 +200,14 @@ export const certificateSignaturePlacementSchema = z.object({
 
 export const certificateLayoutConfigSchema = z.object({
   recipientName: certificateFieldPlacementSchema,
+  role: certificateFieldPlacementSchema.default({
+    ...DEFAULT_CERTIFICATE_LAYOUT.role,
+  }),
   eventTitle: certificateFieldPlacementSchema,
   issuedDate: certificateFieldPlacementSchema,
   finalScore: certificateFieldPlacementSchema,
   showFinalScore: z.boolean().default(true),
+  showRole: z.boolean().default(false),
   signature: certificateSignaturePlacementSchema.default({
     ...DEFAULT_CERTIFICATE_LAYOUT.signature,
   }),
@@ -205,6 +229,7 @@ export function parseCertificateLayoutConfig(
       : { ...DEFAULT_CERTIFICATE_LAYOUT[key] };
   }
   result.showFinalScore = record.showFinalScore !== false;
+  result.showRole = record.showRole === true;
   const signature = certificateSignaturePlacementSchema.safeParse(
     record.signature,
   );
@@ -250,3 +275,6 @@ export function clampFontSize(value: number): number {
   if (!Number.isFinite(value)) return 14;
   return Math.round(Math.min(48, Math.max(10, value)));
 }
+
+/** Sebutan penerima sertifikat bila pembuat acara tidak mengisinya. */
+export const DEFAULT_CERTIFICATE_ROLE = "Peserta";

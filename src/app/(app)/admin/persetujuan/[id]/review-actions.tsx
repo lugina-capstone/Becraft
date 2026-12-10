@@ -20,7 +20,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { FormField } from "@/components/ui/form-field";
-import { IconBox } from "@/components/ui/icon-box";
 import { Textarea } from "@/components/ui/textarea";
 
 const QUICK_REASONS = {
@@ -104,7 +103,6 @@ function ReviewActions({
       <Dialog open={dialog === "approve"} onOpenChange={close}>
         <DialogContent showCloseButton={false} className="sm:max-w-md">
           <DialogHeader>
-            <IconBox icon={CircleCheckIcon} tone="success" size="md" />
             <DialogTitle>Setujui {organizationName}?</DialogTitle>
             <DialogDescription>
               Pastikan data sudah ditinjau. Setelah disetujui:
@@ -141,7 +139,6 @@ function ReviewActions({
         <DialogContent showCloseButton={false} className="sm:max-w-md">
           <form onSubmit={reject} className="flex flex-col gap-4">
             <DialogHeader>
-              <IconBox icon={CircleXIcon} tone="danger" size="md" />
               <DialogTitle>Tolak pengajuan {organizationName}?</DialogTitle>
               <DialogDescription>
                 Alasan dikirim ke {applicantEmail} dan ditampilkan saat pemohon

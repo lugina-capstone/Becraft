@@ -1,10 +1,4 @@
-import {
-  CircleCheckIcon,
-  MailIcon,
-  PencilIcon,
-  ShieldCheckIcon,
-  SparklesIcon,
-} from "lucide-react";
+import { MailIcon, PencilIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -72,12 +66,7 @@ export default async function ParticipantProfilePage({
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
             <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="text-display text-foreground">Profil</h1>
-              {saved && (
-                <Badge tone="success">
-                  <SparklesIcon aria-hidden="true" />
-                  Baru diperbarui
-                </Badge>
-              )}
+              {saved && <Badge tone="success">Baru diperbarui</Badge>}
             </div>
             <p className="text-body text-muted-foreground">
               {saved
@@ -141,7 +130,6 @@ export default async function ParticipantProfilePage({
                 badge={
                   profile.emailVerified && (
                     <Badge tone="success" size="sm">
-                      <ShieldCheckIcon aria-hidden="true" />
                       Terverifikasi
                     </Badge>
                   )
@@ -177,7 +165,6 @@ export default async function ParticipantProfilePage({
                   </span>
                 </div>
                 <Badge tone="success" size="sm">
-                  <CircleCheckIcon aria-hidden="true" />
                   Aktif
                 </Badge>
               </div>
@@ -196,7 +183,6 @@ export default async function ParticipantProfilePage({
               </div>
               {profile.google && (
                 <Badge tone="success" size="sm">
-                  <CircleCheckIcon aria-hidden="true" />
                   Terhubung
                 </Badge>
               )}

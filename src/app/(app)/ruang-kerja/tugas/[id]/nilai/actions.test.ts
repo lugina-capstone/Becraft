@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
     $transaction: vi.fn(),
   },
   requireAssessableEvent: vi.fn(),
+  requireOwnAssessableEvent: vi.fn(),
   issueCertificateIfEligible: vi.fn(),
   notify: vi.fn(),
 }));
@@ -27,9 +28,13 @@ vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("@/lib/db", () => ({ db: mocks.db }));
 vi.mock("@/lib/assessment", () => ({
   requireAssessableEvent: mocks.requireAssessableEvent,
+  requireOwnAssessableEvent: mocks.requireOwnAssessableEvent,
   issueCertificateIfEligible: mocks.issueCertificateIfEligible,
 }));
-vi.mock("@/lib/notifications", () => ({ notify: mocks.notify }));
+vi.mock("@/lib/notifications", () => ({
+  notify: mocks.notify,
+  emailNotification: vi.fn(),
+}));
 
 import {
   gradeSubmissionAction,
@@ -40,11 +45,13 @@ import {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.requireAssessableEvent.mockResolvedValue({
+  const ctx = {
     user: { id: "guru-1" },
     organizationId: "org-1",
     event: { id: "ev-1", title: "Desain Kantin" },
-  });
+  };
+  mocks.requireAssessableEvent.mockResolvedValue(ctx);
+  mocks.requireOwnAssessableEvent.mockResolvedValue(ctx);
   mocks.db.$transaction.mockImplementation((arg: unknown) =>
     typeof arg === "function" ? arg(mocks.db) : Promise.resolve([]),
   );
@@ -146,7 +153,22 @@ describe("sendTaskReminderAction", () => {
     });
 
     expect(res.error).toMatch(/minimal 10/);
+    expect(mocks.requireOwnAssessableEvent).not.toHaveBeenCalled();
+  });
+
+  it("hanya pembuat acara yang boleh mengirim pengingat", async () => {
+    mocks.requireOwnAssessableEvent.mockRejectedValue(new Error("NOT_FOUND"));
+    const input = {
+      eventId: "ev-1",
+      milestoneId: "m-3",
+      userId: "u-1",
+      message: "Halo Aisyah, silakan kirim tugas Milestone 3 sebelum tenggat.",
+    };
+
+    await expect(sendTaskReminderAction(input)).rejects.toThrow("NOT_FOUND");
+    await expect(sendSurveyReminderAction(input)).rejects.toThrow("NOT_FOUND");
     expect(mocks.requireAssessableEvent).not.toHaveBeenCalled();
+    expect(mocks.db.notification.create).not.toHaveBeenCalled();
   });
 });
 
@@ -345,6 +367,31 @@ describe("saveGradeDraftAction & gradeSubmissionAction", () => {
     expect(mocks.issueCertificateIfEligible).toHaveBeenCalledWith(
       "ev-1",
       "u-1",
+    );
+  });
+
+  it("mencatat penilai dari akun yang mengirim nilai, bukan pembuat acara", async () => {
+    mocks.requireAssessableEvent.mockResolvedValue({
+      user: { id: "asesor-2" },
+      organizationId: "org-1",
+      event: { id: "ev-1", title: "Desain Kantin", creatorId: "guru-1" },
+      isOwner: false,
+    });
+    mocks.db.submission.findUnique.mockResolvedValue(pendingSub);
+    mocks.db.submission.count.mockResolvedValue(0);
+
+    const res = await gradeSubmissionAction("sub-1", {
+      scores: [
+        { criterionId: "c-1", score: 4 },
+        { criterionId: "c-2", score: 4 },
+      ],
+      feedback: "Sudah baik.",
+    });
+
+    expect(res.ok).toBe(true);
+    expect(mocks.db.grade.create).toHaveBeenCalledTimes(1);
+    expect(mocks.db.grade.create.mock.calls[0]![0].data.graderId).toBe(
+      "asesor-2",
     );
   });
 });

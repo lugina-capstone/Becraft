@@ -1,6 +1,6 @@
 "use client";
 
-import { MailCheckIcon, MailIcon } from "lucide-react";
+import { MailIcon } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
 
@@ -12,7 +12,6 @@ import { AuthHeading, AuthPanel } from "@/components/layout/auth-panel";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { FormField, fieldDescribedBy } from "@/components/ui/form-field";
-import { IconBox } from "@/components/ui/icon-box";
 import { InputWithIcon } from "@/components/ui/input";
 import { OTP_RESEND_SECONDS, RESET_LINK_MINUTES } from "@/lib/otp";
 import { formatCountdown } from "@/lib/format";
@@ -72,7 +71,6 @@ function ForgotPasswordForm({ expired = false }: { expired?: boolean }) {
     return (
       <AuthPanel topStart={back} footer={FOOTER}>
         <AuthHeading
-          icon={<IconBox icon={MailCheckIcon} tone="primary" size="lg" />}
           title="Cek email Anda"
           description={
             sentNewLink ? (

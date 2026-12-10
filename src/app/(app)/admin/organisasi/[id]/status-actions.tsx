@@ -25,7 +25,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { FormField } from "@/components/ui/form-field";
-import { IconBox } from "@/components/ui/icon-box";
 import { Textarea } from "@/components/ui/textarea";
 
 /** Kartu bahaya Nonaktifkan / Aktifkan kembali di detail organisasi (PRD-06). */
@@ -109,11 +108,6 @@ function OrganizationStatusCard({
         <DialogContent showCloseButton={false} className="sm:max-w-md">
           <form onSubmit={submit} className="flex flex-col gap-4">
             <DialogHeader>
-              <IconBox
-                icon={PowerIcon}
-                tone={disabled ? "success" : "danger"}
-                size="md"
-              />
               <DialogTitle>
                 {disabled ? "Aktifkan kembali" : "Nonaktifkan"}{" "}
                 {organizationName}?

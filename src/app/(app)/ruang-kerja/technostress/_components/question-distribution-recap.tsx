@@ -54,6 +54,7 @@ export function QuestionDistributionRecap({
             <div className="flex items-start justify-between gap-2">
               <p className="text-body-strong text-foreground">{q.question}</p>
               <Badge
+                filled
                 tone={
                   q.average_score !== null && q.average_score < 3
                     ? "danger"

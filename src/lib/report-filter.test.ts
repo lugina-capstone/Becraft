@@ -1,3 +1,5 @@
+import { inflateRawSync } from "node:zlib";
+
 import { describe, expect, it } from "vitest";
 
 import { renderReportPdf, renderReportXlsx } from "@/lib/report-export";
@@ -33,7 +35,12 @@ const sampleRows: ReportRowLike[] = [
         milestone: milestones[0]!,
         latest: {
           status: "GRADED",
-          grade: { score: 85, totalScore: 17, maxScore: 20 },
+          grade: {
+            score: 85,
+            totalScore: 17,
+            maxScore: 20,
+            grader: { name: "Rina Kusuma" },
+          },
         },
         hasSurvey: true,
         response: { submittedAt: new Date("2026-11-20T08:00:00Z") },
@@ -157,6 +164,41 @@ describe("report-export", () => {
     const ascii = Buffer.from(bytes).toString("latin1");
     expect(ascii).toContain("xl/worksheets/sheet1.xml");
     expect(ascii).toContain("xl/worksheets/sheet2.xml");
+  });
+
+  it("menulis kolom penilai per milestone di lembar detail Excel", () => {
+    const { visibleMilestones, filteredRows, summary } = applyReportFilters(
+      milestones,
+      sampleRows,
+      emptyFilters,
+    );
+    const bytes = Buffer.from(
+      renderReportXlsx({
+        eventTitle: "Desain Kantin Sekolah",
+        organizationName: "SMK Nusantara",
+        startsAt: null,
+        endsAt: null,
+        kkm: 75,
+        generatedAt: new Date("2026-11-29T08:00:00Z"),
+        filterSummary: "Semua peserta | Semua milestone",
+        milestones: visibleMilestones,
+        rows: filteredRows,
+        summary,
+      }),
+    );
+    // Local file header: ukuran terkompresi di offset 18, panjang nama 26, extra 28.
+    const nameAt = bytes.indexOf("xl/worksheets/sheet2.xml", 0, "latin1");
+    const header = nameAt - 30;
+    const start =
+      nameAt +
+      bytes.readUInt16LE(header + 26) +
+      bytes.readUInt16LE(header + 28);
+    const raw = bytes.subarray(start, start + bytes.readUInt32LE(header + 18));
+    const xml = (
+      bytes.readUInt16LE(header + 8) === 0 ? raw : inflateRawSync(raw)
+    ).toString("utf8");
+    expect(xml).toContain("M1 Penilai");
+    expect(xml).toContain("Rina Kusuma");
   });
 
   it("menghasilkan dokumen PDF valid dimulai dengan %PDF-", async () => {

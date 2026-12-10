@@ -1,6 +1,5 @@
 import { cn } from "@/lib/utils";
 import {
-  BookOpenIcon,
   CircleCheckIcon,
   ClockIcon,
   LayersIcon,
@@ -99,10 +98,7 @@ function MaterialCard({
           ) : (
             <Badge tone="neutral">Belum diikuti</Badge>
           )}
-          <Badge tone="neutral">
-            <BookOpenIcon aria-hidden="true" />
-            Tanpa tugas
-          </Badge>
+          <Badge tone="neutral">Tanpa tugas</Badge>
         </div>
         <p className="line-clamp-2 text-small text-muted-foreground">
           {description}

@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2Icon, LockIcon, SaveIcon } from "lucide-react";
+import { LockIcon, SaveIcon } from "lucide-react";
 import * as React from "react";
 import { toast } from "sonner";
 
@@ -63,7 +63,6 @@ export function ParticipantReviewPanel({
           <h2 className="text-h3 text-foreground">Peninjauan guru</h2>
           {reviewed && (
             <Badge tone="success" size="sm">
-              <CheckCircle2Icon aria-hidden="true" />
               Sudah ditinjau
             </Badge>
           )}

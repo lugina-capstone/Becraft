@@ -115,6 +115,7 @@ export async function loadWorkspace(eventId: string, userId: string) {
               },
               grade: {
                 include: {
+                  grader: { select: { name: true, avatarFileId: true } },
                   scores: {
                     include: {
                       criterion: { select: { name: true, order: true } },

@@ -1,10 +1,3 @@
-import {
-  ArchiveIcon,
-  CalendarCheckIcon,
-  CalendarIcon,
-  GraduationCapIcon,
-  RefreshCwIcon,
-} from "lucide-react";
 import type { Metadata } from "next";
 
 import {
@@ -153,25 +146,17 @@ export default async function OrganizationEventsPage({
       />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          icon={CalendarIcon}
           tone="success"
           label="Acara aktif"
           value={formatNumber(active)}
         />
+        <StatCard tone="primary" label="Selesai" value={formatNumber(closed)} />
         <StatCard
-          icon={CalendarCheckIcon}
-          tone="primary"
-          label="Selesai"
-          value={formatNumber(closed)}
-        />
-        <StatCard
-          icon={ArchiveIcon}
           tone="neutral"
           label="Diarsipkan"
           value={formatNumber(archived)}
         />
         <StatCard
-          icon={GraduationCapIcon}
           tone="warning"
           label="Peserta terlibat"
           value={formatNumber(participants)}
@@ -205,7 +190,6 @@ export default async function OrganizationEventsPage({
         />
         {events.length === 0 ? (
           <EmptyState
-            icon={CalendarIcon}
             title="Belum ada acara"
             description="Acara yang diterbitkan anggota organisasi akan tampil di sini."
             className="border-0"
@@ -240,7 +224,6 @@ export default async function OrganizationEventsPage({
                       </span>
                       {event.transferredFrom && (
                         <Badge tone="neutral">
-                          <RefreshCwIcon aria-hidden="true" />
                           Dialihkan dari {event.transferredFrom.name}
                         </Badge>
                       )}

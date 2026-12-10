@@ -4,7 +4,6 @@ import {
   ArrowLeftIcon,
   CheckIcon,
   MailIcon,
-  PencilIcon,
   PhoneIcon,
   ShieldIcon,
   UserRoundIcon,
@@ -130,7 +129,6 @@ export function ProfileForm({
           </h1>
           {changed && (
             <Badge tone="warning">
-              <PencilIcon aria-hidden="true" />
               {changes.length} perubahan belum disimpan
             </Badge>
           )}

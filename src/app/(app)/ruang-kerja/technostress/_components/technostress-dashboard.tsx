@@ -526,6 +526,7 @@ export function TechnostressDashboard() {
       ) : (
         <>
           <Alert
+            filled
             tone={canRenderChart && canRenderWordcloud ? "success" : "info"}
             icon={ShieldCheckIcon}
             title={

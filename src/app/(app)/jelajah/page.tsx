@@ -1,4 +1,4 @@
-import { ArrowUpRightIcon, CompassIcon, SearchXIcon } from "lucide-react";
+import { ArrowUpRightIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -19,7 +19,6 @@ import { ExploreCard } from "@/app/(app)/jelajah/_components/explore-card";
 import { MaterialExplore } from "@/app/(app)/jelajah/_components/material-explore";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { IconBox } from "@/components/ui/icon-box";
 import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import { phaseWhere, visibleEventWhere } from "@/lib/event-query";
@@ -248,7 +247,6 @@ export default async function JelajahPage({
       {events.length === 0 ? (
         tab === "diikuti" && !hasFilters ? (
           <EmptyState
-            icon={CompassIcon}
             title="Belum ada acara yang diikuti"
             description="Ikuti acara dari tab Acara untuk mulai berkarya."
             action={
@@ -259,7 +257,6 @@ export default async function JelajahPage({
           />
         ) : (
           <div className="flex flex-col items-center gap-4 rounded-2xl border border-border bg-card px-6 py-12 text-center shadow-sm">
-            <IconBox icon={SearchXIcon} tone="primary" size="xl" />
             <div className="flex max-w-md flex-col gap-1.5">
               <h2 className="text-h2 text-foreground">
                 Tidak ada acara yang cocok

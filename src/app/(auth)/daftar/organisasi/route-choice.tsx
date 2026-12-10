@@ -5,7 +5,6 @@ import {
   Building2Icon,
   CircleCheckIcon,
   CircleIcon,
-  ClockIcon,
   KeyRoundIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -32,12 +31,7 @@ const ROUTES: {
     description:
       "Daftarkan sekolah, lembaga, atau perusahaan Anda. Anda menjadi Admin Organisasi setelah pengajuan disetujui Administrator.",
     icon: Building2Icon,
-    badge: (
-      <Badge tone="neutral">
-        <ClockIcon aria-hidden="true" />
-        Perlu persetujuan Administrator
-      </Badge>
-    ),
+    badge: <Badge tone="neutral">Perlu persetujuan Administrator</Badge>,
   },
   {
     value: "gabung",
@@ -45,12 +39,7 @@ const ROUTES: {
     description:
       "Gabung memakai kode organisasi dari admin. Akun langsung aktif sebagai anggota setelah email terverifikasi.",
     icon: KeyRoundIcon,
-    badge: (
-      <Badge tone="success">
-        <CircleCheckIcon aria-hidden="true" />
-        Langsung aktif
-      </Badge>
-    ),
+    badge: <Badge tone="success">Langsung aktif</Badge>,
   },
 ];
 

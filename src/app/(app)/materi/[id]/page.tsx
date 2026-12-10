@@ -5,7 +5,6 @@ import {
   DownloadIcon,
   ExternalLinkIcon,
   InfoIcon,
-  ListChecksIcon,
   LockIcon,
 } from "lucide-react";
 import type { Metadata } from "next";
@@ -15,7 +14,6 @@ import Link from "next/link";
 import { SectionActions } from "@/app/(app)/materi/_components/section-actions";
 import { Alert } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
-import { IconBox } from "@/components/ui/icon-box";
 import { Progress } from "@/components/ui/progress";
 import { COVER_CLASS } from "@/lib/event-cover";
 import { formatFileSize } from "@/lib/format";
@@ -116,7 +114,7 @@ export default async function LearnPage({
         </div>
       </section>
       {material.status === "ARCHIVED" && (
-        <p className="flex items-start gap-2 rounded-xl bg-warning-50 p-3 text-small text-warning-700">
+        <p className="flex items-start gap-2 rounded-xl border border-border p-3 text-small text-warning-700">
           <InfoIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           Materi ini sudah diarsipkan Trainer. Anda tetap bisa membacanya karena
           sudah mengikutinya.
@@ -125,7 +123,6 @@ export default async function LearnPage({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
         <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 lg:self-start">
           <div className="flex items-center gap-2.5">
-            <IconBox icon={ListChecksIcon} tone="primary" size="sm" />
             <h2 className="text-h3 text-foreground">Bagian materi</h2>
           </div>
           <ol className="flex flex-col gap-1">
