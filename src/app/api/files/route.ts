@@ -4,6 +4,7 @@ import { apiError } from "@/lib/api/response";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 import { createUploadUrl } from "@/lib/storage";
+import { limitUserAction } from "@/lib/user-rate-limit";
 import { uploadRequestSchema } from "@/lib/validations/file";
 
 /**
@@ -26,6 +27,9 @@ export async function POST(request: Request) {
       parsed.error.issues[0]?.message ?? "Data upload tidak valid",
     );
   }
+
+  const limited = await limitUserAction("upload", user.id);
+  if (limited) return limited;
 
   const { name, contentType, size } = parsed.data;
   const file = await db.file.create({

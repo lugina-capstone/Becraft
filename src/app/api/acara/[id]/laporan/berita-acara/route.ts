@@ -12,6 +12,7 @@ import {
 import { hasPermission, roleLabels } from "@/lib/rbac";
 import { reportFileSlug } from "@/lib/report-export";
 import { getCurrentUser } from "@/lib/session";
+import { limitUserAction } from "@/lib/user-rate-limit";
 
 /** Berita acara pelaksanaan kegiatan (PDF A4 potret) berisi rincian acara dan seluruh pesertanya. */
 export async function GET(
@@ -22,6 +23,8 @@ export async function GET(
   if (!user) {
     return apiError(401, "unauthorized", "Silakan masuk terlebih dahulu");
   }
+  const limited = await limitUserAction("download", user.id);
+  if (limited) return limited;
   const { id } = await ctx.params;
   const event =
     hasPermission(user, "assessment:manage") && user.membership

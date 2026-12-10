@@ -4,6 +4,8 @@ import { MailCheckIcon, MailIcon } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
 
+import { useHumanCheck } from "@/app/(auth)/_components/human-check";
+
 import { BackLink } from "@/app/(auth)/_components/back-link";
 import { type FormState, forgotPasswordAction } from "@/app/(auth)/actions";
 import { AuthHeading, AuthPanel } from "@/components/layout/auth-panel";
@@ -25,6 +27,7 @@ function ForgotPasswordForm({ expired = false }: { expired?: boolean }) {
   const [sentNewLink, setSentNewLink] = React.useState(false);
   const [cooldown, setCooldown] = React.useState(0);
   const [pending, startTransition] = React.useTransition();
+  const human = useHumanCheck();
   const error = state.fieldErrors?.email ?? state.error;
   const back = <BackLink href="/masuk">Kembali ke halaman masuk</BackLink>;
   const googleInfo = (
@@ -51,7 +54,7 @@ function ForgotPasswordForm({ expired = false }: { expired?: boolean }) {
   function submit() {
     const isReplacement = expired || Boolean(state.ok);
     startTransition(async () => {
-      const result = await forgotPasswordAction({ email });
+      const result = await forgotPasswordAction({ email }, human.take());
       if (result.ok) {
         setCooldown(OTP_RESEND_SECONDS);
         if (isReplacement) setSentNewLink(true);
@@ -104,6 +107,7 @@ function ForgotPasswordForm({ expired = false }: { expired?: boolean }) {
             </button>
           )}
         </p>
+        {human.element}
         {state.error && (
           <p role="alert" className="text-center text-small text-danger-500">
             {state.error}
@@ -160,6 +164,7 @@ function ForgotPasswordForm({ expired = false }: { expired?: boolean }) {
             aria-describedby={fieldDescribedBy("email", { error })}
           />
         </FormField>
+        {human.element}
         <Button type="submit" size="lg" disabled={pending}>
           {expired ? "Kirim tautan baru" : "Kirim tautan atur ulang"}
         </Button>

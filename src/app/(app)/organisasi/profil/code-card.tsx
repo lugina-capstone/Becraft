@@ -19,17 +19,22 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { IconBox } from "@/components/ui/icon-box";
+import { CODE_VALID_DAYS } from "@/lib/organization-rules";
 
 /** Kartu Kode organisasi: salin, bagikan, dan buat ulang (kode lama langsung tidak berlaku). */
 function CodeCard({
   code,
   organizationName,
   createdAt,
+  expiresAt,
+  expired,
   uses,
 }: {
   code: string;
   organizationName: string;
   createdAt: string;
+  expiresAt: string;
+  expired: boolean;
   uses: number;
 }) {
   const [open, setOpen] = React.useState(false);
@@ -51,7 +56,11 @@ function CodeCard({
     >
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-h3 text-foreground">Kode organisasi</h2>
-        <Badge tone="success">Aktif</Badge>
+        {expired ? (
+          <Badge tone="danger">Kedaluwarsa</Badge>
+        ) : (
+          <Badge tone="success">Aktif</Badge>
+        )}
       </div>
       <div className="flex flex-col gap-1 rounded-xl bg-primary-50 p-4 text-center">
         <p className="font-mono text-display tracking-widest break-all text-primary-600">
@@ -59,6 +68,9 @@ function CodeCard({
         </p>
         <p className="text-small text-muted-foreground">
           Dibuat {createdAt} | Dipakai {uses} kali
+        </p>
+        <p className="text-small text-muted-foreground">
+          {expired ? "Kedaluwarsa sejak" : "Berlaku sampai"} {expiresAt}
         </p>
       </div>
       <div className="grid grid-cols-2 gap-2">
@@ -69,10 +81,18 @@ function CodeCard({
         <RotateCcwIcon aria-hidden="true" />
         Buat ulang kode
       </Button>
-      <Alert tone="info">
-        Buat ulang kode jika kode tersebar ke pihak yang tidak berhak. Anggota
-        yang sudah bergabung tetap aktif.
-      </Alert>
+      {expired ? (
+        <Alert tone="warning">
+          Kode ini sudah tidak bisa dipakai untuk bergabung. Buat ulang kode
+          lalu bagikan kode barunya. Anggota yang sudah bergabung tetap aktif.
+        </Alert>
+      ) : (
+        <Alert tone="info">
+          Kode berlaku {CODE_VALID_DAYS} hari. Buat ulang kode jika kode
+          tersebar ke pihak yang tidak berhak. Anggota yang sudah bergabung
+          tetap aktif.
+        </Alert>
+      )}
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent showCloseButton={false} className="sm:max-w-md">

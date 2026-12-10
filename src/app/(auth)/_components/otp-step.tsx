@@ -4,6 +4,8 @@ import { InfoIcon, MailCheckIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
+import { useHumanCheck } from "@/app/(auth)/_components/human-check";
+
 import {
   homeHref,
   resendOtpAction,
@@ -44,6 +46,7 @@ function OtpStep({
   const [notice, setNotice] = React.useState<string>();
   const [cooldown, setCooldown] = React.useState(OTP_RESEND_SECONDS);
   const [pending, startTransition] = React.useTransition();
+  const human = useHumanCheck();
 
   React.useEffect(() => {
     if (cooldown <= 0) return;
@@ -70,7 +73,7 @@ function OtpStep({
   function resend() {
     setError(undefined);
     startTransition(async () => {
-      const result = await resendOtpAction(email);
+      const result = await resendOtpAction(email, human.take());
       if (result.ok) {
         setNotice("Kode baru sudah dikirim.");
         setOtp("");
@@ -157,6 +160,7 @@ function OtpStep({
           </p>
         )}
       </div>
+      {human.element}
       <Button
         type="submit"
         size="lg"

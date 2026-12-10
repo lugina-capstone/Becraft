@@ -55,6 +55,17 @@ export function canLeaveOrganization(
 /** Jeda antar "Buat ulang kode", agar kode tidak diputar terus-menerus. */
 export const CODE_COOLDOWN_MS = 60_000;
 
+/** Masa berlaku kode organisasi sejak dibuat; setelah itu admin organisasi membuat kode baru. */
+export const CODE_VALID_DAYS = 30;
+
+export function codeExpiresAt(codeCreatedAt: Date) {
+  return new Date(codeCreatedAt.getTime() + CODE_VALID_DAYS * 86_400_000);
+}
+
+export function isCodeExpired(codeCreatedAt: Date, now: Date) {
+  return now >= codeExpiresAt(codeCreatedAt);
+}
+
 export function canRegenerateCode(codeCreatedAt: Date, now: Date): RuleResult {
   const wait = CODE_COOLDOWN_MS - (now.getTime() - codeCreatedAt.getTime());
   return wait > 0

@@ -18,11 +18,16 @@ const mocks = vi.hoisted(() => ({
   },
   requireUser: vi.fn(),
   deleteObject: vi.fn(),
+  verifyHuman: vi.fn(),
+  signInEmail: vi.fn(),
 }));
 
 vi.mock("next/headers", () => ({ headers: vi.fn() }));
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
-vi.mock("@/lib/auth", () => ({ auth: { api: {} } }));
+vi.mock("@/lib/auth", () => ({
+  auth: { api: { signInEmail: mocks.signInEmail } },
+}));
+vi.mock("@/lib/turnstile", () => ({ verifyHuman: mocks.verifyHuman }));
 vi.mock("@/lib/auth-rate-limit", () => ({ limitAuthAction: vi.fn() }));
 vi.mock("@/lib/db", () => ({ db: mocks.db }));
 vi.mock("@/lib/notifications", () => ({
@@ -40,6 +45,7 @@ import {
   joinOrganizationAction,
   joinOrganizationWithGoogleAction,
   registerOrganizationWithGoogleAction,
+  signInAction,
 } from "@/app/(auth)/actions";
 
 beforeEach(() => {
@@ -229,6 +235,7 @@ describe("akun Google di jalur organisasi", () => {
     mocks.db.organization.findUnique.mockResolvedValue({
       id: "org",
       status: "APPROVED",
+      codeCreatedAt: new Date(),
     });
     await joinOrganizationWithGoogleAction({
       name: "Rina",
@@ -241,6 +248,21 @@ describe("akun Google di jalur organisasi", () => {
     expect(mocks.db.membership.create).toHaveBeenCalledWith({
       data: { userId: "google", organizationId: "org", role: "GURU" },
     });
+  });
+
+  it("menolak kode organisasi yang lebih tua dari 30 hari", async () => {
+    mocks.db.organization.findUnique.mockResolvedValue({
+      id: "org",
+      status: "APPROVED",
+      codeCreatedAt: new Date(Date.now() - 31 * 86_400_000),
+    });
+    const result = await joinOrganizationWithGoogleAction({
+      name: "Rina",
+      terms: true,
+      code: "ABC123",
+    });
+    expect(result?.fieldErrors?.code).toMatch(/kedaluwarsa/);
+    expect(mocks.db.membership.create).not.toHaveBeenCalled();
   });
 
   it("menolak kode organisasi yang belum disetujui", async () => {
@@ -294,5 +316,31 @@ describe("akun Google di jalur organisasi", () => {
     expect(joined?.error).toMatch(/sudah terdaftar/);
     expect(mocks.db.organization.create).not.toHaveBeenCalled();
     expect(mocks.db.membership.create).not.toHaveBeenCalled();
+  });
+});
+
+describe("signInAction", () => {
+  const input = { email: "Rina@Gmail.com", password: "rahasia" };
+
+  it("menolak bot sebelum kata sandi diperiksa", async () => {
+    mocks.verifyHuman.mockResolvedValueOnce("Permintaan tidak dapat diproses.");
+    const result = await signInAction(input, undefined, { website: "spam" });
+    expect(result).toMatchObject({ code: "RATE_LIMITED" });
+    expect(mocks.verifyHuman).toHaveBeenCalledWith({ website: "spam" });
+    expect(mocks.signInEmail).not.toHaveBeenCalled();
+  });
+
+  it("membatasi percobaan per pasangan IP dan email", async () => {
+    vi.mocked(limitAuthAction).mockImplementation(async (action) =>
+      action === "signInEmail" ? "Terlalu banyak percobaan." : null,
+    );
+    const result = await signInAction(input);
+    expect(limitAuthAction).toHaveBeenCalledWith(
+      "signInEmail",
+      "rina@gmail.com",
+    );
+    expect(result.error).toMatch(/Terlalu banyak/);
+    expect(mocks.signInEmail).not.toHaveBeenCalled();
+    vi.mocked(limitAuthAction).mockReset();
   });
 });

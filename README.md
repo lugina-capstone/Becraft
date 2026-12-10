@@ -221,7 +221,7 @@ Model utama (lihat komentar di `prisma/schema.prisma` untuk detail tiap field):
 
 Autentikasi memakai [Better Auth](https://www.better-auth.com) dengan sesi di database. Endpoint-nya ada di `/api/auth/*`.
 
-`/api/auth/*` hanya membuka endpoint yang dipanggil browser secara langsung (masuk dengan Google, callback, tautan reset di email, `get-session`); sisanya dibalas 404. Daftar, masuk, OTP, reset, dan ubah kata sandi wajib lewat Server Action, yang memvalidasi input dan membatasi percobaan per alamat IP per menit (`@/lib/auth-rate-limit`, tabel `auth_rate_limits`). Alamat IP dibaca dari `x-forwarded-for`, jadi reverse proxy di production harus menimpa header itu dari klien.
+`/api/auth/*` hanya membuka endpoint yang dipanggil browser secara langsung (masuk dengan Google, callback, tautan reset di email, `get-session`); sisanya dibalas 404. Daftar, masuk, OTP, reset, dan ubah kata sandi wajib lewat Server Action, yang memvalidasi input dan membatasi percobaan per alamat IP per menit (`@/lib/auth-rate-limit`, tabel `auth_rate_limits`). Alamat IP diambil dari entri `x-forwarded-for` yang ditulis proxy tepercaya (`TRUSTED_PROXY_COUNT`, default 1), sehingga entri kiriman klien diabaikan. Masuk juga dibatasi per pasangan IP dan email, dan form publik dilindungi honeypot serta Cloudflare Turnstile bila kuncinya diisi (`@/lib/turnstile`).
 
 - **Email + password:** password di-hash dengan scrypt, minimal 8 karakter. Email wajib diverifikasi sebelum bisa login. Email verifikasi dan reset password dikirim lewat SMTP; di lokal, buka inbox Mailpit di `http://localhost:8025`.
 - **Google:** aktif jika `GOOGLE_CLIENT_ID` dan `GOOGLE_CLIENT_SECRET` diisi. Redirect URI: `<BETTER_AUTH_URL>/api/auth/callback/google`. Akun Google dengan email yang sama otomatis ditautkan ke akun yang emailnya sudah terverifikasi. Tombol Google juga ada di formulir "Organisasi baru" dan "Gabung organisasi": akun Google baru melengkapi data di `/daftar/google/organisasi/{baru,gabung}` tanpa kata sandi dan OTP, sedangkan "Daftar dengan Google" dengan akun yang sudah terdaftar ditolak: `/masuk/lanjut?daftar=` mengeluarkan sesi yang baru dibuat (hanya bila cookie penanda dari tombol "Daftar" ada) dan mengembalikan pengguna ke formulir daftar dengan pesan "Email ini sudah terdaftar" (`@/lib/google-account`).
@@ -327,7 +327,10 @@ Repo ini belum memuat konfigurasi deployment. Yang dibutuhkan lingkungan staging
 1. Node.js sesuai `.nvmrc`, PostgreSQL, bucket S3-compatible yang privat (R2 atau S3) dengan CORS untuk origin aplikasi, dan SMTP.
 2. Semua variable di `.env.example`, dengan `BETTER_AUTH_SECRET` baru (`openssl rand -base64 32`) dan `BETTER_AUTH_URL` berisi alamat publik aplikasi. Kosongkan `DEMO_PASSWORD`.
 3. `npm ci`, `npm run db:deploy`, `npm run db:seed` (membuat Administrator pertama), `npm run build`, lalu `npm run start`.
-4. Reverse proxy harus menimpa header `x-forwarded-for` dari klien, karena pembatasan percobaan login memakainya.
+4. Isi `TRUSTED_PROXY_COUNT` dengan jumlah reverse proxy di depan aplikasi (Caddy saja = 1, Cloudflare + Caddy = 2), karena pembatasan percobaan login memakai IP dari `x-forwarded-for`.
+5. Isi `NEXT_PUBLIC_TURNSTILE_SITE_KEY` dan `TURNSTILE_SECRET_KEY` sebelum `npm run build` untuk mengaktifkan Turnstile.
+
+Di production (`NODE_ENV=production` dengan `BETTER_AUTH_URL` non-lokal) aplikasi menolak start bila `BETTER_AUTH_URL` bukan HTTPS, `DEMO_PASSWORD` terisi, atau secret auth, password database, dan kunci storage masih memakai nilai contoh. Header keamanan dikirim aplikasi (`src/lib/security-headers.ts`); CSP masih `Report-Only`. Kode organisasi berlaku 30 hari sejak dibuat.
 
 Setiap rilis yang membawa migrasi baru perlu `npm run db:deploy` sebelum aplikasi dijalankan.
 

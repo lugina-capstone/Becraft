@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
+
+import { useHumanCheck } from "@/app/(auth)/_components/human-check";
 import { toast } from "sonner";
 
 import { BackButton, BackLink } from "@/app/(auth)/_components/back-link";
@@ -186,6 +188,7 @@ function OrganizationForm({
     terms: boolean;
   }>();
   const [pending, startTransition] = React.useTransition();
+  const human = useHumanCheck();
   const errors = state.fieldErrors ?? {};
 
   if (step === "done")
@@ -265,11 +268,10 @@ function OrganizationForm({
             return setStep("otp");
           }
           startTransition(async () => {
-            const result = await registerOrganizationAction({
-              ...personal,
-              ...organization,
-              terms,
-            });
+            const result = await registerOrganizationAction(
+              { ...personal, ...organization, terms },
+              human.take(),
+            );
             setState(result);
             if (result.ok) {
               setRegistered({ personal, organization, terms });
@@ -303,6 +305,7 @@ function OrganizationForm({
             {state.error}
           </p>
         )}
+        {human.element}
         <Button type="submit" size="lg" disabled={pending}>
           Lanjut verifikasi email
           <ArrowRightIcon aria-hidden="true" />

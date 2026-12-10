@@ -3,11 +3,15 @@ import "server-only";
 import { headers } from "next/headers";
 
 import { getRateLimitState, getWindowStart } from "@/lib/api/rate-limit";
+import { clientIpFrom } from "@/lib/client-ip";
 import { db } from "@/lib/db";
+import { env } from "@/lib/env";
 
 /** Batas percobaan per alamat IP per menit untuk aksi akses akun yang bisa dipanggil tanpa login. */
 export const AUTH_RATE_LIMITS = {
   signIn: 10,
+  /** Per pasangan IP dan email, agar satu alamat tidak bisa terus menebak sandi satu akun. */
+  signInEmail: 5,
   signUp: 5,
   verifyOtp: 10,
   resendOtp: 5,
@@ -18,21 +22,19 @@ export const AUTH_RATE_LIMITS = {
 
 export type AuthRateLimitAction = keyof typeof AUTH_RATE_LIMITS;
 
-/** IP klien dari reverse proxy; deployment wajib menimpa `x-forwarded-for` dari klien. */
-async function clientIp() {
+export async function clientIp() {
   const list = await headers();
-  return (
-    list.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    list.get("x-real-ip")?.trim() ||
-    "unknown"
+  return clientIpFrom(
+    list.get("x-forwarded-for"),
+    list.get("x-real-ip"),
+    env.TRUSTED_PROXY_COUNT,
   );
 }
 
-/** Hitung satu percobaan secara atomik. Mengembalikan pesan error jika batas terlampaui, selain itu null. */
-export async function limitAuthAction(action: AuthRateLimitAction) {
+/** Hitung satu kejadian untuk `key` secara atomik di jendela menit ini. */
+export async function countRateLimitHit(key: string, limit: number) {
   const now = new Date();
   const windowStart = getWindowStart(now);
-  const key = `${action}:${await clientIp()}`;
   const [row] = await db.$queryRaw<[{ count: number }]>`
     INSERT INTO "auth_rate_limits" ("key", "windowStart", "count")
     VALUES (${key}, ${windowStart}, 1)
@@ -44,11 +46,21 @@ export async function limitAuthAction(action: AuthRateLimitAction) {
       where: { windowStart: { lt: windowStart } },
     });
   }
-  const state = getRateLimitState(
-    row.count,
+  return getRateLimitState(row.count, limit, windowStart, now);
+}
+
+/**
+ * Hitung satu percobaan per alamat IP. Dengan `subject` (mis. email), batas berlaku per pasangan
+ * IP dan subjek. Mengembalikan pesan error jika batas terlampaui, selain itu null.
+ */
+export async function limitAuthAction(
+  action: AuthRateLimitAction,
+  subject?: string,
+) {
+  const ip = await clientIp();
+  const state = await countRateLimitHit(
+    subject ? `${action}:${ip}:${subject}` : `${action}:${ip}`,
     AUTH_RATE_LIMITS[action],
-    windowStart,
-    now,
   );
   return state.allowed
     ? null

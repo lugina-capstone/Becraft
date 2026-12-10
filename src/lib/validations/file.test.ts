@@ -46,6 +46,60 @@ describe("uploadRequestSchema", () => {
     ).toBe(false);
   });
 
+  it("menolak ekstensi ganda yang berakhir dengan tipe lain", () => {
+    expect(
+      uploadRequestSchema.safeParse({ ...pdf, name: "modul.pdf.exe" }).success,
+    ).toBe(false);
+    expect(
+      uploadRequestSchema.safeParse({
+        name: "foto.png.svg",
+        contentType: "image/png",
+        size: 1024,
+      }).success,
+    ).toBe(false);
+  });
+
+  it("menolak HTML dan SVG walau ekstensinya cocok", () => {
+    for (const [name, contentType] of [
+      ["halaman.html", "text/html"],
+      ["gambar.svg", "image/svg+xml"],
+    ]) {
+      expect(
+        uploadRequestSchema.safeParse({ name, contentType, size: 1024 })
+          .success,
+      ).toBe(false);
+    }
+  });
+
+  it("menolak nama berisi jalur folder atau karakter kontrol", () => {
+    for (const name of [
+      "../../etc/passwd.pdf",
+      "folder\\modul.pdf",
+      "modul\r\nX-Injected: 1.pdf",
+      "modul\u0000.pdf",
+    ]) {
+      expect(uploadRequestSchema.safeParse({ ...pdf, name }).success).toBe(
+        false,
+      );
+    }
+  });
+
+  it("menolak nama kosong, terlalu panjang, dan ukuran bukan bilangan bulat", () => {
+    expect(uploadRequestSchema.safeParse({ ...pdf, name: "   " }).success).toBe(
+      false,
+    );
+    expect(
+      uploadRequestSchema.safeParse({ ...pdf, name: `${"a".repeat(252)}.pdf` })
+        .success,
+    ).toBe(false);
+    expect(uploadRequestSchema.safeParse({ ...pdf, size: 10.5 }).success).toBe(
+      false,
+    );
+    expect(uploadRequestSchema.safeParse({ ...pdf, size: -1 }).success).toBe(
+      false,
+    );
+  });
+
   it("menolak file kosong", () => {
     expect(uploadRequestSchema.safeParse({ ...pdf, size: 0 }).success).toBe(
       false,

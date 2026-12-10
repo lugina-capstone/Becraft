@@ -11,6 +11,7 @@ import { UserRow } from "@/components/ui/user-row";
 import { db } from "@/lib/db";
 import { formatDate } from "@/lib/format";
 import { logoUrlOf, requireOrganizationAdmin } from "@/lib/organization-access";
+import { codeExpiresAt, isCodeExpired } from "@/lib/organization-rules";
 
 export const metadata: Metadata = { title: "Profil organisasi" };
 
@@ -116,6 +117,8 @@ export default async function OrganizationProfilePage() {
             code={organization.code}
             organizationName={organization.name}
             createdAt={formatDate(organization.codeCreatedAt)}
+            expiresAt={formatDate(codeExpiresAt(organization.codeCreatedAt))}
+            expired={isCodeExpired(organization.codeCreatedAt, new Date())}
             uses={uses}
           />
         </div>

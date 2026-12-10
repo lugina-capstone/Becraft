@@ -12,6 +12,7 @@ import { toast } from "sonner";
 
 import { BackButton } from "@/app/(auth)/_components/back-link";
 import { AlreadyRegisteredAlert } from "@/app/(auth)/_components/already-registered-alert";
+import { useHumanCheck } from "@/app/(auth)/_components/human-check";
 import { GoogleSignIn } from "@/app/(auth)/_components/google-sign-in";
 import {
   OTP_FOOTER,
@@ -52,6 +53,7 @@ function SignUpForm({
     values: typeof values;
   }>();
   const [pending, startTransition] = React.useTransition();
+  const human = useHumanCheck();
   const errors = state.fieldErrors ?? {};
   const emailTaken =
     state.code === "EMAIL_TAKEN" && state.email === values.email;
@@ -112,7 +114,7 @@ function SignUpForm({
             return setVerifyEmail(registered.email);
           }
           startTransition(async () => {
-            const result = await signUpAction(values);
+            const result = await signUpAction(values, human.take());
             setState({ ...result, email: result.email ?? values.email });
             if (result.ok && result.email) {
               setRegistered({ email: result.email, values });
@@ -191,6 +193,7 @@ function SignUpForm({
             {state.error}
           </p>
         )}
+        {human.element}
         <Button type="submit" size="lg" disabled={pending}>
           Daftar sekarang
         </Button>

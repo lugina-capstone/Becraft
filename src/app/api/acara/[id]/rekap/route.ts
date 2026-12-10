@@ -4,6 +4,7 @@ import { kkmStatusLabel, loadEventResults } from "@/lib/event-results";
 import { formatScore } from "@/lib/format";
 import { hasPermission } from "@/lib/rbac";
 import { getCurrentUser } from "@/lib/session";
+import { limitUserAction } from "@/lib/user-rate-limit";
 
 function csvCell(value: string | number) {
   const raw = String(value);
@@ -20,6 +21,8 @@ export async function GET(
   if (!user) {
     return apiError(401, "unauthorized", "Silakan masuk terlebih dahulu");
   }
+  const limited = await limitUserAction("download", user.id);
+  if (limited) return limited;
   const { id } = await ctx.params;
   const event =
     hasPermission(user, "assessment:manage") && user.membership
