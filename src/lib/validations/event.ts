@@ -103,6 +103,7 @@ export const certificateSchema = z
     certificateTitle: optionalText(120, "Nama sertifikat"),
     certificateIssuer: optionalText(120, "Penyelenggara"),
     certificateSigner: optionalText(120, "Penanggung jawab"),
+    certificateRole: optionalText(60, "Sebutan penerima"),
     certificateSignatureFileId: z.string().nullable().optional(),
     customTemplateFileId: z.string().nullable().optional(),
     customTemplateLayout: certificateLayoutConfigSchema.nullable().optional(),

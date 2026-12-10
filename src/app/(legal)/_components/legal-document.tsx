@@ -1,8 +1,6 @@
-import { Alert } from "@/components/ui/alert";
-
 type LegalSection = { title: string; paragraphs: string[] };
 
-/** Dokumen legal publik. Teksnya masih sementara sampai versi resmi tersedia. */
+/** Dokumen legal publik. */
 function LegalDocument({
   title,
   updatedAt,
@@ -20,9 +18,6 @@ function LegalDocument({
           Terakhir diperbarui {updatedAt}
         </p>
       </header>
-      <Alert tone="warning" title="Teks sementara">
-        Dokumen ini masih versi sementara dan akan diganti dengan versi resmi.
-      </Alert>
       <ol className="flex flex-col gap-6">
         {sections.map((section, index) => (
           <li key={section.title} className="flex flex-col gap-2">

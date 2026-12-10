@@ -250,3 +250,6 @@ export function clampFontSize(value: number): number {
   if (!Number.isFinite(value)) return 14;
   return Math.round(Math.min(48, Math.max(10, value)));
 }
+
+/** Sebutan penerima sertifikat bila pembuat acara tidak mengisinya. */
+export const DEFAULT_CERTIFICATE_ROLE = "Peserta";

@@ -1,6 +1,9 @@
 import "server-only";
 
-import { parseCertificateLayoutConfig } from "@/lib/certificate-layout";
+import {
+  DEFAULT_CERTIFICATE_ROLE,
+  parseCertificateLayoutConfig,
+} from "@/lib/certificate-layout";
 import { db } from "@/lib/db";
 import type { CurrentUser } from "@/lib/session";
 import { getObjectInfo } from "@/lib/storage";
@@ -103,6 +106,7 @@ export async function loadCertificate(number: string, user: CurrentUser) {
       `Kompetensi ${event.field?.name ?? "Pembelajaran Berbasis Proyek"}`,
     issuer: event.certificateIssuer ?? event.organization.name,
     signer: event.certificateSigner ?? event.creator?.name ?? "Penyelenggara",
+    role: event.certificateRole ?? DEFAULT_CERTIFICATE_ROLE,
     /** Kunci tampilan bawaan ("classic", "telkom", dst.); diabaikan bila templat kustom dipakai. */
     layout: tpl?.layout ?? "classic",
     /** Gambar tanda tangan penanggung jawab, bila diunggah di acara. */

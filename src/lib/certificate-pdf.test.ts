@@ -22,6 +22,7 @@ const data = {
   title: "Kompetensi Desain",
   issuer: "Becraft",
   signer: "Bu Sari",
+  role: "Peserta",
   layout: "custom",
   signature: null as CertificateData["signature"],
   customTemplate: {

@@ -31,6 +31,8 @@ export type CertificateViewerData = {
   eventTitle: string;
   issuedDateLabel: string;
   signer: string;
+  /** Sebutan penerima di kalimat "Sebagai … dalam kegiatan". */
+  role: string;
   finalScoreLabel: string;
   pdfHref: string;
   /** Kunci tampilan bawaan, mis. "telkom". */
@@ -194,6 +196,7 @@ export function TelkomCertificateCanvas({
     | "eventTitle"
     | "issuer"
     | "signer"
+    | "role"
     | "issuedDateLabel"
     | "issuedLongDateLabel"
     | "signatureSrc"
@@ -242,7 +245,7 @@ export function TelkomCertificateCanvas({
       </div>
       <div className="absolute inset-x-[9%] top-[40.8%] flex flex-col items-center gap-[0.7cqw] text-[1.9cqw] leading-tight">
         <span>
-          Sebagai <strong>Peserta</strong> dalam kegiatan:
+          Sebagai <strong>{data.role}</strong> dalam kegiatan:
         </span>
         <span className="line-clamp-2">{data.eventTitle}</span>
         <span className="line-clamp-2">

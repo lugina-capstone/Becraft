@@ -54,6 +54,7 @@ import {
   type CertificateFieldKey,
   type CertificateFieldPlacement,
   type CertificateTextAlign,
+  DEFAULT_CERTIFICATE_ROLE,
 } from "@/lib/certificate-layout";
 import { formatDate, formatFileSize, formatLongDate } from "@/lib/format";
 import {
@@ -501,6 +502,23 @@ function StepCertificate({
                       />
                     </FormField>
                   </div>
+                  {selectedTemplateLayout === "telkom" && (
+                    <FormField
+                      id="cert-role"
+                      label="Sebagai"
+                      description="Sebutan penerima di sertifikat, berlaku untuk semua peserta acara ini. Tidak dapat diubah setelah acara diterbitkan."
+                      error={errors.certificateRole}
+                    >
+                      <Input
+                        id="cert-role"
+                        value={value.certificateRole}
+                        maxLength={60}
+                        placeholder={DEFAULT_CERTIFICATE_ROLE}
+                        onChange={(e) => set("certificateRole", e.target.value)}
+                        aria-invalid={Boolean(errors.certificateRole)}
+                      />
+                    </FormField>
+                  )}
                   {signatureField}
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <FormField
@@ -1098,6 +1116,7 @@ function StepCertificate({
                 eventTitle: title || "Judul acara",
                 issuer: value.certificateIssuer || data.organization.name,
                 signer: value.certificateSigner || data.creatorName,
+                role: value.certificateRole.trim() || DEFAULT_CERTIFICATE_ROLE,
                 signatureSrc,
                 issuedDateLabel: formatDate(new Date()),
                 issuedLongDateLabel: formatLongDate(new Date()).replace(

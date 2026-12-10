@@ -250,7 +250,7 @@ async function renderTelkomCertificatePdf(data: CertificateData) {
   }
 
   const prefix = "Sebagai ";
-  const role = "Peserta";
+  const role = latin1(data.role);
   const suffix = " dalam kegiatan:";
   const total =
     regular.widthOfTextAtSize(prefix + suffix, 16) +

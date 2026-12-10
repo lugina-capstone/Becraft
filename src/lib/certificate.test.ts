@@ -79,6 +79,7 @@ describe("loadCertificate", () => {
         certificateTitle: null,
         certificateIssuer: null,
         certificateSigner: null,
+        certificateRole: null,
         _count: { milestones: 2 },
         organization: { id: "org-1", name: "SMK Nusantara", members },
       },
@@ -103,6 +104,31 @@ describe("loadCertificate", () => {
       arg.include.enrollment.include.event.include.organization.select.members
         .where,
     ).toEqual({ userId: "asesor-2", status: "ACTIVE" });
+  });
+
+  it('memakai sebutan "Peserta" bila acara tidak mengaturnya', async () => {
+    mocks.db.certificate.findUnique.mockResolvedValue(
+      certificate([{ isAdmin: false }]),
+    );
+
+    expect((await loadCertificate("BC-2026-001", pengajarLain))?.role).toBe(
+      "Peserta",
+    );
+  });
+
+  it("memakai sebutan penerima yang diatur di acara", async () => {
+    const row = certificate([{ isAdmin: false }]);
+    mocks.db.certificate.findUnique.mockResolvedValue({
+      ...row,
+      enrollment: {
+        ...row.enrollment,
+        event: { ...row.enrollment.event, certificateRole: "Finalis" },
+      },
+    });
+
+    expect((await loadCertificate("BC-2026-001", pengajarLain))?.role).toBe(
+      "Finalis",
+    );
   });
 
   it("menolak pengguna yang bukan anggota aktif organisasi acara", async () => {

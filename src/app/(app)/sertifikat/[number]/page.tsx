@@ -79,6 +79,7 @@ export default async function CertificatePage({
           eventTitle: data.eventTitle,
           issuedDateLabel: formatDate(data.issuedAt),
           signer: data.signer,
+          role: data.role,
           finalScoreLabel: formatScore(data.finalScore),
           pdfHref: `/api/sertifikat/${encodeURIComponent(data.number)}/pdf`,
           layout: data.layout,

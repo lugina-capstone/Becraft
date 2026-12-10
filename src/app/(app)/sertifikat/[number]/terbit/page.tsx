@@ -124,6 +124,7 @@ export default async function CertificateIssuedPage({
                   eventTitle: data.eventTitle,
                   issuer: data.issuer,
                   signer: data.signer,
+                  role: data.role,
                   issuedDateLabel: formatDate(data.issuedAt),
                   issuedLongDateLabel: formatLongDate(data.issuedAt).replace(
                     /^[^,]+, /,

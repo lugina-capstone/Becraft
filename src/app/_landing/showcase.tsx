@@ -4,6 +4,8 @@ import { ArrowRightIcon } from "lucide-react";
 import { BecraftWordmark } from "@/components/brand/logo";
 import { cn } from "@/lib/utils";
 
+import { DEVELOPER_CREDIT } from "@/components/brand/credit";
+
 import { FEATURES, FOOTER_COLUMNS, ROLES, TONE_CLASS } from "./content";
 import { LandingObject } from "./objects";
 
@@ -130,7 +132,7 @@ export function LandingClosing() {
               )}
             </div>
           ))}
-          <div className="copy">© Becraft</div>
+          <div className="copy">© Becraft · {DEVELOPER_CREDIT}</div>
         </div>
       </footer>
     </section>
