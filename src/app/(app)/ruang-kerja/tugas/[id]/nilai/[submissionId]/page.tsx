@@ -112,7 +112,8 @@ export default async function GradePage({
                 userId: submission.userId,
               },
             },
-            include: { answers: true },
+            // Jawaban survei hanya untuk pembuat acara; pengajar lain cukup tahu statusnya.
+            include: { answers: isOwner },
           })
         : Promise.resolve(null),
       db.enrollment.findUnique({
@@ -568,7 +569,12 @@ export default async function GradePage({
               <h2 className="text-h3 text-foreground">
                 Survei milestone {milestone.order}
               </h2>
-              {survey ? (
+              {survey && !isOwner ? (
+                <p className="text-small text-muted-foreground">
+                  Peserta sudah mengisi survei. Jawaban survei hanya bisa
+                  dilihat pembuat acara.
+                </p>
+              ) : survey ? (
                 <dl className="flex flex-col gap-2 text-small">
                   {milestone.survey.questions.map((q) => (
                     <div key={q.id} className="flex flex-col">
