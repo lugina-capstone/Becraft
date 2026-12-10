@@ -182,7 +182,7 @@ export async function analyzeUkkJson(
   return parseApiResponse<UkkAnalyzeResponse>(response);
 }
 
-/** Mengunggah satu atau beberapa file CSV/Excel ke BFF `POST /api/ukk/analyze/upload`. */
+/** Mengunggah file CSV/Excel ke BFF `POST /api/ukk/analyze/upload`. */
 export async function uploadUkkFiles(
   files: File[],
   options?: {

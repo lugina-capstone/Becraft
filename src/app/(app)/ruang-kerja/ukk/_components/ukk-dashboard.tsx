@@ -26,7 +26,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { TABLE_PAGE_SIZE } from "./table-pagination-bar";
 import {
-  analyzeUkkJson,
   deleteUkkUpload,
   fetchUkkUploadDetail,
   fetchUkkUploads,
@@ -123,57 +122,29 @@ export function UkkDashboard() {
 
   const processUploadedConfigs = React.useCallback(
     async (configs: UploadedFileConfig[]) => {
-      if (configs.length === 0) return;
+      const cfg = configs[0];
+      if (!cfg) return;
+
+      const trimmedYear = cfg.manualYear.trim();
+      const parsedYear = trimmedYear
+        ? Number.parseInt(trimmedYear, 10)
+        : undefined;
+      const validYear =
+        parsedYear !== undefined && Number.isFinite(parsedYear)
+          ? parsedYear
+          : undefined;
 
       setIsLoading(true);
       setErrorMessage(null);
       try {
-        const firstCfg = configs[0];
-        const parsedManualYear = firstCfg.manualYear.trim()
-          ? Number.parseInt(firstCfg.manualYear.trim(), 10)
-          : undefined;
-        const validManualYear =
-          parsedManualYear !== undefined && Number.isFinite(parsedManualYear)
-            ? parsedManualYear
-            : undefined;
-
-        const isJsonOnly =
-          configs.length === 1 && firstCfg.name.toLowerCase().endsWith(".json");
-
-        if (isJsonOnly) {
-          const text = await firstCfg.file.text();
-          const parsed = JSON.parse(text) as unknown;
-          const rows = Array.isArray(parsed)
-            ? (parsed as Record<string, unknown>[])
-            : typeof parsed === "object" &&
-                parsed !== null &&
-                "data" in parsed &&
-                Array.isArray((parsed as { data: unknown }).data)
-              ? ((parsed as { data: Record<string, unknown>[] }).data ?? [])
-              : null;
-
-          if (!rows) {
-            throw new Error(
-              "Format berkas JSON harus berupa array data atau objek dengan properti 'data'.",
-            );
-          }
-
-          const res = await analyzeUkkJson({
-            data: rows,
-            tahun_manual: validManualYear,
-            source_name: firstCfg.name,
-          });
-          applyResponse(res);
-        } else {
-          const res = await uploadUkkFiles(
-            configs.map((c) => c.file),
-            {
-              headerRow: firstCfg.headerRow,
-              tahunManual: validManualYear,
-            },
-          );
-          applyResponse(res);
-        }
+        const res = await uploadUkkFiles(
+          configs.map((c) => c.file),
+          {
+            headerRow: cfg.headerRow,
+            tahunManual: validYear,
+          },
+        );
+        applyResponse(res);
       } catch (err) {
         setErrorMessage(
           err instanceof Error
@@ -299,19 +270,15 @@ export function UkkDashboard() {
     if (!fileList || fileList.length === 0) return;
 
     const nextConfigs: UploadedFileConfig[] = Array.from(fileList).map(
-      (file, idx) => {
-        const yearMatch = file.name.match(/(20\d{2}|19\d{2})/);
-        return {
-          id: `${Date.now()}-${idx}-${file.name}`,
-          file,
-          name: file.name,
-          sizeLabel: `${Math.max(1, Math.round(file.size / 1024))} KB`,
-          headerRow: -1,
-          manualYear: yearMatch ? yearMatch[1] : "",
-          scoreMode: "single",
-          expanded: fileList.length <= 3,
-        };
-      },
+      (file, idx) => ({
+        id: `${Date.now()}-${idx}-${file.name}`,
+        file,
+        name: file.name,
+        sizeLabel: `${Math.max(1, Math.round(file.size / 1024))} KB`,
+        headerRow: -1,
+        manualYear: "",
+        expanded: true,
+      }),
     );
 
     setUploadedFiles(nextConfigs);

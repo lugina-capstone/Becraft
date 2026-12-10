@@ -2,8 +2,6 @@
 
 import * as React from "react";
 import {
-  ChevronDownIcon,
-  ChevronUpIcon,
   FilterIcon,
   HistoryIcon,
   RefreshCwIcon,
@@ -27,10 +25,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChoiceChip, ChoiceChipGroup } from "@/components/ui/choice-chip";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  SegmentedControl,
-  SegmentedControlItem,
-} from "@/components/ui/segmented-control";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 
@@ -44,7 +38,6 @@ export type UploadedFileConfig = {
   sizeLabel: string;
   headerRow: number;
   manualYear: string;
-  scoreMode: "single" | "bucket";
   expanded: boolean;
 };
 
@@ -285,7 +278,7 @@ export function UkkSourcePanel({
             <div className="flex flex-col gap-3 border-t border-border pt-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-small-strong text-foreground">
-                  Konfigurasi Berkas Terpilih ({uploadedFiles.length} file)
+                  Berkas Terpilih ({uploadedFiles.length} file)
                 </span>
                 <Button
                   type="button"
@@ -298,136 +291,70 @@ export function UkkSourcePanel({
                   Proses Ulang File
                 </Button>
               </div>
-              <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+
+              <div className="flex flex-wrap gap-2">
                 {uploadedFiles.map((fileCfg) => (
                   <div
                     key={fileCfg.id}
-                    className="flex flex-col gap-3 rounded-xl border border-border bg-muted/40 p-3.5"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted/40 px-2.5 py-1.5 text-caption"
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <UploadIcon
-                          aria-hidden="true"
-                          className="size-4 shrink-0 text-primary-500"
-                        />
-                        <span className="truncate text-small-strong text-foreground">
-                          {fileCfg.name}
-                        </span>
-                        <span className="shrink-0 text-caption text-muted-foreground">
-                          ({fileCfg.sizeLabel})
-                        </span>
-                      </div>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() =>
-                          onUploadedFilesChange((prev) =>
-                            prev.map((item) =>
-                              item.id === fileCfg.id
-                                ? { ...item, expanded: !item.expanded }
-                                : item,
-                            ),
-                          )
-                        }
-                      >
-                        {fileCfg.expanded ? (
-                          <ChevronUpIcon className="size-4" />
-                        ) : (
-                          <ChevronDownIcon className="size-4" />
-                        )}
-                      </Button>
-                    </div>
-
-                    {fileCfg.expanded && (
-                      <div className="grid grid-cols-1 gap-3 border-t border-border pt-3 sm:grid-cols-2">
-                        <div className="flex flex-col gap-1">
-                          <Label className="text-caption">
-                            Baris Header (-1 = otomatis)
-                          </Label>
-                          <Input
-                            type="number"
-                            min={-1}
-                            max={15}
-                            value={fileCfg.headerRow}
-                            onChange={(e) => {
-                              const parsed = Number.parseInt(
-                                e.target.value,
-                                10,
-                              );
-                              onUploadedFilesChange((prev) =>
-                                prev.map((item) =>
-                                  item.id === fileCfg.id
-                                    ? {
-                                        ...item,
-                                        headerRow: Number.isNaN(parsed)
-                                          ? -1
-                                          : parsed,
-                                      }
-                                    : item,
-                                ),
-                              );
-                            }}
-                            className="h-9 bg-card"
-                          />
-                        </div>
-
-                        <div className="flex flex-col gap-1">
-                          <Label className="text-caption">
-                            Tahun Manual (Opsional)
-                          </Label>
-                          <Input
-                            value={fileCfg.manualYear}
-                            onChange={(e) =>
-                              onUploadedFilesChange((prev) =>
-                                prev.map((item) =>
-                                  item.id === fileCfg.id
-                                    ? { ...item, manualYear: e.target.value }
-                                    : item,
-                                ),
-                              )
-                            }
-                            placeholder="Otomatis"
-                            className="h-9 bg-card"
-                          />
-                        </div>
-
-                        <div className="flex flex-col gap-1 sm:col-span-2">
-                          <Label className="text-caption">Format Nilai</Label>
-                          <SegmentedControl
-                            value={[fileCfg.scoreMode]}
-                            onValueChange={(next) => {
-                              const mode = next[0];
-                              if (mode === "single" || mode === "bucket") {
-                                onUploadedFilesChange((prev) =>
-                                  prev.map((item) =>
-                                    item.id === fileCfg.id
-                                      ? { ...item, scoreMode: mode }
-                                      : item,
-                                  ),
-                                );
-                              }
-                            }}
-                            className="w-full"
-                          >
-                            <SegmentedControlItem
-                              value="single"
-                              className="flex-1"
-                            >
-                              Satu kolom nilai
-                            </SegmentedControlItem>
-                            <SegmentedControlItem
-                              value="bucket"
-                              className="flex-1"
-                            >
-                              Tersebar di kolom rentang
-                            </SegmentedControlItem>
-                          </SegmentedControl>
-                        </div>
-                      </div>
-                    )}
+                    <UploadIcon
+                      aria-hidden="true"
+                      className="size-3.5 shrink-0 text-primary-500"
+                    />
+                    <span className="max-w-52 truncate font-medium text-foreground">
+                      {fileCfg.name}
+                    </span>
+                    <span className="text-muted-foreground">
+                      ({fileCfg.sizeLabel})
+                    </span>
                   </div>
                 ))}
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-muted/30 p-3.5 sm:grid-cols-2">
+                <div className="flex flex-col gap-1">
+                  <Label className="text-caption">
+                    Baris Header (-1 = otomatis)
+                  </Label>
+                  <Input
+                    type="number"
+                    min={-1}
+                    max={15}
+                    value={uploadedFiles[0].headerRow}
+                    onChange={(e) => {
+                      const parsed = Number.parseInt(e.target.value, 10);
+                      const nextHeaderRow = Number.isNaN(parsed) ? -1 : parsed;
+                      onUploadedFilesChange((prev) =>
+                        prev.map((item) => ({
+                          ...item,
+                          headerRow: nextHeaderRow,
+                        })),
+                      );
+                    }}
+                    className="h-9 bg-card"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-1">
+                  <Label className="text-caption">
+                    Tahun Manual (Opsional)
+                  </Label>
+                  <Input
+                    value={uploadedFiles[0].manualYear}
+                    onChange={(e) => {
+                      const nextYear = e.target.value;
+                      onUploadedFilesChange((prev) =>
+                        prev.map((item) => ({
+                          ...item,
+                          manualYear: nextYear,
+                        })),
+                      );
+                    }}
+                    placeholder="Otomatis"
+                    className="h-9 bg-card"
+                  />
+                </div>
               </div>
             </div>
           )}
