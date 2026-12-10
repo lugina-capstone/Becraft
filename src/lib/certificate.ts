@@ -63,10 +63,8 @@ export async function loadCertificate(number: string, user: CurrentUser) {
   const canView =
     enrollment.userId === user.id ||
     user.role === "ADMINISTRATOR" ||
-    // Di organisasi: hanya pembuat acara atau Admin Organisasi.
-    event.organization.members.some(
-      (m) => m.isAdmin || event.creatorId === user.id,
-    );
+    // Di organisasi: semua pengajar aktif (`members` sudah disaring ke user ini).
+    event.organization.members.length > 0;
   if (!canView) return null;
 
   const tpl = certificate.template ?? event.certificateTemplate;

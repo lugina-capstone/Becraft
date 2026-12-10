@@ -13,7 +13,7 @@ import { param } from "@/app/(app)/_components/href";
 import { ParticipantReviewPanel } from "@/app/(app)/ruang-kerja/peserta/[eventId]/[userId]/_components/participant-review-panel";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
-import { requireAssessableEvent } from "@/lib/assessment";
+import { requireOwnAssessableEvent } from "@/lib/assessment";
 import { db } from "@/lib/db";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -41,7 +41,7 @@ export default async function ParticipantDetailPage({
 }: PageProps<"/ruang-kerja/peserta/[eventId]/[userId]">) {
   const { eventId, userId } = await params;
   const sp = await searchParams;
-  const { event } = await requireAssessableEvent(eventId);
+  const { event } = await requireOwnAssessableEvent(eventId);
 
   const [enrollment, milestones, reviews] = await Promise.all([
     db.enrollment.findUnique({

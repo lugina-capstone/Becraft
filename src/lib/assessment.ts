@@ -13,20 +13,26 @@ import {
 import { notify } from "@/lib/notifications";
 import { requirePermission } from "@/lib/session";
 
-/** Pengajar dengan izin menilai dan acara terbit buatannya sendiri; 404 jika bukan. */
+/**
+ * Pengajar dengan izin menilai dan acara terbit di organisasinya, termasuk acara buatan
+ * pengajar lain; 404 jika bukan. Hanya untuk menilai: laporan, rekap, galeri, peserta acara,
+ * dan pengingat memakai `requireOwnAssessableEvent`.
+ */
 export async function requireAssessableEvent(eventId: string) {
   const user = await requirePermission("assessment:manage");
   const organizationId = user.membership!.organization.id;
   const event = await db.event.findFirst({
-    where: {
-      id: eventId,
-      organizationId,
-      creatorId: user.id,
-      status: { not: "DRAFT" },
-    },
+    where: { id: eventId, organizationId, status: { not: "DRAFT" } },
   });
   if (!event) notFound();
-  return { user, organizationId, event };
+  return { user, organizationId, event, isOwner: event.creatorId === user.id };
+}
+
+/** Seperti `requireAssessableEvent`, tetapi hanya untuk pembuat acara; 404 jika bukan. */
+export async function requireOwnAssessableEvent(eventId: string) {
+  const ctx = await requireAssessableEvent(eventId);
+  if (!ctx.isOwner) notFound();
+  return ctx;
 }
 
 /** Nilai milestone terbaru per milestone untuk satu peserta (null jika belum dinilai). */

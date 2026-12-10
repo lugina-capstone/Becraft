@@ -29,7 +29,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { requireAssessableEvent } from "@/lib/assessment";
+import { requireOwnAssessableEvent } from "@/lib/assessment";
 import {
   kkmStatusLabel,
   loadEventResults,
@@ -58,7 +58,7 @@ export default async function RecapPage({
   searchParams,
 }: PageProps<"/ruang-kerja/tugas/[id]/rekap">) {
   const { id } = await params;
-  const { event } = await requireAssessableEvent(id);
+  const { event } = await requireOwnAssessableEvent(id);
   const sp = await searchParams;
   const PATH = `/ruang-kerja/tugas/${id}/rekap`;
   const tab = TABS.find((t) => t.value === param(sp, "tab"))?.value ?? "semua";

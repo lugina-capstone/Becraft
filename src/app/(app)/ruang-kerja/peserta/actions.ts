@@ -3,7 +3,7 @@
 import { refresh } from "next/cache";
 import { z } from "zod";
 
-import { requireAssessableEvent } from "@/lib/assessment";
+import { requireOwnAssessableEvent } from "@/lib/assessment";
 import { db } from "@/lib/db";
 
 export type ParticipantReviewActionState = {
@@ -35,7 +35,7 @@ export async function saveParticipantReviewAction(
   const parsed = reviewSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0]!.message };
   const { eventId, milestoneId, userId, reviewed, internalNote } = parsed.data;
-  const { user } = await requireAssessableEvent(eventId);
+  const { user } = await requireOwnAssessableEvent(eventId);
 
   const [milestone, enrollment] = await Promise.all([
     db.milestone.findFirst({

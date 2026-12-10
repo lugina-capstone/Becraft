@@ -6,6 +6,7 @@ import { z } from "zod";
 import {
   issueCertificateIfEligible,
   requireAssessableEvent,
+  requireOwnAssessableEvent,
 } from "@/lib/assessment";
 import { db } from "@/lib/db";
 import { eventPhase, milestoneScore } from "@/lib/event-rules";
@@ -277,7 +278,7 @@ export async function sendTaskReminderAction(
   const parsed = reminderSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0]!.message };
   const { eventId, milestoneId, userId, message } = parsed.data;
-  const { event } = await requireAssessableEvent(eventId);
+  const { event } = await requireOwnAssessableEvent(eventId);
   const [milestone, enrollment, existing] = await Promise.all([
     db.milestone.findFirst({
       where: { id: milestoneId, eventId },
@@ -313,7 +314,7 @@ export async function sendSurveyReminderAction(
   const parsed = reminderSchema.safeParse(input);
   if (!parsed.success) return { error: parsed.error.issues[0]!.message };
   const { eventId, milestoneId, userId, message } = parsed.data;
-  const { event } = await requireAssessableEvent(eventId);
+  const { event } = await requireOwnAssessableEvent(eventId);
   const [milestone, enrollment] = await Promise.all([
     db.milestone.findFirst({
       where: { id: milestoneId, eventId },

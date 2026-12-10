@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
     $transaction: vi.fn(),
   },
   requireAssessableEvent: vi.fn(),
+  requireOwnAssessableEvent: vi.fn(),
   issueCertificateIfEligible: vi.fn(),
   notify: vi.fn(),
 }));
@@ -27,6 +28,7 @@ vi.mock("next/cache", () => ({ refresh: vi.fn() }));
 vi.mock("@/lib/db", () => ({ db: mocks.db }));
 vi.mock("@/lib/assessment", () => ({
   requireAssessableEvent: mocks.requireAssessableEvent,
+  requireOwnAssessableEvent: mocks.requireOwnAssessableEvent,
   issueCertificateIfEligible: mocks.issueCertificateIfEligible,
 }));
 vi.mock("@/lib/notifications", () => ({ notify: mocks.notify }));
@@ -40,11 +42,13 @@ import {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.requireAssessableEvent.mockResolvedValue({
+  const ctx = {
     user: { id: "guru-1" },
     organizationId: "org-1",
     event: { id: "ev-1", title: "Desain Kantin" },
-  });
+  };
+  mocks.requireAssessableEvent.mockResolvedValue(ctx);
+  mocks.requireOwnAssessableEvent.mockResolvedValue(ctx);
   mocks.db.$transaction.mockImplementation((arg: unknown) =>
     typeof arg === "function" ? arg(mocks.db) : Promise.resolve([]),
   );
@@ -146,7 +150,22 @@ describe("sendTaskReminderAction", () => {
     });
 
     expect(res.error).toMatch(/minimal 10/);
+    expect(mocks.requireOwnAssessableEvent).not.toHaveBeenCalled();
+  });
+
+  it("hanya pembuat acara yang boleh mengirim pengingat", async () => {
+    mocks.requireOwnAssessableEvent.mockRejectedValue(new Error("NOT_FOUND"));
+    const input = {
+      eventId: "ev-1",
+      milestoneId: "m-3",
+      userId: "u-1",
+      message: "Halo Aisyah, silakan kirim tugas Milestone 3 sebelum tenggat.",
+    };
+
+    await expect(sendTaskReminderAction(input)).rejects.toThrow("NOT_FOUND");
+    await expect(sendSurveyReminderAction(input)).rejects.toThrow("NOT_FOUND");
     expect(mocks.requireAssessableEvent).not.toHaveBeenCalled();
+    expect(mocks.db.notification.create).not.toHaveBeenCalled();
   });
 });
 

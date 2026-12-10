@@ -27,7 +27,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { requireAssessableEvent } from "@/lib/assessment";
+import { requireOwnAssessableEvent } from "@/lib/assessment";
 import { eventPhase } from "@/lib/event-rules";
 import { kkmStatusLabel, loadEventResults } from "@/lib/event-results";
 import { formatDate, formatScore } from "@/lib/format";
@@ -54,7 +54,7 @@ export default async function EventGalleryPage({
   searchParams,
 }: PageProps<"/ruang-kerja/galeri/[id]">) {
   const { id } = await params;
-  const { event } = await requireAssessableEvent(id);
+  const { event } = await requireOwnAssessableEvent(id);
   const sp = await searchParams;
   const PATH = `/ruang-kerja/galeri/${id}`;
   const q = param(sp, "q").trim().toLowerCase();
