@@ -291,7 +291,7 @@ export function SubmissionForm({
       </div>
 
       {draftSavedAt && (
-        <div className="flex items-start gap-2.5 rounded-xl border border-warning-200 bg-warning-50 px-4 py-3 text-small text-warning-700">
+        <div className="flex items-start gap-2.5 rounded-xl border border-border px-4 py-3 text-small text-warning-700">
           <InfoIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           <p>
             {revision

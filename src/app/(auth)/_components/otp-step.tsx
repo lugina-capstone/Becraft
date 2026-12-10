@@ -180,7 +180,7 @@ function OtpStep({
           terverifikasi. Gabung organisasi: akun langsung aktif sebagai anggota.
         </Alert>
       ) : (
-        <p className="flex items-start gap-2 rounded-lg border border-border bg-muted p-3 text-caption text-muted-foreground">
+        <p className="flex items-start gap-2 rounded-lg border border-border p-3 text-caption text-muted-foreground">
           <InfoIcon aria-hidden="true" className="mt-px size-3.5 shrink-0" />
           Belum menemukan email? Periksa folder Spam atau Promosi, atau pastikan
           penulisan email sudah benar.

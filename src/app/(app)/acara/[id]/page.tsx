@@ -760,8 +760,8 @@ export default async function WorkspacePage({
                   className={cn(
                     "flex flex-col gap-1 rounded-xl p-5",
                     current.revisionOverdue
-                      ? "border border-danger-200 bg-danger-50"
-                      : "bg-primary-50",
+                      ? "border border-danger-200"
+                      : "border border-border",
                   )}
                 >
                   <p

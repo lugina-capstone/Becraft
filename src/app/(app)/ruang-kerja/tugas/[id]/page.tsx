@@ -398,7 +398,7 @@ export default async function ProgressPage({
         )}
       </div>
       {!isOwner && (
-        <p className="rounded-xl border border-border bg-muted px-4 py-3 text-small text-label">
+        <p className="rounded-xl border border-border px-4 py-3 text-small text-label">
           Acara milik {creator?.name ?? "pengajar lain"}. Anda bisa menilai dan
           meminta revisi; nilai tercatat atas nama Anda. Rekap, galeri, dan
           pengingat hanya untuk pembuat acara.

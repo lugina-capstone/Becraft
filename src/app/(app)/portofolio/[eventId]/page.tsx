@@ -835,7 +835,7 @@ export default async function PortfolioEventDetailPage({
                 )
               )}
 
-              <div className="flex items-start gap-2.5 rounded-xl bg-primary-50 p-4 text-small text-muted-foreground">
+              <div className="flex items-start gap-2.5 rounded-xl border border-border p-4 text-small text-muted-foreground">
                 <InfoIcon
                   aria-hidden="true"
                   className="mt-0.5 size-4 shrink-0 text-primary-500"

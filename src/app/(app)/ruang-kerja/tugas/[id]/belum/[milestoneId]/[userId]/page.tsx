@@ -239,7 +239,7 @@ export default async function UnsubmittedTaskPage({
               />
             </section>
           ) : (
-            <p className="rounded-xl border border-border bg-muted px-4 py-3 text-small text-label">
+            <p className="rounded-xl border border-border px-4 py-3 text-small text-label">
               Pengingat tugas hanya bisa dikirim pembuat acara.
             </p>
           )}

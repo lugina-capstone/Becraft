@@ -15,11 +15,11 @@ const alertVariants = cva(
   {
     variants: {
       tone: {
-        info: "border-primary-200 bg-primary-50 text-primary-700",
-        danger: "border-danger-200 bg-danger-50 text-danger-700",
-        warning: "border-warning-200 bg-warning-50 text-warning-700",
-        success: "border-success-200 bg-success-50 text-success-700",
-        neutral: "border-border bg-muted text-foreground",
+        info: "border-border text-primary-700",
+        danger: "border-border text-danger-700",
+        warning: "border-border text-warning-700",
+        success: "border-border text-success-700",
+        neutral: "border-border text-foreground",
       },
     },
     defaultVariants: { tone: "info" },

@@ -120,14 +120,14 @@ export default async function MaterialDetailPage({
           <span>| Trainer: {material.trainer.name}</span>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Badge size="sm" tone="primary" className="bg-card">
+          <Badge size="sm" tone="primary">
             {materialLevelLabels[material.level]}
           </Badge>
-          <Badge size="sm" tone="neutral" className="bg-card">
+          <Badge size="sm" tone="neutral">
             <BookOpenIcon aria-hidden="true" />
             Tanpa tugas
           </Badge>
-          <Badge size="sm" tone="neutral" className="bg-card">
+          <Badge size="sm" tone="neutral">
             <AwardIcon aria-hidden="true" />
             Tanpa sertifikat
           </Badge>

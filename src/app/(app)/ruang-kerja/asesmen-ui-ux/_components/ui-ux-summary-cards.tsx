@@ -119,7 +119,7 @@ export function UiUxSummaryCards({
               </span>
               {urgentCount !== null ? (
                 <>
-                  <div className="rounded-lg bg-danger-50 px-2.5 py-1.5 text-caption-strong text-danger-700">
+                  <div className="text-caption-strong text-danger-700">
                     • {urgentCount} Siswa Butuh Tindak Lanjut Cepat
                   </div>
                   {urgentNote && (

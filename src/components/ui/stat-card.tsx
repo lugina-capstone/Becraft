@@ -18,10 +18,10 @@ const toneVariants = cva(
 );
 
 const deltaTone = {
-  primary: "bg-success-50 text-success-700",
-  success: "bg-success-50 text-success-700",
-  warning: "bg-warning-50 text-warning-700",
-  neutral: "bg-muted text-label",
+  primary: "text-success-700",
+  success: "text-success-700",
+  warning: "text-warning-700",
+  neutral: "text-muted-foreground",
 } as const;
 
 type StatCardProps = VariantProps<typeof toneVariants> & {
@@ -72,12 +72,7 @@ function StatCard({
           {value}
         </p>
         {delta && (
-          <span
-            className={cn(
-              "rounded-full px-2.25 py-0.75 text-caption-strong",
-              deltaTone[t],
-            )}
-          >
+          <span className={cn("pb-1 text-caption-strong", deltaTone[t])}>
             {delta}
           </span>
         )}

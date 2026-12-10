@@ -20,13 +20,13 @@ type EventStatus = "upcoming" | "ongoing" | "finished";
 const STATUS: Record<EventStatus, { label: string; className: string }> = {
   upcoming: {
     label: "Belum dimulai",
-    className: "bg-primary-50 text-primary-600",
+    className: "text-primary-600",
   },
   ongoing: {
     label: "Berlangsung",
-    className: "bg-success-50 text-success-700",
+    className: "text-success-700",
   },
-  finished: { label: "Selesai", className: "bg-muted text-muted-foreground" },
+  finished: { label: "Selesai", className: "text-muted-foreground" },
 };
 
 /** Kartu acara di Jelajah, Beranda, dan Daftar Acara. Label "Tim" untuk acara tim. */
@@ -72,7 +72,7 @@ function EventCard({
         <div className="flex items-center gap-2.5">
           <p className="min-w-0 flex-1 truncate text-overline">{field}</p>
           {isTeam && (
-            <Badge tone="neutral" className="bg-card/70">
+            <Badge tone="neutral">
               <UsersIcon aria-hidden="true" />
               Tim
             </Badge>
@@ -92,12 +92,7 @@ function EventCard({
           <span className="truncate">{period}</span>
         </div>
         <div className="flex items-center gap-3">
-          <span
-            className={cn(
-              "rounded-sm px-2.5 py-1 text-caption-strong",
-              STATUS[status].className,
-            )}
-          >
+          <span className={cn("text-caption-strong", STATUS[status].className)}>
             {STATUS[status].label}
           </span>
           {joined ? (

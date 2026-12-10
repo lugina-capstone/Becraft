@@ -91,9 +91,7 @@ function AuthHeading({
 /** Label layar kecil di pojok kiri atas, mis. "Masuk akun". */
 function AuthTag({ children }: { children: React.ReactNode }) {
   return (
-    <span className="rounded-md bg-primary-50 px-2 py-1 text-caption-strong text-primary-500">
-      {children}
-    </span>
+    <span className="text-caption-strong text-primary-500">{children}</span>
   );
 }
 

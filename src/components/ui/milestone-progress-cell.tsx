@@ -63,10 +63,8 @@ function MilestoneProgressCell({
         <>
           <span
             className={cn(
-              "w-fit rounded-sm px-1.75 py-0.75 text-caption-strong",
-              isOverdueRevision
-                ? "bg-danger-50 text-danger-700"
-                : "bg-warning-100 text-warning-700",
+              "w-fit text-caption-strong",
+              isOverdueRevision ? "text-danger-700" : "text-warning-700",
             )}
           >
             {isOverdueRevision ? "Batas revisi lewat" : "Revisi"}

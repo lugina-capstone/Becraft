@@ -116,7 +116,7 @@ export default async function LearnPage({
         </div>
       </section>
       {material.status === "ARCHIVED" && (
-        <p className="flex items-start gap-2 rounded-xl bg-warning-50 p-3 text-small text-warning-700">
+        <p className="flex items-start gap-2 rounded-xl border border-border p-3 text-small text-warning-700">
           <InfoIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
           Materi ini sudah diarsipkan Trainer. Anda tetap bisa membacanya karena
           sudah mengikutinya.

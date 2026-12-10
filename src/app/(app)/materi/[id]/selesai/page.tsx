@@ -71,7 +71,7 @@ export default async function MaterialDonePage({
         </Link>{" "}
         / {material.title}
       </nav>
-      <section className="flex flex-col items-center gap-4 rounded-2xl border border-success-200 bg-success-50 px-5 py-8 text-center sm:px-10">
+      <section className="flex flex-col items-center gap-4 rounded-2xl border border-border bg-card px-5 py-8 text-center sm:px-10">
         <span className="flex size-14 items-center justify-center rounded-full bg-card text-success-600">
           <CircleCheckIcon aria-hidden="true" className="size-7" />
         </span>
