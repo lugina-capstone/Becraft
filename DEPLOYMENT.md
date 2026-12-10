@@ -24,17 +24,18 @@ VPS dan Caddy dipakai bersama. Jangan ubah konfigurasi host lain, firewall, atau
 
 ## Konfigurasi aplikasi
 
-Aplikasi berjalan dari `/opt/becraft`. Gunakan [`.env.example`](.env.example) sebagai daftar awal variabel. `.env` production hanya disimpan di server dan penyimpanan privat tim. Batasi izin baca file tersebut ke akun layanan (`600`).
+Aplikasi berjalan dari `/opt/becraft`. Gunakan [`.env.production.example`](.env.production.example) sebagai daftar variabel production. `.env` production hanya disimpan di server dan penyimpanan privat tim. Batasi izin baca file tersebut ke akun layanan (`600`).
 
-| Variabel                                   | Pengaturan                                                      |
-| ------------------------------------------ | --------------------------------------------------------------- |
-| `DATABASE_URL`                             | Database Becraft di PostgreSQL lokal dengan akun khusus Becraft |
-| `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`    | Origin HTTPS production dan secret unik lingkungan tersebut     |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | OAuth client untuk origin dan callback production               |
-| `S3_*`                                     | Endpoint R2 dan kredensial terbatas ke bucket aplikasi privat   |
-| `SMTP_*`, `EMAIL_FROM`                     | Resend SMTP dan alamat pengirim dari domain terverifikasi       |
-| `ADMIN_*`                                  | Pembuatan admin pertama, bukan cara mengganti password yang ada |
-| `DEMO_PASSWORD`                            | Kosong di production                                            |
+| Variabel                                    | Pengaturan                                                          |
+| ------------------------------------------- | ------------------------------------------------------------------- |
+| `DATABASE_URL`                              | Database Becraft di PostgreSQL lokal dengan akun khusus Becraft     |
+| `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`     | Origin HTTPS production dan secret unik lingkungan tersebut         |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`  | OAuth client untuk origin dan callback production                   |
+| `S3_*`                                      | Endpoint R2 dan kredensial terbatas ke bucket aplikasi privat       |
+| `SMTP_*`, `EMAIL_FROM`                      | Resend SMTP dan alamat pengirim dari domain terverifikasi           |
+| `ADMIN_*`                                   | Pembuatan admin pertama, bukan cara mengganti password yang ada     |
+| `DEMO_PASSWORD`                             | Kosong di production                                                |
+| `ANALYTICS_API_URL`, `ANALYTICS_JWT_SECRET` | Alamat layanan analitik dan secret JWT yang sama dengan layanan itu |
 
 Atur CORS bucket R2 agar origin production bisa melakukan unggah dan baca sesuai kebutuhan aplikasi (`GET`, `PUT`, `HEAD`; ekspos `ETag`). Jangan aktifkan akses publik pada bucket. Pastikan redirect URI Google persis `https://becraft.esalab.tech/api/auth/callback/google`.
 
@@ -80,7 +81,7 @@ Perintah dijalankan berurutan. Berhenti jika langkah instalasi, migrasi, atau bu
 
 ## Backup dan pemulihan
 
-Menurut runbook operasional, backup PostgreSQL berjalan setiap hari dan menyimpan hasilnya di VPS selama 14 hari. PIC memeriksa log backup dan listing arsip dengan `pg_restore --list`. Backup pada VPS yang sama tidak melindungi dari kehilangan VPS: siapkan salinan di luar host dan uji pemulihan ke database percobaan.
+Menurut runbook operasional, backup PostgreSQL berjalan setiap hari dan menyimpan hasilnya di VPS selama 14 hari. PIC memeriksa log backup dan listing arsip dengan `pg_restore --list`. Backup pada VPS yang sama tidak melindungi dari kehilangan VPS: siapkan salinan di luar host dan uji pemulihan ke database percobaan. Skrip, variabel, dan langkahnya ada di [`docs/deployment.md`](docs/deployment.md), bersama contoh unit systemd dan Caddyfile.
 
 Jika rilis bermasalah, cek log aplikasi terlebih dahulu dan koordinasikan rollback dengan PIC. Pastikan build lama kompatibel dengan skema database yang sudah terpasang. Restore database production bukan rollback rutin: tindakan itu menimpa data dan hanya dijalankan dengan persetujuan eksplisit serta backup kondisi terkini.
 

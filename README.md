@@ -322,7 +322,7 @@ Perintah `start` menjalankan hasil build lokal.
 
 ## Deployment
 
-Production berjalan di VPS: Node.js 22 langsung di server, PostgreSQL 17 di host yang sama, Cloudflare R2, Resend, dan Caddy sebagai reverse proxy HTTPS. Panduan lengkap (environment, deploy, rollback, backup, cek kesehatan) ada di [`docs/deployment.md`](docs/deployment.md).
+Production berjalan di VPS: Node.js 22 langsung di server, PostgreSQL 17 di host yang sama, Cloudflare R2, Resend, dan Caddy sebagai reverse proxy HTTPS. Runbook production ada di [`DEPLOYMENT.md`](DEPLOYMENT.md); rujukan skrip deploy, backup, cek kesehatan, serta contoh systemd dan Caddy ada di [`docs/deployment.md`](docs/deployment.md).
 
 - Contoh variabel production: `.env.production.example`. `BETTER_AUTH_SECRET` harus baru (`openssl rand -base64 32`) dan `DEMO_PASSWORD` kosong.
 - Rilis baru: `RESTART_CMD='...' ./scripts/deploy.sh`, yang menjalankan `npm ci`, `npm run db:deploy`, `npm run build`, restart, lalu memeriksa `GET /api/health`.

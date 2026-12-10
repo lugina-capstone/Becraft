@@ -1,48 +1,10 @@
-# Deployment production
+# Skrip deploy, backup, dan konfigurasi server
 
-Panduan ini mengikuti arsitektur yang sudah berjalan di VPS Hostinger. Nilai rahasia tidak pernah ditulis di repo; contoh variabel ada di `.env.production.example`.
-
-## Arsitektur
-
-```
-Internet ── HTTPS ──> Caddy (80/443) ──> Next.js, Node.js 22 (127.0.0.1:3000) ──> PostgreSQL 17 (localhost:5432)
-                                                │
-                                                ├──> Cloudflare R2, bucket becraft-production
-                                                └──> Resend (SMTP)
-```
-
-| Komponen       | Production                                        | Development lokal            |
-| -------------- | ------------------------------------------------- | ---------------------------- |
-| Aplikasi       | Node.js 22 langsung di VPS, `/opt/becraft`        | `npm run dev`                |
-| Database       | PostgreSQL 17 di host VPS, hanya listen localhost | PostgreSQL di `compose.yaml` |
-| Object storage | Cloudflare R2 (`becraft-production`, privat)      | SeaweedFS di `compose.yaml`  |
-| Email          | Resend lewat SMTP                                 | Mailpit di `compose.yaml`    |
-| Reverse proxy  | Caddy dengan HTTPS otomatis                       | tidak ada                    |
-| Domain         | `https://becraft.esalab.tech`                     | `http://localhost:3000`      |
-
-`compose.yaml` hanya untuk development. Production tidak memakai Docker untuk aplikasi maupun database.
-
-## Environment
-
-1. Salin `.env.production.example` menjadi `.env` di folder aplikasi, lalu isi nilai bertanda `<...>`.
-2. Batasi izin berkas: `chmod 600 .env`, pemilik user deploy.
-3. `DEMO_PASSWORD` dan `UI_UX_DRAFT_GRANTS` wajib kosong.
-4. Aplikasi menolak start bila ada variabel yang tidak valid atau `BETTER_AUTH_SECRET` masih nilai contoh.
-
-## Instalasi pertama
-
-```bash
-cd /opt/becraft
-npm ci
-npm run db:deploy
-npm run db:seed      # sekali saja, membuat Administrator pertama
-npm run build
-npm run start        # atau lewat process manager, lihat di bawah
-```
+Runbook production (arsitektur, variabel, rilis manual, pemantauan) ada di [`DEPLOYMENT.md`](../DEPLOYMENT.md). Halaman ini melengkapinya dengan rujukan skrip di `scripts/`, endpoint cek kesehatan, serta contoh konfigurasi systemd dan Caddy. Contoh variabel production ada di [`.env.production.example`](../.env.production.example); nilai rahasia tidak pernah ditulis di repo.
 
 ## Menjalankan aplikasi
 
-Aplikasi harus dijalankan oleh process manager agar hidup kembali setelah crash atau reboot. Contoh unit systemd (`/etc/systemd/system/becraft.service`); sesuaikan bila VPS memakai pm2 atau lainnya:
+Aplikasi dijalankan oleh layanan systemd `becraft`. Contoh unit (`/etc/systemd/system/becraft.service`) sebagai pembanding dengan yang terpasang di VPS:
 
 ```ini
 [Unit]
@@ -84,6 +46,8 @@ Bila domain nanti dialihkan lewat proxy Cloudflare, `{remote_host}` akan berisi 
 
 ## Deploy rilis baru
 
+`scripts/deploy.sh` mengotomatiskan urutan di bagian "Rilis manual" runbook. Pemeriksaan sebelum rilis di runbook (revisi yang disetujui, CI hijau, backup sebelum migrasi) tetap dilakukan PIC.
+
 ```bash
 cd /opt/becraft
 RESTART_CMD='sudo systemctl restart becraft' ./scripts/deploy.sh
@@ -93,7 +57,7 @@ Skrip berhenti di langkah pertama yang gagal. Urutannya: `git fetch` dan fast-fo
 
 | Variabel         | Default                            | Keterangan                    |
 | ---------------- | ---------------------------------- | ----------------------------- |
-| `RESTART_CMD`    | wajib diisi                        | Mis. `pm2 reload becraft`     |
+| `RESTART_CMD`    | wajib diisi                        | Perintah restart layanan      |
 | `APP_DIR`        | folder repo tempat skrip berada    | Folder aplikasi               |
 | `BRANCH`         | `main`                             | Branch yang di-deploy         |
 | `HEALTH_URL`     | `http://127.0.0.1:3000/api/health` | Alamat cek kesehatan          |
@@ -128,11 +92,11 @@ sudo systemctl restart becraft
 curl -fsS http://127.0.0.1:3000/api/health
 ```
 
-Rollback kode tidak membatalkan migrasi. Bila rilis yang dibatalkan membawa migrasi yang merusak data, pulihkan database dari backup terakhir (lihat bawah). Setelah masalah beres, kembali ke `main` dengan `git checkout main` sebelum deploy berikutnya.
+Koordinasikan rollback dengan PIC seperti di runbook. Rollback kode tidak membatalkan migrasi, dan restore database production hanya dengan persetujuan eksplisit. Setelah masalah beres, kembali ke `main` dengan `git checkout main` sebelum deploy berikutnya.
 
 ## Backup database
 
-`scripts/backup-db.sh` membuat `pg_dump` format custom (terkompresi), memeriksa berkasnya bisa dibaca, mengunggahnya ke bucket di luar VPS, lalu menghapus salinan lokal yang lebih tua dari masa retensi. Butuh `pg_dump` 17 dan AWS CLI di VPS.
+Backup harian yang sudah berjalan hanya menyimpan salinan di VPS. `scripts/backup-db.sh` menambah salinan di luar VPS: skrip ini membuat `pg_dump` format custom (terkompresi), memeriksa berkasnya bisa dibaca, mengunggahnya ke bucket di luar VPS, lalu menghapus salinan lokal yang lebih tua dari masa retensi. Butuh `pg_dump` 17 dan AWS CLI di VPS.
 
 Pakai bucket R2 terpisah (mis. `becraft-backup`) dengan token yang hanya berlaku untuk bucket itu, bukan bucket dan token aplikasi.
 
@@ -177,13 +141,3 @@ sudo -u postgres dropdb becraft_restore_test
 ```
 
 `scripts/restore-db.sh` menghapus schema `public` di database tujuan lalu mengisinya dari berkas backup dalam satu transaksi, sehingga tabel atau relasi dari migrasi yang lebih baru tidak tertinggal. Bila tujuannya sama dengan `DATABASE_URL` (dari environment atau `.env` aplikasi), skrip menolak kecuali `CONFIRM_RESTORE_PRODUCTION=ya`; hentikan aplikasi lebih dulu.
-
-## Checklist setelah deploy
-
-- [ ] `curl -fsS https://becraft.esalab.tech/api/health` membalas `{"status":"ok"}`.
-- [ ] Halaman masuk terbuka dan login berhasil.
-- [ ] Unggah dan unduh satu berkas berhasil (R2 dan CORS).
-- [ ] Email OTP atau reset kata sandi terkirim (Resend).
-- [ ] Log aplikasi tanpa error baru.
-- [ ] Port 3000 dan 5432 tidak terbuka dari luar VPS.
-- [ ] Backup malam terakhir ada di bucket backup.
