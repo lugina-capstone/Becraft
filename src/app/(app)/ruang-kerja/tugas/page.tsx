@@ -91,7 +91,7 @@ export default async function TasksPage({
   const tab = TABS.find((t) => t.value === param(sp, "tab"))?.value ?? "perlu";
   const q = param(sp, "q").trim().toLowerCase();
   const eventFilter = param(sp, "acara");
-  const orderFilter = param(sp, "milestone");
+  const requestedOrder = param(sp, "milestone");
   const now = new Date();
 
   // Acara pengajar lain hanya dimuat saat dipilih dari kelompok "Acara organisasi".
@@ -222,6 +222,11 @@ export default async function TasksPage({
     }
   }
 
+  const maxOrder = Math.max(0, ...events.map((e) => e.milestones.length));
+  // Filter milestone dari acara sebelumnya diabaikan bila acara terpilih tidak punya milestone itu.
+  const orderFilter =
+    requestedOrder && Number(requestedOrder) <= maxOrder ? requestedOrder : "";
+
   // Kartu ringkasan dan angka tab mengikuti acara, milestone, dan pencarian yang dipilih.
   const scoped = rows.filter(
     (r) =>
@@ -242,7 +247,6 @@ export default async function TasksPage({
     );
   const page = pageOf(sp);
   const visible = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-  const maxOrder = Math.max(0, ...events.map((e) => e.milestones.length));
   const timeLabel =
     tab === "sudah"
       ? "Dinilai"
