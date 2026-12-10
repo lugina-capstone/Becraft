@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import {
   CustomCertificateCanvas,
@@ -32,6 +32,8 @@ export default async function CertificateIssuedPage({
   const { number } = await params;
   const data = await loadCertificate(decodeURIComponent(number), user);
   if (!data) notFound();
+  // Halaman ini ucapan untuk penerima; pengajar memakai halaman sertifikat biasa.
+  if (!data.isOwner) redirect(`/sertifikat/${encodeURIComponent(data.number)}`);
   const customTemplate = await previewCustomTemplate(data);
 
   const backHref = data.isOwner

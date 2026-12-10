@@ -357,6 +357,14 @@ export default async function PortfolioEventDetailPage({
                       {latest.version}
                     </p>
                   )}
+                  {latest?.status === "GRADED" && latest.grade && (
+                    <p className="text-caption text-muted-foreground">
+                      Dinilai oleh{" "}
+                      <span className="text-caption-strong text-label">
+                        {latest.grade.grader?.name ?? event.creator.name}
+                      </span>
+                    </p>
+                  )}
                 </div>
 
                 {!latest ? (

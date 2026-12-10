@@ -1370,8 +1370,8 @@ function MilestoneState({
               Menunggu hasil pemeriksaan
             </h3>
             <p className="text-body text-muted-foreground">
-              Versi terbaru sudah diterima dan akan diperiksa oleh {creatorName}
-              . Hasil pemeriksaan dan permintaan perbaikan lanjutan akan muncul
+              Versi terbaru sudah diterima dan akan diperiksa oleh pengajar.
+              Hasil pemeriksaan dan permintaan perbaikan lanjutan akan muncul
               melalui notifikasi.
             </p>
           </div>
