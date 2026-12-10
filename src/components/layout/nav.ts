@@ -13,7 +13,6 @@ import {
   ListChecksIcon,
   PanelsTopLeftIcon,
   PenToolIcon,
-  Settings2Icon,
   ShieldCheckIcon,
   UserRoundIcon,
   UsersIcon,
@@ -36,10 +35,7 @@ const PESERTA_NAV: NavSection[] = [
   },
   {
     label: "Akun",
-    items: [
-      { label: "Profil", href: "/profil", icon: UserRoundIcon },
-      { label: "Pengaturan", href: "/pengaturan", icon: Settings2Icon },
-    ],
+    items: [{ label: "Profil", href: "/profil", icon: UserRoundIcon }],
   },
 ];
 

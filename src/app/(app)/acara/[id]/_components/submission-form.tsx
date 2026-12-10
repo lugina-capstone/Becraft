@@ -8,7 +8,6 @@ import {
   LinkIcon,
   RotateCcwIcon,
   SaveIcon,
-  SendIcon,
   Trash2Icon,
   XIcon,
 } from "lucide-react";
@@ -34,7 +33,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { FileItem } from "@/components/ui/file-item";
-import { IconBox } from "@/components/ui/icon-box";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { UploadItem } from "@/components/ui/upload-item";
@@ -572,7 +570,6 @@ export function SubmissionForm({
       <AlertDialog open={confirm} onOpenChange={setConfirm}>
         <AlertDialogContent className="sm:max-w-lg">
           <AlertDialogHeader>
-            <IconBox icon={SendIcon} tone="primary" size="lg" />
             <AlertDialogTitle className="text-display">
               {revision
                 ? `Kirim revisi milestone ${order}${nextVersion ? ` (versi ${nextVersion})` : ""}?`

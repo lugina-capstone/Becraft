@@ -3,7 +3,6 @@ import {
   CheckCircle2Icon,
   CircleDashedIcon,
   InfoIcon,
-  LockIcon,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -178,7 +177,6 @@ export default async function ParticipantDetailPage({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-h3 text-foreground">Ringkasan survei peserta</h2>
           <Badge tone="neutral" size="sm">
-            <LockIcon aria-hidden="true" />
             Hanya baca
           </Badge>
         </div>

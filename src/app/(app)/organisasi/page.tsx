@@ -1,14 +1,4 @@
-import {
-  ArrowRightIcon,
-  BookOpenIcon,
-  CalendarIcon,
-  ChevronRightIcon,
-  GraduationCapIcon,
-  IdCardIcon,
-  RotateCcwIcon,
-  ShieldCheckIcon,
-  UsersIcon,
-} from "lucide-react";
+import { ArrowRightIcon, ChevronRightIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -17,7 +7,6 @@ import { SectionCard } from "@/app/(app)/_components/section-card";
 import { ShareCodeButton } from "@/app/(app)/organisasi/_components/share-code-button";
 import { Alert } from "@/components/ui/alert";
 import { CopyButton } from "@/components/ui/copy-button";
-import { IconBox } from "@/components/ui/icon-box";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { UserRow } from "@/components/ui/user-row";
@@ -75,19 +64,16 @@ export default async function OrganizationHomePage() {
   const shortcuts = [
     {
       href: "/organisasi/profil",
-      icon: IdCardIcon,
       title: "Profil organisasi",
       detail: "Nama, jenis, kontak, dan logo",
     },
     {
       href: "/organisasi/anggota",
-      icon: ShieldCheckIcon,
       title: "Anggota & peran",
       detail: "Ubah peran dan jadikan admin",
     },
     {
       href: "/organisasi/anggota?tab=pengajuan",
-      icon: BookOpenIcon,
       title: "Pengajuan Trainer",
       detail:
         pendingTrainer > 0
@@ -96,7 +82,6 @@ export default async function OrganizationHomePage() {
     },
     {
       href: "/organisasi/profil#kode",
-      icon: RotateCcwIcon,
       title: "Buat ulang kode",
       detail: "Jika kode tersebar ke pihak lain",
     },
@@ -147,25 +132,21 @@ export default async function OrganizationHomePage() {
       </section>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          icon={UsersIcon}
           tone="primary"
           label="Anggota"
           value={formatNumber(memberCount)}
         />
         <StatCard
-          icon={ShieldCheckIcon}
           tone="primary"
           label="Admin"
           value={formatNumber(adminCount)}
         />
         <StatCard
-          icon={CalendarIcon}
           tone="warning"
           label="Acara aktif"
           value={formatNumber(activeEvents)}
         />
         <StatCard
-          icon={GraduationCapIcon}
           tone="success"
           label="Peserta terlibat"
           value={formatNumber(participants)}
@@ -214,7 +195,6 @@ export default async function OrganizationHomePage() {
                   href={item.href}
                   className="flex items-center gap-3 rounded-xl px-3 py-3 hover:bg-muted"
                 >
-                  <IconBox icon={item.icon} tone="primary" size="sm" />
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="text-body-medium text-foreground">
                       {item.title}

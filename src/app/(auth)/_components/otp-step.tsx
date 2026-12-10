@@ -1,6 +1,6 @@
 "use client";
 
-import { InfoIcon, MailCheckIcon } from "lucide-react";
+import { InfoIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import * as React from "react";
 
@@ -12,7 +12,6 @@ import {
 import { AuthHeading } from "@/components/layout/auth-panel";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { IconBox } from "@/components/ui/icon-box";
 import { OTP_LENGTH, OtpInput } from "@/components/ui/otp-input";
 import { formatCountdown } from "@/lib/format";
 import { OTP_RESEND_SECONDS, OTP_VALID_MINUTES } from "@/lib/otp";
@@ -88,7 +87,6 @@ function OtpStep({
       }}
     >
       <AuthHeading
-        icon={<IconBox icon={MailCheckIcon} tone="primary" size="lg" />}
         title="Verifikasi alamat email Anda"
         description={
           <>

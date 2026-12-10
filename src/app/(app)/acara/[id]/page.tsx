@@ -5,17 +5,13 @@ import {
   BookOpenIcon,
   CalendarClockIcon,
   CheckCircle2Icon,
-  CircleXIcon,
-  ClipboardListIcon,
   ClockIcon,
   DownloadIcon,
   ExternalLinkIcon,
   LayersIcon,
   LinkIcon,
   LockKeyholeIcon,
-  PaperclipIcon,
   PauseCircleIcon,
-  RotateCcwIcon,
   UploadIcon,
 } from "lucide-react";
 import type { Metadata } from "next";
@@ -320,7 +316,6 @@ export default async function WorkspacePage({
       {tab === "materi" ? (
         <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
           <div className="flex items-start gap-3">
-            <IconBox icon={PaperclipIcon} tone="primary" size="sm" />
             <div className="flex flex-col gap-0.5">
               <h2 className="text-h3 text-foreground">
                 Materi pendukung dari Trainer
@@ -942,7 +937,6 @@ export default async function WorkspacePage({
                     </Badge>
                   ) : current.latest ? (
                     <Badge tone="warning" className="w-fit">
-                      <ClipboardListIcon aria-hidden="true" />
                       Belum diisi
                     </Badge>
                   ) : (
@@ -1058,7 +1052,6 @@ export default async function WorkspacePage({
                   </section>
                   {event.certificateEnabled && (
                     <section className="flex flex-col gap-3 rounded-xl border border-danger-200 bg-card p-5">
-                      <IconBox icon={CircleXIcon} tone="danger" size="md" />
                       <h2 className="text-h3 text-foreground">
                         Sertifikat tidak terbit
                       </h2>
@@ -1195,7 +1188,6 @@ function MilestoneState({
             </p>
           </div>
           <Badge tone={m.revisionOverdue ? "danger" : "warning"}>
-            <RotateCcwIcon aria-hidden="true" />
             {m.revisionOverdue ? "Batas revisi terlewat" : "Revisi"}
           </Badge>
         </div>
@@ -1351,9 +1343,6 @@ function MilestoneState({
       return (
         <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 sm:p-6">
           <div className="flex items-center gap-3.5">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-success-100 text-success-600">
-              <CheckCircle2Icon aria-hidden="true" className="size-5" />
-            </span>
             <div className="flex flex-col gap-0.5">
               <h2 className="text-display text-foreground">
                 Revisi berhasil dikirim

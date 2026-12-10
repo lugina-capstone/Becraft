@@ -1,10 +1,4 @@
-import {
-  ArrowUpRightIcon,
-  CalendarIcon,
-  ClipboardCheckIcon,
-  PlusIcon,
-  UsersIcon,
-} from "lucide-react";
+import { ArrowUpRightIcon, PlusIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -120,7 +114,6 @@ export default async function RuangKerjaPage() {
       </section>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard
-          icon={CalendarIcon}
           label="Acara aktif"
           value={published}
           delta={
@@ -130,13 +123,11 @@ export default async function RuangKerjaPage() {
           }
         />
         <StatCard
-          icon={UsersIcon}
           label="Peserta aktif"
           value={activeParticipants}
           tone="success"
         />
         <StatCard
-          icon={ClipboardCheckIcon}
           label="Perlu dinilai"
           value={pendingReview}
           delta={

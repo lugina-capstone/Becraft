@@ -1,9 +1,3 @@
-import {
-  BanIcon,
-  Building2Icon,
-  CircleCheckIcon,
-  UsersIcon,
-} from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -118,25 +112,17 @@ export default async function ManageOrganizationsPage({
       />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          icon={Building2Icon}
           tone="primary"
           label="Total organisasi"
           value={formatNumber(all)}
         />
+        <StatCard tone="success" label="Aktif" value={formatNumber(active)} />
         <StatCard
-          icon={CircleCheckIcon}
-          tone="success"
-          label="Aktif"
-          value={formatNumber(active)}
-        />
-        <StatCard
-          icon={BanIcon}
           tone="neutral"
           label="Nonaktif"
           value={formatNumber(disabled)}
         />
         <StatCard
-          icon={UsersIcon}
           tone="primary"
           label="Anggota organisasi"
           value={formatNumber(members)}
@@ -178,7 +164,6 @@ export default async function ManageOrganizationsPage({
         </FilterBar>
         {organizations.length === 0 ? (
           <EmptyState
-            icon={Building2Icon}
             title="Tidak ada organisasi"
             description="Organisasi yang cocok dengan filter akan tampil di sini."
             className="border-0"

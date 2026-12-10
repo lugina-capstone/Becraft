@@ -1,7 +1,6 @@
 import {
   ArrowRightIcon,
   CalendarClockIcon,
-  CircleCheckIcon,
   ClipboardCheckIcon,
   CompassIcon,
   EyeIcon,
@@ -51,9 +50,6 @@ export default async function EventPublishedPage({
 
       <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-6 py-4">
         <div className="flex flex-col items-center gap-3 text-center">
-          <span className="flex size-16 items-center justify-center rounded-full bg-success-50 text-success-600">
-            <CircleCheckIcon aria-hidden="true" className="size-8" />
-          </span>
           <p className="text-overline text-primary-500 uppercase">
             Siap menjadi ruang berkarya
           </p>

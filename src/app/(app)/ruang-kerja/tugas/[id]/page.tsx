@@ -1,9 +1,4 @@
-import {
-  ArrowUpRightIcon,
-  ClipboardCheckIcon,
-  MessageSquareWarningIcon,
-  UsersIcon,
-} from "lucide-react";
+import { ArrowUpRightIcon } from "lucide-react";
 import type { Metadata } from "next";
 import { roleLabels } from "@/lib/rbac";
 import Link from "next/link";
@@ -438,7 +433,6 @@ export default async function ProgressPage({
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <StatCard
-          icon={UsersIcon}
           tone="neutral"
           label="Peserta terdaftar"
           value={rows.length}
@@ -451,14 +445,12 @@ export default async function ProgressPage({
           }
         />
         <StatCard
-          icon={ClipboardCheckIcon}
           tone={ungraded > 0 ? "warning" : "neutral"}
           label="Tugas belum dinilai"
           value={ungraded}
           delta="Termasuk revisi terbaru dan revisi lewat batas"
         />
         <StatCard
-          icon={MessageSquareWarningIcon}
           tone={revisions > 0 ? "warning" : "neutral"}
           label="Tugas berstatus revisi"
           value={revisions}

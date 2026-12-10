@@ -1,14 +1,10 @@
 import {
   ArrowUpRightIcon,
-  BookOpenIcon,
   CalendarIcon,
-  CalendarPlusIcon,
   CircleCheckIcon,
-  ClipboardCheckIcon,
   ClockIcon,
   PlusIcon,
   UploadIcon,
-  UsersIcon,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -17,7 +13,6 @@ import { PhaseBadge } from "@/app/(app)/jelajah/_components/phase-badge";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { IconBox } from "@/components/ui/icon-box";
 import { Progress } from "@/components/ui/progress";
 import { StatCard } from "@/components/ui/stat-card";
 import { db } from "@/lib/db";
@@ -27,8 +22,6 @@ import { countPendingReview } from "@/lib/review-queue";
 import { ROLE_NOTICE_TYPES, trainerRoleNotice } from "@/lib/trainer-welcome";
 
 const linkClass = "flex items-center gap-1 text-small-strong text-primary-600";
-
-const EVENT_TONES = ["blue", "sage", "peach"] as const;
 
 const ACTIVITY_LIMIT = 5;
 const activitySelect = {
@@ -187,31 +180,20 @@ export async function TrainerHome({
       </section>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="Acara aktif" value={activeEvents} />
         <StatCard
-          icon={CalendarIcon}
-          label="Acara aktif"
-          value={activeEvents}
-        />
-        <StatCard
-          icon={BookOpenIcon}
           label="Materi terbit"
           value={publishedMaterials}
           delta={draftMaterials ? `${draftMaterials} draf` : undefined}
           tone="neutral"
         />
         <StatCard
-          icon={UsersIcon}
           label="Peserta materi"
           value={learners}
           delta={newLearners ? `+${newLearners} minggu ini` : undefined}
           tone="success"
         />
-        <StatCard
-          icon={ClipboardCheckIcon}
-          label="Perlu dinilai"
-          value={pendingReview}
-          tone="warning"
-        />
+        <StatCard label="Perlu dinilai" value={pendingReview} tone="warning" />
       </div>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
@@ -230,13 +212,12 @@ export async function TrainerHome({
           </div>
           {events.length === 0 ? (
             <EmptyState
-              icon={CalendarPlusIcon}
               title="Belum ada acara terbit"
               description="Buat acara pertama Anda untuk mulai menilai karya peserta."
             />
           ) : (
             <ul className="flex flex-col gap-3">
-              {events.map((e, i) => {
+              {events.map((e) => {
                 const done = e.milestones.reduce(
                   (s, m) => s + m.submissions.length,
                   0,
@@ -254,11 +235,6 @@ export async function TrainerHome({
                     key={e.id}
                     className="flex flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row sm:items-center sm:justify-between"
                   >
-                    <IconBox
-                      icon={CalendarIcon}
-                      tone={EVENT_TONES[i % EVENT_TONES.length]}
-                      className="hidden sm:flex"
-                    />
                     <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                       <Link
                         href={`/ruang-kerja/tugas/${e.id}`}
@@ -407,24 +383,18 @@ export async function TrainerHome({
 const WELCOME_CARDS = [
   {
     href: "/ruang-kerja/acara",
-    icon: CalendarIcon,
-    tone: "blue",
     title: "Acara",
     body: "Buat acara, milestone, rubrik, dan sertifikat — sama seperti Guru/Asesor.",
     fresh: false,
   },
   {
     href: "/ruang-kerja/tugas",
-    icon: ClipboardCheckIcon,
-    tone: "peach",
     title: "Penilaian",
     body: "Pantau progres, beri nilai, dan minta revisi peserta.",
     fresh: false,
   },
   {
     href: "/ruang-kerja/materi",
-    icon: BookOpenIcon,
-    tone: "sage",
     title: "Materi",
     body: "Unggah materi mandiri tanpa milestone; lampirkan ke acara bila perlu.",
     fresh: true,
@@ -499,7 +469,6 @@ function TrainerWelcome({
               className="flex h-full flex-col gap-3 rounded-2xl border border-border bg-card p-5 transition-colors hover:border-primary-200"
             >
               <span className="flex items-start justify-between gap-2">
-                <IconBox icon={card.icon} tone={card.tone} />
                 <Badge tone={card.fresh ? "success" : "neutral"}>
                   {card.fresh ? "Baru" : "Tetap"}
                 </Badge>

@@ -1,11 +1,8 @@
 import {
   ArrowUpRightIcon,
-  CalendarIcon,
   CircleCheckIcon,
-  ClockIcon,
   CompassIcon,
   HistoryIcon,
-  LayersIcon,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -13,7 +10,6 @@ import { redirect } from "next/navigation";
 
 import { Alert } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
-import { IconBox } from "@/components/ui/icon-box";
 import { MaterialCard } from "@/components/ui/material-card";
 import { Progress } from "@/components/ui/progress";
 import { formatDate } from "@/lib/format";
@@ -92,20 +88,14 @@ export default async function MaterialDonePage({
         <div className="grid w-full max-w-2xl grid-cols-1 gap-3 sm:grid-cols-3">
           {[
             {
-              icon: LayersIcon,
-              tone: "blue" as const,
               value: `${material.sections.length} / ${material.sections.length}`,
               label: "Bagian selesai",
             },
             {
-              icon: ClockIcon,
-              tone: "peach" as const,
               value: formatDuration(minutes),
               label: "Waktu belajar",
             },
             {
-              icon: CalendarIcon,
-              tone: "sage" as const,
               value: formatDate(enrollment.completedAt),
               label: "Diselesaikan",
             },
@@ -114,7 +104,6 @@ export default async function MaterialDonePage({
               key={s.label}
               className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3.5 text-left"
             >
-              <IconBox icon={s.icon} tone={s.tone} size="md" />
               <span className="flex flex-col">
                 <span className="text-h3 text-foreground">{s.value}</span>
                 <span className="text-caption text-muted-foreground">

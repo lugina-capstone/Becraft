@@ -18,7 +18,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { IconBox } from "@/components/ui/icon-box";
 
 /** Kartu Kode organisasi: salin, bagikan, dan buat ulang (kode lama langsung tidak berlaku). */
 function CodeCard({
@@ -77,7 +76,6 @@ function CodeCard({
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent showCloseButton={false} className="sm:max-w-md">
           <DialogHeader>
-            <IconBox icon={RotateCcwIcon} tone="warning" size="md" />
             <DialogTitle>Buat ulang kode organisasi?</DialogTitle>
             <DialogDescription>
               Kode lama langsung tidak berlaku. Orang yang belum bergabung harus

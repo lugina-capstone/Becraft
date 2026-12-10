@@ -1,13 +1,7 @@
 "use client";
 
 import * as React from "react";
-import {
-  CircleXIcon,
-  DatabaseIcon,
-  DownloadIcon,
-  ShieldCheckIcon,
-  Trash2Icon,
-} from "lucide-react";
+import { DownloadIcon, ShieldCheckIcon, Trash2Icon } from "lucide-react";
 
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -19,7 +13,6 @@ import {
   SkeletonStatGrid,
   SkeletonTable,
 } from "@/components/ui/skeleton-patterns";
-import { cn } from "@/lib/utils";
 
 import {
   analyzeTechnostressFile,
@@ -501,9 +494,6 @@ export function TechnostressDashboard() {
       ) : parseError ? (
         <Card className="border-danger-200">
           <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
-            <span className="flex size-12 items-center justify-center rounded-xl bg-danger-50 text-danger-600">
-              <CircleXIcon aria-hidden="true" className="size-6" />
-            </span>
             <div className="flex max-w-md flex-col gap-1">
               <p className="text-h3 text-foreground">
                 Gagal Memuat Data Technostress
@@ -519,7 +509,6 @@ export function TechnostressDashboard() {
         </Card>
       ) : !analysis ? (
         <EmptyState
-          icon={DatabaseIcon}
           title="Belum ada data technostress"
           description="Unggah file survei CSV/Excel atau pilih riwayat upload tersimpan untuk mulai menganalisis technostress siswa."
         />

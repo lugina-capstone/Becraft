@@ -35,7 +35,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { IconBox } from "@/components/ui/icon-box";
 import { MenuItem } from "@/components/ui/menu-item";
 import type { MaterialStatus } from "@/generated/prisma/enums";
 
@@ -91,7 +90,6 @@ function useMaterialActions({
         {dialog === "archive" && (
           <>
             <DialogHeader>
-              <IconBox icon={ArchiveIcon} tone="warning" size="md" />
               <DialogTitle>Arsipkan “{title}”?</DialogTitle>
               <DialogDescription>
                 Materi tidak tampil di Jelajah dan tidak bisa diikuti lagi.
@@ -125,7 +123,6 @@ function useMaterialActions({
         {dialog === "delete" && (
           <>
             <DialogHeader>
-              <IconBox icon={Trash2Icon} tone="danger" size="md" />
               <DialogTitle>Hapus “{title}”?</DialogTitle>
               <DialogDescription>
                 Materi dan seluruh bagiannya dihapus permanen.
@@ -145,7 +142,6 @@ function useMaterialActions({
         {dialog === "blocked" && (
           <>
             <DialogHeader>
-              <IconBox icon={Trash2Icon} tone="danger" size="md" />
               <DialogTitle>Materi tidak dapat dihapus</DialogTitle>
               <DialogDescription>
                 {title} sudah di-enroll {learners} peserta.

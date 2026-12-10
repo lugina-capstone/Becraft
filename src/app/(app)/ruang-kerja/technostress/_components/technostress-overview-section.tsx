@@ -4,12 +4,8 @@ import * as React from "react";
 import {
   BarChart3Icon,
   ClipboardListIcon,
-  FrownIcon,
   LineChartIcon,
-  MehIcon,
   ScatterChartIcon,
-  SmileIcon,
-  UsersIcon,
 } from "lucide-react";
 
 import { Alert } from "@/components/ui/alert";
@@ -128,7 +124,6 @@ export function TechnostressOverviewSection({
         {canRenderChart && (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
-              icon={UsersIcon}
               label="Total Responden"
               value={total}
               delta={
@@ -140,21 +135,18 @@ export function TechnostressOverviewSection({
               tone="primary"
             />
             <StatCard
-              icon={FrownIcon}
               label="Stres Tinggi"
               value={highCount}
               delta={`${formatPct(highCount)} · Skala 4–5`}
               tone="warning"
             />
             <StatCard
-              icon={MehIcon}
               label="Stres Sedang"
               value={medCount}
               delta={`${formatPct(medCount)} · Skala 3`}
               tone="neutral"
             />
             <StatCard
-              icon={SmileIcon}
               label="Stres Rendah"
               value={lowCount}
               delta={`${formatPct(lowCount)} · Skala 1–2`}

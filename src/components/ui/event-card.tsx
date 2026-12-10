@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { CalendarDaysIcon, CircleCheckIcon, UsersIcon } from "lucide-react";
+import { CalendarDaysIcon, CircleCheckIcon } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { OrgLogo } from "@/components/ui/org-logo";
@@ -71,12 +71,7 @@ function EventCard({
       >
         <div className="flex items-center gap-2.5">
           <p className="min-w-0 flex-1 truncate text-overline">{field}</p>
-          {isTeam && (
-            <Badge tone="neutral">
-              <UsersIcon aria-hidden="true" />
-              Tim
-            </Badge>
-          )}
+          {isTeam && <Badge tone="neutral">Tim</Badge>}
         </div>
         <h3 className="line-clamp-2 text-display">{title}</h3>
       </div>

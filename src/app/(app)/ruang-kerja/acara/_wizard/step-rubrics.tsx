@@ -1,6 +1,6 @@
 "use client";
 
-import { ClipboardListIcon, PlusIcon } from "lucide-react";
+import { PlusIcon } from "lucide-react";
 import * as React from "react";
 
 import { SectionCard } from "@/app/(app)/_components/section-card";
@@ -104,7 +104,6 @@ function StepRubrics({
         </ChoiceChipGroup>
         {filtered.length === 0 ? (
           <EmptyState
-            icon={ClipboardListIcon}
             title="Rubrik tidak ditemukan"
             description="Ubah filter atau buat rubrik baru."
           />

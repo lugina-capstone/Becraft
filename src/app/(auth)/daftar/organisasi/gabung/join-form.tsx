@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRightIcon, CircleCheckIcon, KeyRoundIcon } from "lucide-react";
+import { ArrowRightIcon, KeyRoundIcon } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
 import { toast } from "sonner";
@@ -55,10 +55,7 @@ function OrganizationPreview({
           Anda akan bergabung sebagai anggota organisasi ini.
         </p>
       </div>
-      <Badge tone="success">
-        <CircleCheckIcon aria-hidden="true" />
-        Kode valid
-      </Badge>
+      <Badge tone="success">Kode valid</Badge>
     </div>
   );
 }

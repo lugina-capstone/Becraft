@@ -16,7 +16,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { FormField } from "@/components/ui/form-field";
-import { IconBox } from "@/components/ui/icon-box";
 import {
   Select,
   SelectContent,
@@ -77,7 +76,6 @@ function EventActions({
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent showCloseButton={false} className="sm:max-w-md">
           <DialogHeader>
-            <IconBox icon={RefreshCwIcon} tone="neutral" size="md" />
             <DialogTitle>Alihkan pengelola acara</DialogTitle>
             <DialogDescription>
               Pengelola baru mengatur {event.title}, termasuk tugas dan

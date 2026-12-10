@@ -1,11 +1,4 @@
-import {
-  AwardIcon,
-  CheckCircle2Icon,
-  ClockIcon,
-  DownloadIcon,
-  UsersIcon,
-  XCircleIcon,
-} from "lucide-react";
+import { AwardIcon, DownloadIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -105,22 +98,10 @@ export default async function RecapPage({
         </a>
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard icon={UsersIcon} label="Total peserta" value={rows.length} />
-        <StatCard
-          icon={CheckCircle2Icon}
-          label="Mencapai KKM"
-          value={count("lulus")}
-        />
-        <StatCard
-          icon={XCircleIcon}
-          label="Di bawah KKM"
-          value={count("bawah")}
-        />
-        <StatCard
-          icon={ClockIcon}
-          label="Belum lengkap"
-          value={count("belum")}
-        />
+        <StatCard label="Total peserta" value={rows.length} />
+        <StatCard label="Mencapai KKM" value={count("lulus")} />
+        <StatCard label="Di bawah KKM" value={count("bawah")} />
+        <StatCard label="Belum lengkap" value={count("belum")} />
       </div>
       <SectionCard
         title="Hasil akhir peserta"

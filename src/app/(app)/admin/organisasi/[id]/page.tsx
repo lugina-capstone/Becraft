@@ -1,10 +1,4 @@
-import {
-  ArrowRightIcon,
-  CalendarIcon,
-  GraduationCapIcon,
-  ShieldCheckIcon,
-  UsersIcon,
-} from "lucide-react";
+import { ArrowRightIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -148,25 +142,21 @@ export default async function OrganizationDetailPage({
       </header>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          icon={UsersIcon}
           tone="primary"
           label="Anggota"
           value={formatNumber(memberCount)}
         />
         <StatCard
-          icon={ShieldCheckIcon}
           tone="primary"
           label="Admin"
           value={formatNumber(adminCount)}
         />
         <StatCard
-          icon={CalendarIcon}
           tone="warning"
           label="Acara aktif"
           value={formatNumber(activeEvents)}
         />
         <StatCard
-          icon={GraduationCapIcon}
           tone="success"
           label="Peserta terlibat"
           value={formatNumber(participants)}

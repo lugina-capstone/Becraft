@@ -1,12 +1,4 @@
-import {
-  ArrowUpRightIcon,
-  CalendarClockIcon,
-  CheckCircle2Icon,
-  ClipboardCheckIcon,
-  HourglassIcon,
-  InfoIcon,
-  RotateCcwIcon,
-} from "lucide-react";
+import { ArrowUpRightIcon, InfoIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -279,26 +271,10 @@ export default async function TasksPage({
         description="Semua pengumpulan tugas dari acara Anda yang perlu ditindaklanjuti, tanpa membuka acara satu per satu. Pilih Acara organisasi di filter acara untuk menilai acara pengajar lain."
       />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
-          icon={ClipboardCheckIcon}
-          label="Perlu dinilai"
-          value={counts.perlu - revisionsIn}
-        />
-        <StatCard
-          icon={RotateCcwIcon}
-          label="Revisi masuk"
-          value={revisionsIn}
-        />
-        <StatCard
-          icon={HourglassIcon}
-          label="Menunggu revisi peserta"
-          value={counts.menunggu}
-        />
-        <StatCard
-          icon={CalendarClockIcon}
-          label="Belum mengumpulkan"
-          value={counts.belum}
-        />
+        <StatCard label="Perlu dinilai" value={counts.perlu - revisionsIn} />
+        <StatCard label="Revisi masuk" value={revisionsIn} />
+        <StatCard label="Menunggu revisi peserta" value={counts.menunggu} />
+        <StatCard label="Belum mengumpulkan" value={counts.belum} />
       </div>
 
       <SectionCard>
@@ -374,7 +350,6 @@ export default async function TasksPage({
         {visible.length === 0 ? (
           tab === "perlu" && !hasFilter ? (
             <EmptyState
-              icon={CheckCircle2Icon}
               title="Semua tugas sudah dinilai"
               description="Tidak ada pengumpulan yang menunggu penilaian. Pengumpulan baru dan revisi yang masuk akan muncul di sini."
               className="border-0 py-12"
@@ -391,7 +366,6 @@ export default async function TasksPage({
             />
           ) : (
             <EmptyState
-              icon={ClipboardCheckIcon}
               title={
                 hasFilter
                   ? "Tidak ada tugas yang cocok"

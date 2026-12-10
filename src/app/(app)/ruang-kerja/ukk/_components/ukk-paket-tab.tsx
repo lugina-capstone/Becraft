@@ -1,7 +1,5 @@
 "use client";
 
-import { LayersIcon } from "lucide-react";
-
 import {
   Card,
   CardContent,
@@ -53,7 +51,6 @@ export function UkkPaketTab({
     return (
       <div className={cn("lg:col-span-2", className)}>
         <EmptyState
-          icon={LayersIcon}
           title="Belum ada kolom paket soal"
           description="Tambahkan kolom 'paket' pada data UKK untuk membandingkan nilai antar paket soal."
         />

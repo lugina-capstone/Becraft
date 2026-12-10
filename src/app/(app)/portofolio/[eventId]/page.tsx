@@ -4,7 +4,6 @@ import {
   CheckIcon,
   ChevronDownIcon,
   CircleCheckIcon,
-  CircleXIcon,
   ClipboardCheckIcon,
   ClockIcon,
   DownloadIcon,
@@ -795,7 +794,6 @@ export default async function PortfolioEventDetailPage({
                 </section>
               ) : allGraded && belowKkm && event.certificateEnabled ? (
                 <section className="flex flex-col gap-3 rounded-xl border border-danger-200 bg-card p-5">
-                  <IconBox icon={CircleXIcon} tone="danger" size="md" />
                   <h3 className="text-h3 text-foreground">
                     Sertifikat tidak terbit
                   </h3>

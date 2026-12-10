@@ -1,4 +1,4 @@
-import { ArrowLeftIcon, HistoryIcon, LockIcon } from "lucide-react";
+import { ArrowLeftIcon, HistoryIcon } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -137,7 +137,6 @@ export default async function WorkDetailPage({
           </p>
         </div>
         <Badge tone="neutral" className="w-fit shrink-0">
-          <LockIcon aria-hidden="true" />
           Hanya baca
         </Badge>
       </div>
