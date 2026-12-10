@@ -37,6 +37,8 @@ const schema = z
     SMTP_USER: optional,
     SMTP_PASSWORD: optional,
     EMAIL_FROM: z.string().min(1),
+    ANALYTICS_API_URL: z.url().default("http://localhost:8000"),
+    ANALYTICS_JWT_SECRET: optional,
   })
   .refine(
     (env) =>
