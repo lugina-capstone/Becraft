@@ -41,11 +41,19 @@ export async function eventPurgeSummary(eventId: string) {
 export async function purgeEvent(input: {
   organizationId: string;
   eventId: string;
+  /** Judul yang dikonfirmasi admin; perubahan judul setelah konfirmasi membatalkan penghapusan. */
+  title: string;
   actorId: string;
 }) {
-  const { organizationId, eventId, actorId } = input;
+  const { organizationId, title, actorId } = input;
+  const target = {
+    id: input.eventId,
+    organizationId,
+    title,
+    status: { not: "DRAFT" as const },
+  };
   const event = await db.event.findFirst({
-    where: { id: eventId, organizationId, status: { not: "DRAFT" } },
+    where: target,
     select: {
       id: true,
       title: true,
@@ -55,6 +63,7 @@ export async function purgeEvent(input: {
     },
   });
   if (!event) return null;
+  const eventId = event.id;
   const summary = await eventPurgeSummary(eventId);
   const files = await db.file.findMany({
     where: {
@@ -83,7 +92,7 @@ export async function purgeEvent(input: {
 
   const deleted = await db.$transaction(async (tx) => {
     const { count } = await tx.event.deleteMany({
-      where: { id: eventId, organizationId },
+      where: { ...target, id: eventId },
     });
     if (count === 0) return false;
     if (customTemplate) {
@@ -133,14 +142,23 @@ export async function materialPurgeSummary(materialId: string) {
 export async function purgeMaterial(input: {
   organizationId: string;
   materialId: string;
+  /** Judul yang dikonfirmasi admin; perubahan judul setelah konfirmasi membatalkan penghapusan. */
+  title: string;
   actorId: string;
 }) {
-  const { organizationId, materialId, actorId } = input;
+  const { organizationId, title, actorId } = input;
+  const target = {
+    id: input.materialId,
+    organizationId,
+    title,
+    status: { not: "DRAFT" as const },
+  };
   const material = await db.material.findFirst({
-    where: { id: materialId, organizationId, status: { not: "DRAFT" } },
+    where: target,
     select: { id: true, title: true, trainerId: true },
   });
   if (!material) return null;
+  const materialId = material.id;
   const summary = await materialPurgeSummary(materialId);
   const files = await db.file.findMany({
     where: { materialSection: { materialId } },
@@ -148,7 +166,7 @@ export async function purgeMaterial(input: {
   });
   const deleted = await db.$transaction(async (tx) => {
     const { count } = await tx.material.deleteMany({
-      where: { id: materialId, organizationId },
+      where: { ...target, id: materialId },
     });
     if (count === 0) return false;
     await tx.file.deleteMany({ where: { id: { in: files.map((f) => f.id) } } });

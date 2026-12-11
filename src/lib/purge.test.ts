@@ -39,7 +39,12 @@ import { purgeEvent, purgeMaterial } from "@/lib/purge";
 beforeEach(() => vi.clearAllMocks());
 
 describe("purgeEvent", () => {
-  const input = { organizationId: "org", eventId: "ev", actorId: "admin" };
+  const input = {
+    organizationId: "org",
+    eventId: "ev",
+    title: "Lomba Desain",
+    actorId: "admin",
+  };
 
   it("tidak menghapus acara organisasi lain atau draf", async () => {
     mocks.db.event.findFirst.mockResolvedValue(null);
@@ -47,6 +52,7 @@ describe("purgeEvent", () => {
     expect(mocks.db.event.findFirst.mock.calls[0]?.[0].where).toEqual({
       id: "ev",
       organizationId: "org",
+      title: "Lomba Desain",
       status: { not: "DRAFT" },
     });
     expect(mocks.db.$transaction).not.toHaveBeenCalled();
@@ -70,6 +76,8 @@ describe("purgeEvent", () => {
     expect(mocks.tx.event.deleteMany.mock.calls[0]?.[0].where).toEqual({
       id: "ev",
       organizationId: "org",
+      title: "Lomba Desain",
+      status: { not: "DRAFT" },
     });
     expect(mocks.tx.file.deleteMany.mock.calls[0]?.[0].where).toEqual({
       id: { in: ["f1", "f2"] },
@@ -121,7 +129,12 @@ describe("purgeEvent", () => {
 });
 
 describe("purgeMaterial", () => {
-  const input = { organizationId: "org", materialId: "mat", actorId: "admin" };
+  const input = {
+    organizationId: "org",
+    materialId: "mat",
+    title: "Dasar Figma",
+    actorId: "admin",
+  };
 
   it("tidak menghapus materi organisasi lain atau draf", async () => {
     mocks.db.material.findFirst.mockResolvedValue(null);

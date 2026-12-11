@@ -633,6 +633,8 @@ export async function purgeEventAction(
 ): Promise<OrgActionState> {
   const { user, organizationId } =
     await requireOrganizationAdmin("member:manage");
+  if (typeof eventId !== "string" || typeof confirmTitle !== "string")
+    return { error: "Acara tidak ditemukan." };
   const event = await db.event.findFirst({
     where: { id: eventId, organizationId, status: { not: "DRAFT" } },
     select: { title: true },
@@ -643,6 +645,7 @@ export async function purgeEventAction(
   const purged = await purgeEvent({
     organizationId,
     eventId,
+    title: event.title,
     actorId: user.id,
   });
   if (!purged) return { error: "Acara tidak ditemukan." };
@@ -657,6 +660,8 @@ export async function purgeMaterialAction(
 ): Promise<OrgActionState> {
   const { user, organizationId } =
     await requireOrganizationAdmin("member:manage");
+  if (typeof materialId !== "string" || typeof confirmTitle !== "string")
+    return { error: "Materi tidak ditemukan." };
   const material = await db.material.findFirst({
     where: { id: materialId, organizationId, status: { not: "DRAFT" } },
     select: { title: true },
@@ -667,6 +672,7 @@ export async function purgeMaterialAction(
   const purged = await purgeMaterial({
     organizationId,
     materialId,
+    title: material.title,
     actorId: user.id,
   });
   if (!purged) return { error: "Materi tidak ditemukan." };
@@ -680,6 +686,7 @@ export async function purgeSummaryAction(
   id: string,
 ): Promise<{ lines?: string[]; error?: string }> {
   const { organizationId } = await requireOrganizationAdmin("member:manage");
+  if (typeof id !== "string") return { error: "Data tidak ditemukan." };
   const where = { id, organizationId, status: { not: "DRAFT" as const } };
   if (kind === "event") {
     if (!(await db.event.count({ where })))

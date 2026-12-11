@@ -191,6 +191,7 @@ describe("purgeEventAction", () => {
     expect(mocks.purgeEvent).toHaveBeenCalledWith({
       organizationId: "org",
       eventId: "ev",
+      title: "Lomba Desain",
       actorId: "admin",
     });
   });
@@ -217,6 +218,7 @@ describe("purgeMaterialAction", () => {
     expect(mocks.purgeMaterial).toHaveBeenCalledWith({
       organizationId: "org",
       materialId: "mat",
+      title: "Dasar Figma",
       actorId: "admin",
     });
   });
@@ -261,5 +263,23 @@ describe("purgeSummaryAction", () => {
     });
     const result = await purgeSummaryAction("material", "mat");
     expect(result.lines?.[1]).toBe("Dilampirkan di 2 acara");
+  });
+});
+
+describe("argumen aksi hapus permanen", () => {
+  it("menolak ID yang bukan string", async () => {
+    const filter = { not: "x" } as unknown as string;
+    expect((await purgeEventAction(filter, "a")).error).toBe(
+      "Acara tidak ditemukan.",
+    );
+    expect((await purgeMaterialAction(filter, "a")).error).toBe(
+      "Materi tidak ditemukan.",
+    );
+    expect((await purgeSummaryAction("event", filter)).error).toBe(
+      "Data tidak ditemukan.",
+    );
+    expect(mocks.db.event.findFirst).not.toHaveBeenCalled();
+    expect(mocks.db.material.findFirst).not.toHaveBeenCalled();
+    expect(mocks.db.event.count).not.toHaveBeenCalled();
   });
 });
