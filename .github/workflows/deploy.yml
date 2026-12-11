@@ -1,0 +1,60 @@
+# Deploy Becraft ke VPS production.
+# Jalan otomatis setiap ada push/merge ke main, tapi BERHENTI menunggu
+# persetujuan reviewer environment "production" sebelum menyentuh VPS.
+# Bisa juga dijalankan manual dari tab Actions (Run workflow).
+#
+# Butuh dua environment secret di environment "production":
+#   VPS_SSH_KEY      kunci SSH khusus robot (hanya boleh menjalankan ~/deploy.sh)
+#   VPS_KNOWN_HOSTS  sidik jari host VPS: "189.31.43.125 ssh-ed25519 AAAA..."
+
+name: Deploy production
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy ke VPS
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: https://becraft.esalab.tech
+    steps:
+      - name: Siapkan kunci SSH
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      # Kunci robot di VPS dibatasi command="/home/deploy/deploy.sh",
+      # jadi koneksi ini hanya bisa menjalankan deploy.sh.
+      - name: Jalankan deploy.sh di VPS
+        run: >
+          ssh -i ~/.ssh/deploy_key
+          -o IdentitiesOnly=yes
+          -o StrictHostKeyChecking=yes
+          -o ConnectTimeout=20
+          deploy@189.31.43.125
+
+      - name: Cek situs bisa dibuka
+        run: |
+          sleep 5
+          curl -fsSL -o /dev/null -w 'HTTP %{http_code}\n' https://becraft.esalab.tech
+
+      - name: Hapus kunci dari runner
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
