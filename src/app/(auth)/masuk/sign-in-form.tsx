@@ -5,6 +5,7 @@ import Link from "next/link";
 import * as React from "react";
 
 import { BackButton } from "@/app/(auth)/_components/back-link";
+import { useHumanCheck } from "@/app/(auth)/_components/human-check";
 import { GoogleSignIn } from "@/app/(auth)/_components/google-sign-in";
 import { OTP_FOOTER, OtpStep } from "@/app/(auth)/_components/otp-step";
 import { PasswordInput } from "@/app/(auth)/_components/password-input";
@@ -40,6 +41,7 @@ function SignInForm({
   const [state, setState] = React.useState<FormState>({});
   const [verifying, setVerifying] = React.useState(false);
   const [pending, startTransition] = React.useTransition();
+  const human = useHumanCheck();
   const errors = state.fieldErrors ?? {};
   const wrongCredentials = state.code === "INVALID_CREDENTIALS";
   // Kode OTP sudah dikirim Better Auth saat masuk (sendOnSignIn).
@@ -96,7 +98,9 @@ function SignInForm({
           event.preventDefault();
           if (unverifiedEmail) return setVerifying(true);
           startTransition(async () =>
-            setState((await signInAction(values, callbackURL)) ?? {}),
+            setState(
+              (await signInAction(values, callbackURL, human.take())) ?? {},
+            ),
           );
         }}
       >
@@ -152,6 +156,7 @@ function SignInForm({
           />
           Ingat saya di perangkat ini
         </label>
+        {human.element}
         <Button type="submit" size="lg" disabled={pending}>
           {unverifiedEmail ? "Verifikasi email sekarang" : "Masuk ke beranda"}
         </Button>

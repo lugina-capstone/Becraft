@@ -21,6 +21,8 @@ import {
 } from "@/lib/notifications";
 import { isNewGoogleAccount, NEW_GOOGLE_ACCOUNT } from "@/lib/google-account";
 import { generateOrganizationCode } from "@/lib/organization-code";
+import { isCodeExpired } from "@/lib/organization-rules";
+import { verifyHuman } from "@/lib/turnstile";
 import { OTP_RESEND_SECONDS, OTP_VALID_MINUTES, otpResendKey } from "@/lib/otp";
 import { type CurrentUser, requireUser } from "@/lib/session";
 import { deleteObject } from "@/lib/storage";
@@ -49,6 +51,14 @@ export type FormState = {
   fieldErrors?: Record<string, string>;
   email?: string;
 };
+
+/** Batas per IP, lalu honeypot dan Turnstile. Mengembalikan pesan error atau null. */
+async function limitPublicForm(
+  action: Parameters<typeof limitAuthAction>[0],
+  human: unknown,
+) {
+  return (await limitAuthAction(action)) ?? (await verifyHuman(human));
+}
 
 function fieldErrorsOf(error: z.ZodError): FormState {
   const fieldErrors: Record<string, string> = {};
@@ -155,15 +165,28 @@ async function rollbackSignUp(
 }
 
 /** Daftar Peserta (AA-01). Berhasil → layar OTP di sisi client. */
-export async function signUpAction(input: unknown): Promise<FormState> {
+export async function signUpAction(
+  input: unknown,
+  human?: unknown,
+): Promise<FormState> {
   const parsed = signUpSchema.safeParse(input);
   if (!parsed.success) return fieldErrorsOf(parsed.error);
-  const limited = await limitAuthAction("signUp");
+  const limited = await limitPublicForm("signUp", human);
   if (limited) return { error: limited };
   if (await emailTaken(parsed.data.email)) return EMAIL_TAKEN;
   const created = await signUpUser(parsed.data);
   if (typeof created !== "string") return created;
   return { ok: true, email: parsed.data.email };
+}
+
+/** Kode hanya berlaku untuk organisasi aktif dan selama belum kedaluwarsa. */
+function isJoinable<T extends { status: string; codeCreatedAt: Date }>(
+  organization: T | null,
+): organization is T {
+  return (
+    organization?.status === "APPROVED" &&
+    !isCodeExpired(organization.codeCreatedAt, new Date())
+  );
 }
 
 /** Cek kode organisasi untuk form Gabung (AA-08). */
@@ -174,10 +197,9 @@ export async function checkOrganizationCodeAction(code: string) {
     return { valid: false as const };
   const organization = await db.organization.findUnique({
     where: { code: parsed.data },
-    select: { name: true, type: true, status: true },
+    select: { name: true, type: true, status: true, codeCreatedAt: true },
   });
-  if (!organization || organization.status !== "APPROVED")
-    return { valid: false as const };
+  if (!isJoinable(organization)) return { valid: false as const };
   return {
     valid: true as const,
     name: organization.name,
@@ -186,18 +208,23 @@ export async function checkOrganizationCodeAction(code: string) {
 }
 
 /** Daftar akun baru sekaligus gabung organisasi sebagai Guru. */
-export async function registerMemberAction(input: unknown): Promise<FormState> {
+export async function registerMemberAction(
+  input: unknown,
+  human?: unknown,
+): Promise<FormState> {
   const parsed = joinOrganizationSchema.safeParse(input);
   if (!parsed.success) return fieldErrorsOf(parsed.error);
-  const limited = await limitAuthAction("signUp");
+  const limited = await limitPublicForm("signUp", human);
   if (limited) return { error: limited };
   const organization = await db.organization.findUnique({
     where: { code: parsed.data.code },
-    select: { id: true, status: true },
+    select: { id: true, status: true, codeCreatedAt: true },
   });
-  if (!organization || organization.status !== "APPROVED")
+  if (!isJoinable(organization))
     return {
-      fieldErrors: { code: "Kode tidak valid atau organisasi tidak aktif." },
+      fieldErrors: {
+        code: "Kode tidak valid, sudah kedaluwarsa, atau organisasi tidak aktif.",
+      },
     };
   if (await emailTaken(parsed.data.email)) return EMAIL_TAKEN;
   const userId = await signUpUser(parsed.data);
@@ -245,10 +272,11 @@ async function createOrganization(
  */
 export async function registerOrganizationAction(
   input: unknown,
+  human?: unknown,
 ): Promise<FormState> {
   const parsed = registerOrganizationSchema.safeParse(input);
   if (!parsed.success) return fieldErrorsOf(parsed.error);
-  const limited = await limitAuthAction("signUp");
+  const limited = await limitPublicForm("signUp", human);
   if (limited) return { error: limited };
   if (await emailTaken(parsed.data.email)) return EMAIL_TAKEN;
   const userId = await signUpUser(parsed.data);
@@ -305,12 +333,14 @@ export async function joinOrganizationAction(code: string): Promise<FormState> {
   const organization = parsed.success
     ? await db.organization.findUnique({
         where: { code: parsed.data },
-        select: { id: true, status: true },
+        select: { id: true, status: true, codeCreatedAt: true },
       })
     : null;
-  if (!organization || organization.status !== "APPROVED")
+  if (!isJoinable(organization))
     return {
-      fieldErrors: { code: "Kode tidak valid atau organisasi tidak aktif." },
+      fieldErrors: {
+        code: "Kode tidak valid, sudah kedaluwarsa, atau organisasi tidak aktif.",
+      },
     };
   await db.membership.deleteMany({ where: { userId: user.id } });
   await db.membership.create({
@@ -454,10 +484,13 @@ async function sentRecently(where: Prisma.VerificationWhereInput) {
 
 const WAIT_RESEND = "Tunggu sebentar sebelum meminta kode baru.";
 
-export async function resendOtpAction(email: string): Promise<FormState> {
+export async function resendOtpAction(
+  email: string,
+  human?: unknown,
+): Promise<FormState> {
   const parsed = forgotPasswordSchema.safeParse({ email });
   if (!parsed.success) return fieldErrorsOf(parsed.error);
-  const limited = await limitAuthAction("resendOtp");
+  const limited = await limitPublicForm("resendOtp", human);
   if (limited) return { error: limited };
   // Penanda dibuat setiap kode dikirim (lihat `sendVerificationOTP` di auth.ts).
   const waiting = await db.verification.count({
@@ -489,11 +522,14 @@ export async function homeHref(callbackURL?: unknown) {
 export async function signInAction(
   input: unknown,
   callbackURL?: string,
+  human?: unknown,
 ): Promise<FormState> {
   const parsed = signInSchema.safeParse(input);
   if (!parsed.success) return fieldErrorsOf(parsed.error);
   const { email } = parsed.data;
-  const limited = await limitAuthAction("signIn");
+  const limited =
+    (await limitPublicForm("signIn", human)) ??
+    (await limitAuthAction("signInEmail", email));
   if (limited) return { code: "RATE_LIMITED", email, error: limited };
   try {
     await auth.api.signInEmail({ body: parsed.data, headers: await headers() });
@@ -574,11 +610,13 @@ export async function joinOrganizationWithGoogleAction(
   const { name, code } = parsed.data;
   const organization = await db.organization.findUnique({
     where: { code },
-    select: { id: true, status: true },
+    select: { id: true, status: true, codeCreatedAt: true },
   });
-  if (!organization || organization.status !== "APPROVED")
+  if (!isJoinable(organization))
     return {
-      fieldErrors: { code: "Kode tidak valid atau organisasi tidak aktif." },
+      fieldErrors: {
+        code: "Kode tidak valid, sudah kedaluwarsa, atau organisasi tidak aktif.",
+      },
     };
   await db.membership.create({
     data: { userId: user.id, organizationId: organization.id, role: "GURU" },
@@ -622,10 +660,13 @@ export async function signOutToOrganizationSignUpAction(route: unknown) {
   redirect(`/daftar/organisasi/${route === "gabung" ? "gabung" : "baru"}`);
 }
 
-export async function forgotPasswordAction(input: unknown): Promise<FormState> {
+export async function forgotPasswordAction(
+  input: unknown,
+  human?: unknown,
+): Promise<FormState> {
   const parsed = forgotPasswordSchema.safeParse(input);
   if (!parsed.success) return fieldErrorsOf(parsed.error);
-  const limited = await limitAuthAction("forgotPassword");
+  const limited = await limitPublicForm("forgotPassword", human);
   if (limited) return { error: limited };
   const user = await db.user.findUnique({
     where: { email: parsed.data.email },

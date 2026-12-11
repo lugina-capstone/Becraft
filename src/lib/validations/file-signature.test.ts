@@ -32,5 +32,13 @@ describe("matchesFileSignature", () => {
     expect(matchesFileSignature("video/mp4", text("ftyp"))).toBe(false);
     expect(matchesFileSignature("application/pdf", bytes())).toBe(false);
     expect(matchesFileSignature("text/html", text("%PDF-"))).toBe(false);
+    // Skrip yang disamarkan sebagai gambar atau dokumen Office.
+    expect(matchesFileSignature("image/png", text("<svg onload="))).toBe(false);
+    expect(matchesFileSignature("image/jpeg", text("<script>"))).toBe(false);
+    expect(matchesFileSignature("application/msword", text("MZ"))).toBe(false);
+    // Tanda yang benar tapi terpotong.
+    expect(matchesFileSignature("image/png", bytes(0x89, 0x50, 0x4e))).toBe(
+      false,
+    );
   });
 });

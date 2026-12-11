@@ -978,7 +978,7 @@ model ApiRateLimit {
 
 /// Hitungan percobaan aksi akses akun per alamat IP per menit (lihat `@/lib/auth-rate-limit`).
 model AuthRateLimit {
-  /// `<aksi>:<ip>`.
+  /// `<aksi>:<ip>`, `<aksi>:<ip>:<email>`, atau `<aksi>:user:<id>`.
   key         String
   windowStart DateTime
   count       Int      @default(0)

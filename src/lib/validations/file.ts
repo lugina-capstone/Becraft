@@ -37,7 +37,12 @@ export const uploadRequestSchema = z
       .string()
       .trim()
       .min(1, { error: "Nama file wajib diisi" })
-      .max(255, { error: "Nama file maksimal 255 karakter" }),
+      .max(255, { error: "Nama file maksimal 255 karakter" })
+      // Browser hanya mengirim nama berkas; pemisah folder atau karakter kontrol berarti permintaan dibuat manual.
+      .regex(/^[^/\\\p{Cc}]+$/u, {
+        error:
+          "Nama file tidak boleh memuat garis miring atau karakter kontrol",
+      }),
     contentType: z.enum(contentTypes, {
       error:
         "Tipe file tidak didukung. Gunakan PDF, JPG, PNG, DOC/DOCX, PPT/PPTX, XLSX, atau MP4",

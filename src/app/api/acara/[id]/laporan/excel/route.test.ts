@@ -12,6 +12,9 @@ vi.mock("@/lib/event-results", () => ({
   loadEventResults: mocks.loadEventResults,
 }));
 vi.mock("@/lib/rbac", () => ({ hasPermission: () => true }));
+vi.mock("@/lib/user-rate-limit", () => ({
+  limitUserAction: async () => null,
+}));
 
 import { GET } from "@/app/api/acara/[id]/laporan/excel/route";
 

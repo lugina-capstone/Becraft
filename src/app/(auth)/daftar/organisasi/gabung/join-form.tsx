@@ -3,6 +3,8 @@
 import { ArrowRightIcon, KeyRoundIcon } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
+
+import { useHumanCheck } from "@/app/(auth)/_components/human-check";
 import { toast } from "sonner";
 
 import { BackButton, BackLink } from "@/app/(auth)/_components/back-link";
@@ -33,7 +35,7 @@ export type CodeCheck =
   { valid: true; name: string; type: OrganizationType } | { valid: false };
 
 const INVALID_CODE =
-  "Kode tidak ditemukan atau sudah tidak aktif. Periksa kembali, atau minta kode terbaru ke admin organisasi.";
+  "Kode tidak ditemukan, sudah kedaluwarsa, atau tidak aktif. Periksa kembali, atau minta kode terbaru ke admin organisasi.";
 
 function OrganizationPreview({
   name,
@@ -83,6 +85,7 @@ function JoinForm({
     values: typeof values;
   }>();
   const [pending, startTransition] = React.useTransition();
+  const human = useHumanCheck();
   // Transisi terpisah agar pengecekan kode tidak menonaktifkan tombol kirim di tengah klik.
   const [, startCodeCheck] = React.useTransition();
   const errors: Record<string, string> = {
@@ -151,7 +154,7 @@ function JoinForm({
             return setVerifyEmail(registered.email);
           }
           startTransition(async () => {
-            const result = await registerMemberAction(values);
+            const result = await registerMemberAction(values, human.take());
             setState(result);
             if (result.ok && result.email) {
               setRegistered({ email: result.email, values });
@@ -210,6 +213,7 @@ function JoinForm({
             {state.error}
           </p>
         )}
+        {human.element}
         <Button type="submit" size="lg" disabled={pending}>
           Lanjut verifikasi email
           <ArrowRightIcon aria-hidden="true" />

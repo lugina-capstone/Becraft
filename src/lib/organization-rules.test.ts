@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   canDemoteAdmin,
+  codeExpiresAt,
+  isCodeExpired,
   canRegenerateCode,
   canLeaveOrganization,
   canPromoteAdmin,
@@ -14,6 +16,15 @@ const admin = { userId: "a", isAdmin: true };
 const member = { userId: "m", isAdmin: false };
 
 describe("organization rules", () => {
+  it("menganggap kode organisasi kedaluwarsa setelah 30 hari", () => {
+    const created = new Date("2026-01-01T00:00:00Z");
+    expect(codeExpiresAt(created)).toEqual(new Date("2026-01-31T00:00:00Z"));
+    expect(isCodeExpired(created, new Date("2026-01-30T23:59:59Z"))).toBe(
+      false,
+    );
+    expect(isCodeExpired(created, new Date("2026-01-31T00:00:00Z"))).toBe(true);
+  });
+
   it("melarang menurunkan admin terakhir", () => {
     expect(canDemoteAdmin(admin, 1)).toEqual({
       allowed: false,

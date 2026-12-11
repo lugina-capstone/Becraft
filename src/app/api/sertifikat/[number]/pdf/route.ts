@@ -2,6 +2,7 @@ import { apiError } from "@/lib/api/response";
 import { loadCertificate } from "@/lib/certificate";
 import { renderCertificatePdf } from "@/lib/certificate-pdf";
 import { getCurrentUser } from "@/lib/session";
+import { limitUserAction } from "@/lib/user-rate-limit";
 
 /** Unduh sertifikat sebagai PDF; hanya pemilik, Administrator, dan anggota organisasi penyelenggara. */
 export async function GET(
@@ -12,6 +13,8 @@ export async function GET(
   if (!user) {
     return apiError(401, "unauthorized", "Silakan masuk terlebih dahulu");
   }
+  const limited = await limitUserAction("download", user.id);
+  if (limited) return limited;
   const { number } = await ctx.params;
   const data = await loadCertificate(decodeURIComponent(number), user);
   if (!data) return apiError(404, "not_found", "Sertifikat tidak ditemukan");
