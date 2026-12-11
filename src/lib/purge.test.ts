@@ -41,9 +41,14 @@ const KEYS: Record<string, string> = { f1: "k1", f2: "k2", tf: "tk" };
 beforeEach(() => {
   vi.clearAllMocks();
   // Bawaan: tidak ada berkas yang masih dirujuk data lain.
+  // Pencarian kedua (tanpa filter rujukan) menanyakan baris yang masih tersisa.
   mocks.tx.file.findMany.mockImplementation(
-    async (args: { where: { id: { in: string[] } } }) =>
-      args.where.id.in.map((id) => ({ id, key: KEYS[id] })),
+    async (args: {
+      where: { id: { in: string[] }; materialSection?: null };
+    }) =>
+      "materialSection" in args.where
+        ? args.where.id.in.map((id) => ({ id, key: KEYS[id] }))
+        : [],
   );
 });
 
@@ -115,7 +120,9 @@ describe("purgeEvent", () => {
       { id: "f1", key: "k1" },
       { id: "f2", key: "k2" },
     ]);
-    mocks.tx.file.findMany.mockResolvedValue([{ id: "f2", key: "k2" }]);
+    mocks.tx.file.findMany
+      .mockResolvedValueOnce([{ id: "f2", key: "k2" }])
+      .mockResolvedValueOnce([]);
     mocks.tx.event.deleteMany.mockResolvedValue({ count: 1 });
     await purgeEvent(input);
     expect(mocks.tx.file.findMany.mock.calls[0]?.[0].where).toMatchObject({
@@ -127,6 +134,32 @@ describe("purgeEvent", () => {
       id: { in: ["f2"] },
     });
     expect(mocks.deleteObject.mock.calls.map((c) => c[0])).toEqual(["k2"]);
+  });
+
+  it("tidak membuang objek storage bila baris berkas batal terhapus", async () => {
+    mocks.db.event.findFirst.mockResolvedValue({
+      id: "ev",
+      title: "Lomba Desain",
+      creatorId: "guru",
+      certificateSignatureFileId: null,
+      certificateTemplateId: null,
+    });
+    mocks.db.file.findMany.mockResolvedValue([
+      { id: "f1", key: "k1" },
+      { id: "f2", key: "k2" },
+    ]);
+    mocks.tx.file.findMany
+      .mockResolvedValueOnce([
+        { id: "f1", key: "k1" },
+        { id: "f2", key: "k2" },
+      ])
+      .mockResolvedValueOnce([{ id: "f1" }]);
+    mocks.tx.event.deleteMany.mockResolvedValue({ count: 1 });
+    await purgeEvent(input);
+    expect(mocks.deleteObject.mock.calls.map((c) => c[0])).toEqual(["k2"]);
+    expect(
+      mocks.tx.auditLog.create.mock.calls[0]?.[0].data.metadata.files,
+    ).toBe(1);
   });
 
   it("ikut menghapus templat unggahan yang hanya dipakai acara ini", async () => {
