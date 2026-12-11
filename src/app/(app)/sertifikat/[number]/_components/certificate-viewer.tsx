@@ -336,7 +336,7 @@ export function TelkomCertificateCanvas({
             <span
               style={{
                 left,
-                top: top(421 - lift - signerLayout.fontSize * 0.8),
+                top: top(429 - lift - signerLayout.fontSize * 0.8),
                 fontSize: titleSize,
                 maxWidth,
               }}
@@ -350,7 +350,7 @@ export function TelkomCertificateCanvas({
                 alt={`Tanda tangan ${signer.name}`}
                 style={{
                   left,
-                  top: top(430 - lift),
+                  top: top(436 - lift),
                   width: `${(signerLayout.box[0] / A4_WIDTH_PT) * 100}%`,
                   height: `${(signerLayout.box[1] / A4_HEIGHT_PT) * 100}%`,
                 }}

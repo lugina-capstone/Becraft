@@ -355,7 +355,7 @@ async function renderTelkomCertificatePdf(data: CertificateData) {
     const centerX = mid + layout.offsets[index]!;
     center(
       clipText(signer.title, regular, titleSize, layout.column),
-      421 - layout.lift,
+      429 - layout.lift,
       titleSize,
       regular,
       centerX,
@@ -364,7 +364,7 @@ async function renderTelkomCertificatePdf(data: CertificateData) {
     if (signature) {
       drawContained(page, signature, {
         centerX,
-        top: 430 - layout.lift,
+        top: 436 - layout.lift,
         width: layout.box[0],
         height: layout.box[1],
       });

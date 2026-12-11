@@ -73,13 +73,13 @@ export const DEFAULT_CERTIFICATE_SIGNER_TITLE = "Penanggung jawab";
  * agar nama di kolom kanan tidak menabrak lengkung merah di latar.
  */
 export const TELKOM_SIGNER_LAYOUTS = [
-  { offsets: [0], column: 320, fontSize: 16, box: [200, 68], lift: 0 },
-  { offsets: [-130, 130], column: 190, fontSize: 14, box: [170, 48], lift: 30 },
+  { offsets: [0], column: 320, fontSize: 16, box: [200, 62], lift: 0 },
+  { offsets: [-130, 130], column: 190, fontSize: 14, box: [170, 42], lift: 30 },
   {
     offsets: [-152, 0, 152],
     column: 145,
     fontSize: 12,
-    box: [135, 46],
+    box: [135, 40],
     lift: 30,
   },
 ] as const;
@@ -89,7 +89,7 @@ export function telkomSignerNameTop(layout: {
   box: readonly [number, number];
   lift: number;
 }) {
-  return 430 + layout.box[1] + 19 - layout.lift;
+  return 436 + layout.box[1] + 19 - layout.lift;
 }
 
 /** Susunan penanda tangan pada templat bawaan: titik tengah kolom (persen lebar halaman) dan lebar kolom (pt). */
