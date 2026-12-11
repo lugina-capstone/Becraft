@@ -5,6 +5,7 @@ import {
   clampPercent,
   DEFAULT_CERTIFICATE_LAYOUT,
   hexToRgbRatio,
+  defaultSignaturePlacements,
   parseCertificateLayoutConfig,
   visibleCertificateFields,
 } from "@/lib/certificate-layout";
@@ -140,5 +141,35 @@ describe("certificateSchema mode details & template", () => {
       signature: { x: 30, y: 80, width: 90 },
     });
     expect(parsed.signature).toEqual(DEFAULT_CERTIFICATE_LAYOUT.signature);
+  });
+
+  it("membaca posisi tiap tanda tangan dan melengkapi yang belum tersimpan", () => {
+    // Tata letak lama hanya menyimpan satu posisi tanda tangan.
+    const legacy = parseCertificateLayoutConfig({
+      signature: { x: 30, y: 80, width: 25 },
+    });
+    expect(legacy.signature).toEqual({ x: 30, y: 80, width: 25 });
+    expect(legacy.signature2).toEqual(DEFAULT_CERTIFICATE_LAYOUT.signature2);
+    expect(legacy.signature3).toEqual(DEFAULT_CERTIFICATE_LAYOUT.signature3);
+
+    const parsed = parseCertificateLayoutConfig({
+      signature2: { x: 20, y: 60, width: 12 },
+      signature3: { x: 200, y: 60, width: 12 },
+    });
+    expect(parsed.signature2).toEqual({ x: 20, y: 60, width: 12 });
+    expect(parsed.signature3).toEqual(DEFAULT_CERTIFICATE_LAYOUT.signature3);
+  });
+
+  it("menyusun posisi awal tanda tangan tanpa tumpang tindih", () => {
+    for (const count of [1, 2, 3]) {
+      const xs = defaultSignaturePlacements(count)
+        .slice(0, count)
+        .map((p) => p.x);
+      expect(new Set(xs).size).toBe(count);
+      expect(xs).toEqual([...xs].sort((a, b) => a - b));
+    }
+    expect(defaultSignaturePlacements(1)[0]).toEqual(
+      DEFAULT_CERTIFICATE_LAYOUT.signature,
+    );
   });
 });

@@ -12,6 +12,7 @@ import { notFound, redirect } from "next/navigation";
 import {
   CustomCertificateCanvas,
   TelkomCertificateCanvas,
+  ClassicCertificateSigners,
 } from "@/app/(app)/sertifikat/[number]/_components/certificate-viewer";
 import { buttonVariants } from "@/components/ui/button";
 import { loadCertificate, previewCustomTemplate } from "@/lib/certificate";
@@ -42,9 +43,13 @@ export default async function CertificateIssuedPage({
   const encodedNumber = encodeURIComponent(data.number);
   const viewHref = `/sertifikat/${encodedNumber}`;
   const pdfHref = `/api/sertifikat/${encodedNumber}/pdf`;
-  const signatureSrc = data.signature
-    ? `/api/files/${data.signature.fileId}`
-    : null;
+  const signers = data.signers.map((signer) => ({
+    name: signer.name,
+    title: signer.title,
+    signatureSrc: signer.signature
+      ? `/api/files/${signer.signature.fileId}`
+      : null,
+  }));
 
   return (
     <div className="flex flex-col gap-6">
@@ -117,7 +122,7 @@ export default async function CertificateIssuedPage({
                 issuedDateLabel={formatDate(data.issuedAt)}
                 finalScoreLabel={formatScore(data.finalScore)}
                 pdfHref={pdfHref}
-                signatureSrc={signatureSrc}
+                signers={signers}
               />
             ) : data.layout === "telkom" ? (
               <TelkomCertificateCanvas
@@ -126,14 +131,13 @@ export default async function CertificateIssuedPage({
                   recipient: data.recipient,
                   eventTitle: data.eventTitle,
                   issuer: data.issuer,
-                  signer: data.signer,
+                  signers,
                   role: data.role,
                   issuedDateLabel: formatDate(data.issuedAt),
                   issuedLongDateLabel: formatLongDate(data.issuedAt).replace(
                     /^[^,]+, /,
                     "",
                   ),
-                  signatureSrc,
                 }}
               />
             ) : (
@@ -175,6 +179,11 @@ export default async function CertificateIssuedPage({
                   </span>
                 </div>
 
+                {signers.length > 1 && (
+                  <div className="w-full text-caption-s font-normal sm:text-caption">
+                    <ClassicCertificateSigners signers={signers} />
+                  </div>
+                )}
                 <div className="grid w-full grid-cols-3 items-end gap-2 text-caption-s font-normal sm:text-caption">
                   <div className="flex flex-col">
                     <span className="font-semibold text-muted-foreground uppercase">
@@ -185,20 +194,9 @@ export default async function CertificateIssuedPage({
                     </span>
                   </div>
                   <div className="flex flex-col items-center">
-                    {signatureSrc && (
-                      // eslint-disable-next-line @next/next/no-img-element -- tanda tangan memakai endpoint file terautentikasi.
-                      <img
-                        src={signatureSrc}
-                        alt="Tanda tangan penanggung jawab"
-                        className="h-8 w-24 object-contain sm:h-10 sm:w-32"
-                      />
+                    {signers.length === 1 && (
+                      <ClassicCertificateSigners signers={signers} />
                     )}
-                    <span className="font-semibold text-foreground">
-                      {data.signer}
-                    </span>
-                    <span className="text-muted-foreground">
-                      Penanggung jawab
-                    </span>
                   </div>
                   <div className="flex flex-col">
                     <span className="font-semibold text-muted-foreground uppercase">

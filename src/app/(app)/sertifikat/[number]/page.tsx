@@ -82,7 +82,13 @@ export default async function CertificatePage({
           recipient: data.recipient,
           eventTitle: data.eventTitle,
           issuedDateLabel: formatDate(data.issuedAt),
-          signer: data.signer,
+          signers: data.signers.map((signer) => ({
+            name: signer.name,
+            title: signer.title,
+            signatureSrc: signer.signature
+              ? `/api/files/${signer.signature.fileId}`
+              : null,
+          })),
           role: data.role,
           finalScoreLabel: formatScore(data.finalScore),
           pdfHref: `/api/sertifikat/${encodeURIComponent(data.number)}/pdf`,
@@ -91,9 +97,6 @@ export default async function CertificatePage({
             /^[^,]+, /,
             "",
           ),
-          signatureSrc: data.signature
-            ? `/api/files/${data.signature.fileId}`
-            : null,
           customTemplate,
         }}
       />

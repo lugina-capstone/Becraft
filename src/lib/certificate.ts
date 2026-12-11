@@ -2,6 +2,8 @@ import "server-only";
 
 import {
   DEFAULT_CERTIFICATE_ROLE,
+  DEFAULT_CERTIFICATE_SIGNER_TITLE,
+  MAX_CERTIFICATE_SIGNERS,
   parseCertificateLayoutConfig,
 } from "@/lib/certificate-layout";
 import { db } from "@/lib/db";
@@ -35,12 +37,20 @@ export async function loadCertificate(number: string, user: CurrentUser) {
               field: { select: { name: true } },
               creator: { select: { name: true } },
               certificateTemplate: { select: TEMPLATE_SELECT },
-              certificateSignature: {
+              certificateSigners: {
+                orderBy: { position: "asc" },
+                take: MAX_CERTIFICATE_SIGNERS,
                 select: {
-                  id: true,
-                  key: true,
-                  contentType: true,
-                  status: true,
+                  name: true,
+                  title: true,
+                  signatureFile: {
+                    select: {
+                      id: true,
+                      key: true,
+                      contentType: true,
+                      status: true,
+                    },
+                  },
                 },
               },
               _count: { select: { milestones: true } },
@@ -81,15 +91,26 @@ export async function loadCertificate(number: string, user: CurrentUser) {
         }
       : null;
 
-  const signatureFile = event.certificateSignature;
-  const signature =
-    signatureFile?.status === "UPLOADED"
-      ? {
-          fileId: signatureFile.id,
-          fileKey: signatureFile.key,
-          contentType: signatureFile.contentType,
-        }
-      : null;
+  const signers = event.certificateSigners.map((signer) => ({
+    name: signer.name,
+    title: signer.title ?? DEFAULT_CERTIFICATE_SIGNER_TITLE,
+    /** Gambar tanda tangan, bila diunggah di acara. */
+    signature:
+      signer.signatureFile?.status === "UPLOADED"
+        ? {
+            fileId: signer.signatureFile.id,
+            fileKey: signer.signatureFile.key,
+            contentType: signer.signatureFile.contentType,
+          }
+        : null,
+  }));
+  if (signers.length === 0) {
+    signers.push({
+      name: event.creator?.name ?? "Penyelenggara",
+      title: DEFAULT_CERTIFICATE_SIGNER_TITLE,
+      signature: null,
+    });
+  }
 
   return {
     number: certificate.number,
@@ -105,12 +126,11 @@ export async function loadCertificate(number: string, user: CurrentUser) {
       event.certificateTitle ??
       `Kompetensi ${event.field?.name ?? "Pembelajaran Berbasis Proyek"}`,
     issuer: event.certificateIssuer ?? event.organization.name,
-    signer: event.certificateSigner ?? event.creator?.name ?? "Penyelenggara",
+    /** 1–3 penanda tangan, urut dari kiri ke kanan. */
+    signers,
     role: event.certificateRole ?? DEFAULT_CERTIFICATE_ROLE,
     /** Kunci tampilan bawaan ("classic", "telkom", dst.); diabaikan bila templat kustom dipakai. */
     layout: tpl?.layout ?? "classic",
-    /** Gambar tanda tangan penanggung jawab, bila diunggah di acara. */
-    signature,
     customTemplate,
   };
 }

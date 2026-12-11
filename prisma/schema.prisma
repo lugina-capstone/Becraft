@@ -234,11 +234,8 @@ model Event {
   certificateTemplateId String?
   certificateTitle      String?
   certificateIssuer     String?
-  certificateSigner     String?
   /// Sebutan penerima di sertifikat ("Sebagai … dalam kegiatan"); kosong berarti "Peserta".
   certificateRole       String?
-  /// Gambar tanda tangan penanggung jawab (PNG/JPG, maks. 1 MB) yang dicetak di sertifikat.
-  certificateSignatureFileId String? @unique
   publishedAt           DateTime?
   closedAt              DateTime?
   /// Alasan penutupan acara lebih awal oleh pembuat (#43).
@@ -253,7 +250,7 @@ model Event {
   transferredFrom       User?                @relation("EventTransferredFrom", fields: [transferredFromId], references: [id], onDelete: SetNull)
   field                 SubjectField?        @relation(fields: [fieldId], references: [id], onDelete: Restrict)
   certificateTemplate   CertificateTemplate? @relation(fields: [certificateTemplateId], references: [id], onDelete: SetNull)
-  certificateSignature  File?                @relation("EventCertificateSignature", fields: [certificateSignatureFileId], references: [id], onDelete: SetNull)
+  certificateSigners    EventCertificateSigner[]
   milestones            Milestone[]
   materials             EventMaterial[]
   enrollments           Enrollment[]
@@ -675,6 +672,24 @@ model CertificateTemplate {
   @@map("certificate_templates")
 }
 
+/// Penanda tangan sertifikat acara (1–3), dicetak berurutan dari kiri ke kanan.
+model EventCertificateSigner {
+  id              String  @id @default(cuid())
+  eventId         String
+  /// Urutan cetak, 0–2.
+  position        Int
+  name            String
+  /// Jabatan di sertifikat; kosong berarti "Penanggung jawab".
+  title           String?
+  /// Gambar tanda tangan (PNG/JPG, maks. 1 MB).
+  signatureFileId String? @unique
+  event           Event   @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  signatureFile   File?   @relation("CertificateSignerSignature", fields: [signatureFileId], references: [id], onDelete: SetNull)
+
+  @@unique([eventId, position])
+  @@map("event_certificate_signers")
+}
+
 /// Terbit otomatis jika nilai akhir (rata-rata nilai milestone) ≥ KKM.
 model Certificate {
   id            String               @id @default(cuid())
@@ -939,7 +954,7 @@ model File {
   submissionDraftFile  SubmissionDraftFile? @relation("SubmissionDraftAttachment")
   materialSection      MaterialSection?     @relation("MaterialSectionFile")
   certificateTemplate  CertificateTemplate? @relation("CertificateTemplateFile")
-  eventSignature       Event?               @relation("EventCertificateSignature")
+  certificateSigner    EventCertificateSigner? @relation("CertificateSignerSignature")
 
   @@index([ownerId])
   @@map("files")

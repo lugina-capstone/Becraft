@@ -10,7 +10,17 @@ const mocks = vi.hoisted(() => ({
       findUnique: vi.fn(),
       deleteMany: vi.fn(),
     },
-    file: { deleteMany: vi.fn(), findFirst: vi.fn(), findUnique: vi.fn() },
+    file: {
+      deleteMany: vi.fn(),
+      findFirst: vi.fn(),
+      findUnique: vi.fn(),
+      findMany: vi.fn(),
+    },
+    eventCertificateSigner: {
+      findMany: vi.fn(),
+      deleteMany: vi.fn(),
+      createMany: vi.fn(),
+    },
     $transaction: vi.fn(),
   },
   requireOwnEvent: vi.fn(),
@@ -106,6 +116,7 @@ describe("deleteEventAction", () => {
     });
     mocks.db.enrollment.count.mockResolvedValue(0);
     mocks.db.eventMaterial.findMany.mockResolvedValue([]);
+    mocks.db.file.findMany.mockResolvedValue([]);
     mocks.db.event.deleteMany.mockResolvedValue({ count: 1 });
     mocks.deleteObject.mockResolvedValue(undefined);
   });
@@ -169,6 +180,29 @@ describe("deleteEventAction", () => {
     expect(logged.mock.calls[0]!.join(" ")).toContain("storage mati");
     logged.mockRestore();
   });
+
+  it("menghapus berkas tanda tangan semua penanda tangan", async () => {
+    mocks.db.certificateTemplate.findFirst.mockResolvedValue(null);
+    mocks.db.event.deleteMany.mockResolvedValue({ count: 1 });
+    mocks.db.file.findMany.mockResolvedValue([
+      { id: "ttd-1", key: "files/guru-1/ttd-1.png" },
+      { id: "ttd-2", key: "files/guru-1/ttd-2.png" },
+    ]);
+
+    const res = await deleteEventAction("ev-1");
+
+    expect(res.ok).toBe(true);
+    expect(mocks.db.file.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { certificateSigner: { eventId: "ev-1" } },
+      }),
+    );
+    expect(mocks.db.file.deleteMany).toHaveBeenCalledWith({
+      where: { id: { in: ["ttd-1", "ttd-2"] } },
+    });
+    expect(mocks.deleteObject).toHaveBeenCalledWith("files/guru-1/ttd-1.png");
+    expect(mocks.deleteObject).toHaveBeenCalledWith("files/guru-1/ttd-2.png");
+  });
 });
 
 describe("saveCertificateAction: tanda tangan", () => {
@@ -182,6 +216,11 @@ describe("saveCertificateAction: tanda tangan", () => {
     return head;
   };
   const PNG_HEAD = pngHead(600, 240);
+  const signer = (name: string, signatureFileId: string | null = null) => ({
+    name,
+    title: "Dekan",
+    signatureFileId,
+  });
   const input = {
     kkm: 75,
     certificateEnabled: true,
@@ -189,10 +228,9 @@ describe("saveCertificateAction: tanda tangan", () => {
     certificateTemplateId: null,
     certificateTitle: "Sertifikat Penyelesaian",
     certificateIssuer: "Becraft",
-    certificateSigner: "Bu Sari",
-    certificateSignatureFileId: "ttd-baru",
+    certificateSigners: [signer("Bu Sari", "ttd-baru")],
   };
-  const draft = (certificateSignatureFileId: string | null) => ({
+  const draft = {
     user: { id: "guru-1", name: "Bu Sari" },
     organizationId: "org-1",
     event: {
@@ -201,36 +239,48 @@ describe("saveCertificateAction: tanda tangan", () => {
       status: "DRAFT",
       draftStep: 4,
       certificateTemplateId: null,
-      certificateSignatureFileId,
     },
-  });
+  };
+  const newFile = {
+    id: "ttd-baru",
+    key: "files/guru-1/ttd.png",
+    size: 1000,
+    contentType: "image/png",
+  };
+  const oldSigner = {
+    name: "Bu Sari",
+    signatureFile: { id: "ttd-lama", key: "files/guru-1/lama.png" },
+  };
 
   beforeEach(() => {
-    mocks.requireOwnEvent.mockResolvedValue(draft(null));
+    mocks.requireOwnEvent.mockResolvedValue(draft);
     mocks.readObjectHead.mockResolvedValue(PNG_HEAD);
     mocks.deleteObject.mockResolvedValue(undefined);
+    mocks.db.eventCertificateSigner.findMany.mockResolvedValue([]);
   });
 
   it("menolak berkas yang bukan milik pengguna atau sudah dipakai", async () => {
     mocks.db.file.findFirst.mockResolvedValue(null);
 
-    const res = await saveCertificateAction("ev-1", input);
+    const res = await saveCertificateAction("ev-1", {
+      ...input,
+      certificateSigners: [signer("Pak Dekan"), signer("Bu Sari", "ttd-baru")],
+    });
 
-    expect(res.fieldErrors?.certificateSignatureFileId).toMatch(/PNG atau JPG/);
+    expect(res.fieldErrors?.["certificateSigners.1.signatureFileId"]).toMatch(
+      /PNG atau JPG/,
+    );
     expect(mocks.db.event.update).not.toHaveBeenCalled();
   });
 
   it("menolak berkas di atas 1 MB atau yang isinya bukan gambar", async () => {
-    const file = {
-      id: "ttd-baru",
-      key: "files/guru-1/ttd.png",
+    mocks.db.file.findFirst.mockResolvedValue({
+      ...newFile,
       size: 2 * 1024 * 1024,
-      contentType: "image/png",
-    };
-    mocks.db.file.findFirst.mockResolvedValue(file);
+    });
     expect((await saveCertificateAction("ev-1", input)).ok).toBeUndefined();
 
-    mocks.db.file.findFirst.mockResolvedValue({ ...file, size: 1000 });
+    mocks.db.file.findFirst.mockResolvedValue(newFile);
     mocks.readObjectHead.mockResolvedValue(Uint8Array.from([0x25, 0x50]));
     expect((await saveCertificateAction("ev-1", input)).ok).toBeUndefined();
 
@@ -240,54 +290,128 @@ describe("saveCertificateAction: tanda tangan", () => {
     expect(mocks.db.event.update).not.toHaveBeenCalled();
   });
 
+  it("menolak penanda tangan keempat, nama kosong, dan berkas yang dipakai dua kali", async () => {
+    mocks.db.file.findFirst.mockResolvedValue(newFile);
+
+    const four = await saveCertificateAction("ev-1", {
+      ...input,
+      certificateSigners: ["A", "B", "C", "D"].map((name) => signer(name)),
+    });
+    expect(four.fieldErrors?.certificateSigners).toMatch(/Maksimal 3/);
+
+    const unnamed = await saveCertificateAction("ev-1", {
+      ...input,
+      certificateSigners: [signer("Pak Dekan"), signer(" ")],
+    });
+    expect(unnamed.fieldErrors?.["certificateSigners.1.name"]).toMatch(
+      /wajib diisi/,
+    );
+
+    const reused = await saveCertificateAction("ev-1", {
+      ...input,
+      certificateSigners: [
+        signer("Pak Dekan", "ttd-baru"),
+        signer("Bu Sari", "ttd-baru"),
+      ],
+    });
+    expect(
+      reused.fieldErrors?.["certificateSigners.1.signatureFileId"],
+    ).toBeDefined();
+    expect(mocks.db.event.update).not.toHaveBeenCalled();
+  });
+
+  it("menyimpan tiga penanda tangan berurutan dengan jabatan masing-masing", async () => {
+    mocks.db.file.findFirst.mockImplementation(
+      async ({ where }: { where: { id: string } }) => ({
+        ...newFile,
+        id: where.id,
+      }),
+    );
+
+    const res = await saveCertificateAction("ev-1", {
+      ...input,
+      certificateSigners: [
+        signer("Pak Dekan", "ttd-1"),
+        { name: "Bu Ketua", title: "", signatureFileId: null },
+        signer("Pak Rektor", "ttd-3"),
+      ],
+    });
+
+    expect(res.ok).toBe(true);
+    expect(mocks.db.eventCertificateSigner.deleteMany).toHaveBeenCalledWith({
+      where: { eventId: "ev-1" },
+    });
+    expect(mocks.db.eventCertificateSigner.createMany).toHaveBeenCalledWith({
+      data: [
+        {
+          eventId: "ev-1",
+          position: 0,
+          name: "Pak Dekan",
+          title: "Dekan",
+          signatureFileId: "ttd-1",
+        },
+        {
+          eventId: "ev-1",
+          position: 1,
+          name: "Bu Ketua",
+          title: null,
+          signatureFileId: null,
+        },
+        {
+          eventId: "ev-1",
+          position: 2,
+          name: "Pak Rektor",
+          title: "Dekan",
+          signatureFileId: "ttd-3",
+        },
+      ],
+    });
+    expect(mocks.deleteObject).not.toHaveBeenCalled();
+  });
+
   it("menyimpan tanda tangan baru dan menghapus berkas lama", async () => {
-    mocks.requireOwnEvent.mockResolvedValue(draft("ttd-lama"));
-    mocks.db.file.findFirst.mockResolvedValue({
-      id: "ttd-baru",
-      key: "files/guru-1/ttd.png",
-      size: 1000,
-      contentType: "image/png",
-    });
-    mocks.db.file.findUnique.mockResolvedValue({
-      id: "ttd-lama",
-      key: "files/guru-1/lama.png",
-    });
+    mocks.db.eventCertificateSigner.findMany.mockResolvedValue([oldSigner]);
+    mocks.db.file.findFirst.mockResolvedValue(newFile);
 
     const res = await saveCertificateAction("ev-1", input);
 
     expect(res.ok).toBe(true);
-    expect(mocks.db.event.update).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          certificateSignatureFileId: "ttd-baru",
-        }),
-      }),
-    );
+    expect(mocks.db.eventCertificateSigner.createMany).toHaveBeenCalledWith({
+      data: [expect.objectContaining({ signatureFileId: "ttd-baru" })],
+    });
     expect(mocks.db.file.deleteMany).toHaveBeenCalledWith({
-      where: { id: "ttd-lama" },
+      where: { id: { in: ["ttd-lama"] } },
     });
     expect(mocks.deleteObject).toHaveBeenCalledWith("files/guru-1/lama.png");
   });
 
-  it("melepas tanda tangan saat sertifikat dimatikan", async () => {
-    mocks.requireOwnEvent.mockResolvedValue(draft("ttd-lama"));
-    mocks.db.file.findUnique.mockResolvedValue({
-      id: "ttd-lama",
-      key: "files/guru-1/lama.png",
+  it("mempertahankan tanda tangan yang tidak diganti tanpa memeriksa ulang berkasnya", async () => {
+    mocks.db.eventCertificateSigner.findMany.mockResolvedValue([oldSigner]);
+
+    const res = await saveCertificateAction("ev-1", {
+      ...input,
+      certificateSigners: [signer("Pak Dekan"), signer("Bu Sari", "ttd-lama")],
     });
+
+    expect(res.ok).toBe(true);
+    expect(mocks.db.file.findFirst).not.toHaveBeenCalled();
+    expect(mocks.db.file.deleteMany).not.toHaveBeenCalled();
+    expect(mocks.deleteObject).not.toHaveBeenCalled();
+  });
+
+  it("melepas tanda tangan saat sertifikat dimatikan", async () => {
+    mocks.db.eventCertificateSigner.findMany.mockResolvedValue([oldSigner]);
 
     const res = await saveCertificateAction("ev-1", {
       ...input,
       certificateEnabled: false,
-      certificateSignatureFileId: "ttd-lama",
+      certificateSigners: [signer("Bu Sari", "ttd-lama")],
     });
 
     expect(res.ok).toBe(true);
-    expect(mocks.db.event.update).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({ certificateSignatureFileId: null }),
-      }),
-    );
+    expect(mocks.db.eventCertificateSigner.createMany).toHaveBeenCalledWith({
+      data: [expect.objectContaining({ signatureFileId: null })],
+    });
     expect(mocks.deleteObject).toHaveBeenCalledWith("files/guru-1/lama.png");
   });
 });

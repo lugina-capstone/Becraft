@@ -132,9 +132,12 @@ function EventWizard({ data, step }: { data: WizardData; step: number }) {
         certificateTemplateId: certificate.certificateTemplateId,
         certificateTitle: certificate.certificateTitle,
         certificateIssuer: certificate.certificateIssuer,
-        certificateSigner: certificate.certificateSigner,
+        certificateSigners: certificate.certificateSigners.map((signer) => ({
+          name: signer.name,
+          title: signer.title,
+          signatureFileId: signer.signatureFile?.id ?? null,
+        })),
         certificateRole: certificate.certificateRole,
-        certificateSignatureFileId: certificate.signatureFile?.id ?? null,
         customTemplateFileId: certificate.customTemplateFile?.id ?? null,
         customTemplateLayout: certificate.customTemplateLayout,
       });
