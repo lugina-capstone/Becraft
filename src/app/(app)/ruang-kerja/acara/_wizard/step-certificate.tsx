@@ -182,6 +182,11 @@ function StepCertificate({
 
   const set = <K extends keyof Certificate>(key: K, next: Certificate[K]) =>
     onChange({ ...value, [key]: next });
+  // Isian terbaru untuk dipakai setelah unggahan selesai, agar ketikan selama unggah tidak tertimpa.
+  const latestValue = React.useRef(value);
+  React.useEffect(() => {
+    latestValue.current = value;
+  }, [value]);
 
   const templates = data.templates.map((t) => ({ value: t.id, label: t.name }));
   const selectedTemplateLayout = data.templates.find(
@@ -340,12 +345,17 @@ function StepCertificate({
       );
       return;
     }
-    updateSigner(index, {
-      signatureFile: {
-        id: result.file.id,
-        name: result.file.name,
-        size: result.file.size,
-      },
+    const signatureFile = {
+      id: result.file.id,
+      name: result.file.name,
+      size: result.file.size,
+    };
+    const latest = latestValue.current;
+    onChange({
+      ...latest,
+      certificateSigners: latest.certificateSigners.map((signer, i) =>
+        i === index ? { ...signer, signatureFile } : signer,
+      ),
     });
   }
 
