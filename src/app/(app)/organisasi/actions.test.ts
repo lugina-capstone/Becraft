@@ -16,11 +16,15 @@ const mocks = vi.hoisted(() => {
       file: { findFirst: vi.fn() },
       trainerRequest: { findFirst: vi.fn() },
       membership: { findFirst: vi.fn() },
+      event: { findFirst: vi.fn() },
+      material: { findFirst: vi.fn() },
       $transaction: vi.fn((run: (client: typeof tx) => unknown) => run(tx)),
     },
     notify: vi.fn(),
     sendNoticeEmail: vi.fn(),
     readObjectHead: vi.fn(),
+    purgeEvent: vi.fn(),
+    purgeMaterial: vi.fn(),
   };
 });
 
@@ -40,6 +44,10 @@ vi.mock("@/lib/organization-access", () => ({
 vi.mock("@/lib/organization-email", () => ({
   sendNoticeEmail: mocks.sendNoticeEmail,
 }));
+vi.mock("@/lib/purge", () => ({
+  purgeEvent: mocks.purgeEvent,
+  purgeMaterial: mocks.purgeMaterial,
+}));
 vi.mock("@/lib/session", () => ({ requireUser: vi.fn() }));
 vi.mock("@/lib/storage", () => ({
   deleteObject: vi.fn(),
@@ -47,6 +55,8 @@ vi.mock("@/lib/storage", () => ({
 }));
 
 import {
+  purgeEventAction,
+  purgeMaterialAction,
   regenerateOrganizationCodeAction,
   reviewTrainerRequestAction,
   updateOrganizationLogoAction,
@@ -145,5 +155,64 @@ describe("reviewTrainerRequestAction", () => {
         reason: "Materi serupa sudah tersedia di pustaka organisasi.",
       }),
     );
+  });
+});
+
+describe("purgeEventAction", () => {
+  it("hanya mencari acara terbit di organisasi admin", async () => {
+    mocks.db.event.findFirst.mockResolvedValue(null);
+    const result = await purgeEventAction("ev", "Lomba Desain");
+    expect(result.error).toBe("Acara tidak ditemukan.");
+    expect(mocks.db.event.findFirst.mock.calls[0]?.[0].where).toEqual({
+      id: "ev",
+      organizationId: "org",
+      status: { not: "DRAFT" },
+    });
+    expect(mocks.purgeEvent).not.toHaveBeenCalled();
+  });
+
+  it("menolak bila judul yang diketik berbeda", async () => {
+    mocks.db.event.findFirst.mockResolvedValue({ title: "Lomba Desain" });
+    const result = await purgeEventAction("ev", "lomba desain");
+    expect(result.error).toBe("Judul yang diketik tidak sama.");
+    expect(mocks.purgeEvent).not.toHaveBeenCalled();
+  });
+
+  it("menghapus permanen atas nama admin setelah judul cocok", async () => {
+    mocks.db.event.findFirst.mockResolvedValue({ title: "Lomba Desain" });
+    mocks.purgeEvent.mockResolvedValue({ title: "Lomba Desain" });
+    const result = await purgeEventAction("ev", " Lomba Desain ");
+    expect(result).toEqual({ ok: true });
+    expect(mocks.purgeEvent).toHaveBeenCalledWith({
+      organizationId: "org",
+      eventId: "ev",
+      actorId: "admin",
+    });
+  });
+});
+
+describe("purgeMaterialAction", () => {
+  it("menolak bila judul yang diketik berbeda", async () => {
+    mocks.db.material.findFirst.mockResolvedValue({ title: "Dasar Figma" });
+    const result = await purgeMaterialAction("mat", "Dasar");
+    expect(result.error).toBe("Judul yang diketik tidak sama.");
+    expect(mocks.purgeMaterial).not.toHaveBeenCalled();
+  });
+
+  it("menghapus permanen materi organisasi admin setelah judul cocok", async () => {
+    mocks.db.material.findFirst.mockResolvedValue({ title: "Dasar Figma" });
+    mocks.purgeMaterial.mockResolvedValue({ title: "Dasar Figma" });
+    const result = await purgeMaterialAction("mat", "Dasar Figma");
+    expect(result).toEqual({ ok: true });
+    expect(mocks.db.material.findFirst.mock.calls[0]?.[0].where).toEqual({
+      id: "mat",
+      organizationId: "org",
+      status: { not: "DRAFT" },
+    });
+    expect(mocks.purgeMaterial).toHaveBeenCalledWith({
+      organizationId: "org",
+      materialId: "mat",
+      actorId: "admin",
+    });
   });
 });

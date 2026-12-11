@@ -18,6 +18,7 @@ import {
   canRemoveMember,
   sniffImageType,
 } from "@/lib/organization-rules";
+import { purgeEvent, purgeMaterial } from "@/lib/purge";
 import { roleLabels } from "@/lib/rbac";
 import { requireUser } from "@/lib/session";
 import { deleteObject, readObjectHead } from "@/lib/storage";
@@ -614,6 +615,56 @@ export async function transferEventAction(
     eventTitle: event.title,
     userName: previous?.name,
   });
+  refresh();
+  return { ok: true };
+}
+
+const TITLE_MISMATCH = "Judul yang diketik tidak sama.";
+
+/** Hapus permanen acara organisasi beserta seluruh data pesertanya; judul diketik ulang sebagai konfirmasi. */
+export async function purgeEventAction(
+  eventId: string,
+  confirmTitle: string,
+): Promise<OrgActionState> {
+  const { user, organizationId } =
+    await requireOrganizationAdmin("member:manage");
+  const event = await db.event.findFirst({
+    where: { id: eventId, organizationId, status: { not: "DRAFT" } },
+    select: { title: true },
+  });
+  if (!event) return { error: "Acara tidak ditemukan." };
+  if (confirmTitle.trim() !== event.title.trim())
+    return { error: TITLE_MISMATCH };
+  const purged = await purgeEvent({
+    organizationId,
+    eventId,
+    actorId: user.id,
+  });
+  if (!purged) return { error: "Acara tidak ditemukan." };
+  refresh();
+  return { ok: true };
+}
+
+/** Hapus permanen materi organisasi beserta progres belajar pesertanya; judul diketik ulang sebagai konfirmasi. */
+export async function purgeMaterialAction(
+  materialId: string,
+  confirmTitle: string,
+): Promise<OrgActionState> {
+  const { user, organizationId } =
+    await requireOrganizationAdmin("member:manage");
+  const material = await db.material.findFirst({
+    where: { id: materialId, organizationId, status: { not: "DRAFT" } },
+    select: { title: true },
+  });
+  if (!material) return { error: "Materi tidak ditemukan." };
+  if (confirmTitle.trim() !== material.title.trim())
+    return { error: TITLE_MISMATCH };
+  const purged = await purgeMaterial({
+    organizationId,
+    materialId,
+    actorId: user.id,
+  });
+  if (!purged) return { error: "Materi tidak ditemukan." };
   refresh();
   return { ok: true };
 }
