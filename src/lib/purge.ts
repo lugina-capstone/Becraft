@@ -21,6 +21,37 @@ async function deleteObjects(files: StoredFile[]) {
   );
 }
 
+/** Berkas yang tidak lagi dirujuk data mana pun. */
+const UNREFERENCED = {
+  userAvatar: null,
+  organizationLogo: null,
+  milestoneAttachment: null,
+  submission: null,
+  submissionAttachment: null,
+  submissionDraftFile: null,
+  materialSection: null,
+  certificateTemplate: null,
+  eventSignature: null,
+};
+
+/**
+ * Hapus baris berkas milik data yang baru dihapus, kecuali yang masih dirujuk data lain.
+ * Mengembalikan berkas yang terhapus agar objeknya ikut dibuang dari storage.
+ */
+async function deleteUnreferencedFiles(
+  tx: Pick<typeof db, "file">,
+  files: StoredFile[],
+) {
+  const unused = await tx.file.findMany({
+    where: { id: { in: files.map((f) => f.id) }, ...UNREFERENCED },
+    select: { id: true, key: true },
+  });
+  await tx.file.deleteMany({
+    where: { id: { in: unused.map((f) => f.id) }, ...UNREFERENCED },
+  });
+  return unused;
+}
+
 /** Jumlah data yang ikut hilang bila acara dihapus permanen. */
 export async function eventPurgeSummary(eventId: string) {
   const [participants, teams, submissions, grades, certificates] =
@@ -93,13 +124,13 @@ export async function purgeEvent(input: {
     const { count } = await tx.event.deleteMany({
       where: { ...target, id: eventId },
     });
-    if (count === 0) return false;
+    if (count === 0) return null;
     if (customTemplate) {
       await tx.certificateTemplate.deleteMany({
         where: { id: customTemplate.id, events: { none: {} } },
       });
     }
-    await tx.file.deleteMany({ where: { id: { in: files.map((f) => f.id) } } });
+    const removed = await deleteUnreferencedFiles(tx, files);
     await tx.auditLog.create({
       data: {
         actorId,
@@ -111,14 +142,14 @@ export async function purgeEvent(input: {
           title: event.title,
           creatorId: event.creatorId,
           ...summary,
-          files: files.length,
+          files: removed.length,
         },
       },
     });
-    return true;
+    return removed;
   });
   if (!deleted) return null;
-  await deleteObjects(files);
+  await deleteObjects(deleted);
   return { title: event.title, ...summary };
 }
 
@@ -167,8 +198,8 @@ export async function purgeMaterial(input: {
     const { count } = await tx.material.deleteMany({
       where: { ...target, id: materialId },
     });
-    if (count === 0) return false;
-    await tx.file.deleteMany({ where: { id: { in: files.map((f) => f.id) } } });
+    if (count === 0) return null;
+    const removed = await deleteUnreferencedFiles(tx, files);
     await tx.auditLog.create({
       data: {
         actorId,
@@ -180,13 +211,13 @@ export async function purgeMaterial(input: {
           title: material.title,
           trainerId: material.trainerId,
           ...summary,
-          files: files.length,
+          files: removed.length,
         },
       },
     });
-    return true;
+    return removed;
   });
   if (!deleted) return null;
-  await deleteObjects(files);
+  await deleteObjects(deleted);
   return { title: material.title, ...summary };
 }
