@@ -18,6 +18,12 @@ import {
   canRemoveMember,
   sniffImageType,
 } from "@/lib/organization-rules";
+import {
+  eventPurgeSummary,
+  materialPurgeSummary,
+  purgeEvent,
+  purgeMaterial,
+} from "@/lib/purge";
 import { roleLabels } from "@/lib/rbac";
 import { requireUser } from "@/lib/session";
 import { deleteObject, readObjectHead } from "@/lib/storage";
@@ -616,4 +622,93 @@ export async function transferEventAction(
   });
   refresh();
   return { ok: true };
+}
+
+const TITLE_MISMATCH = "Judul yang diketik tidak sama.";
+
+/** Hapus permanen acara organisasi beserta seluruh data pesertanya; judul diketik ulang sebagai konfirmasi. */
+export async function purgeEventAction(
+  eventId: string,
+  confirmTitle: string,
+): Promise<OrgActionState> {
+  const { user, organizationId } =
+    await requireOrganizationAdmin("member:manage");
+  if (typeof eventId !== "string" || typeof confirmTitle !== "string")
+    return { error: "Acara tidak ditemukan." };
+  const event = await db.event.findFirst({
+    where: { id: eventId, organizationId, status: { not: "DRAFT" } },
+    select: { title: true },
+  });
+  if (!event) return { error: "Acara tidak ditemukan." };
+  if (confirmTitle.trim() !== event.title.trim())
+    return { error: TITLE_MISMATCH };
+  const purged = await purgeEvent({
+    organizationId,
+    eventId,
+    title: event.title,
+    actorId: user.id,
+  });
+  if (!purged) return { error: "Acara tidak ditemukan." };
+  refresh();
+  return { ok: true };
+}
+
+/** Hapus permanen materi organisasi beserta progres belajar pesertanya; judul diketik ulang sebagai konfirmasi. */
+export async function purgeMaterialAction(
+  materialId: string,
+  confirmTitle: string,
+): Promise<OrgActionState> {
+  const { user, organizationId } =
+    await requireOrganizationAdmin("member:manage");
+  if (typeof materialId !== "string" || typeof confirmTitle !== "string")
+    return { error: "Materi tidak ditemukan." };
+  const material = await db.material.findFirst({
+    where: { id: materialId, organizationId, status: { not: "DRAFT" } },
+    select: { title: true },
+  });
+  if (!material) return { error: "Materi tidak ditemukan." };
+  if (confirmTitle.trim() !== material.title.trim())
+    return { error: TITLE_MISMATCH };
+  const purged = await purgeMaterial({
+    organizationId,
+    materialId,
+    title: material.title,
+    actorId: user.id,
+  });
+  if (!purged) return { error: "Materi tidak ditemukan." };
+  refresh();
+  return { ok: true };
+}
+
+/** Rincian data yang ikut hilang, ditampilkan di dialog konfirmasi hapus permanen. */
+export async function purgeSummaryAction(
+  kind: "event" | "material",
+  id: string,
+): Promise<{ lines?: string[]; error?: string }> {
+  const { organizationId } = await requireOrganizationAdmin("member:manage");
+  if (typeof id !== "string") return { error: "Data tidak ditemukan." };
+  const where = { id, organizationId, status: { not: "DRAFT" as const } };
+  if (kind === "event") {
+    if (!(await db.event.count({ where })))
+      return { error: "Acara tidak ditemukan." };
+    const s = await eventPurgeSummary(id);
+    return {
+      lines: [
+        `${s.participants} peserta dan ${s.teams} tim`,
+        `${s.submissions} pengumpulan dan ${s.grades} nilai`,
+        `${s.certificates} sertifikat`,
+        "Semua milestone, survei, undangan tim, dan berkas unggahan",
+      ],
+    };
+  }
+  if (!(await db.material.count({ where })))
+    return { error: "Materi tidak ditemukan." };
+  const s = await materialPurgeSummary(id);
+  return {
+    lines: [
+      `${s.participants} peserta, ${s.completed} di antaranya sudah selesai`,
+      `Dilampirkan di ${s.events} acara`,
+      "Semua bagian materi, progres belajar, dan berkas unggahan",
+    ],
+  };
 }
