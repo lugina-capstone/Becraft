@@ -36,7 +36,7 @@ const UNREFERENCED = {
 
 /**
  * Hapus baris berkas milik data yang baru dihapus, kecuali yang masih dirujuk data lain.
- * Mengembalikan berkas yang terhapus agar objeknya ikut dibuang dari storage.
+ * Mengembalikan berkas yang barisnya benar-benar terhapus agar objeknya ikut dibuang dari storage.
  */
 async function deleteUnreferencedFiles(
   tx: Pick<typeof db, "file">,
@@ -46,10 +46,18 @@ async function deleteUnreferencedFiles(
     where: { id: { in: files.map((f) => f.id) }, ...UNREFERENCED },
     select: { id: true, key: true },
   });
-  await tx.file.deleteMany({
-    where: { id: { in: unused.map((f) => f.id) }, ...UNREFERENCED },
-  });
-  return unused;
+  const ids = unused.map((f) => f.id);
+  await tx.file.deleteMany({ where: { id: { in: ids }, ...UNREFERENCED } });
+  // Baris yang batal terhapus (mis. baru saja dirujuk data lain) tetap menyimpan objeknya.
+  const kept = new Set(
+    (
+      await tx.file.findMany({
+        where: { id: { in: ids } },
+        select: { id: true },
+      })
+    ).map((f) => f.id),
+  );
+  return unused.filter((f) => !kept.has(f.id));
 }
 
 /** Jumlah data yang ikut hilang bila acara dihapus permanen. */
