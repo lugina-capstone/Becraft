@@ -330,22 +330,12 @@ Perintah `start` menjalankan hasil build lokal.
 
 ## Deployment
 
-Repo ini belum memuat konfigurasi deployment. Yang dibutuhkan lingkungan staging atau production:
+Production berjalan di VPS: Node.js 22 langsung di server, PostgreSQL 17 di host yang sama, Cloudflare R2, Resend, dan Caddy sebagai reverse proxy HTTPS. Runbook production ada di [`DEPLOYMENT.md`](DEPLOYMENT.md); rujukan skrip deploy, backup, cek kesehatan, serta contoh systemd dan Caddy ada di [`docs/deployment.md`](docs/deployment.md).
 
-1. Node.js sesuai `.nvmrc`, PostgreSQL, bucket S3-compatible yang privat (R2 atau S3) dengan CORS untuk origin aplikasi, dan SMTP.
-2. Semua variable di `.env.example`, dengan `BETTER_AUTH_SECRET` baru (`openssl rand -base64 32`) dan `BETTER_AUTH_URL` berisi alamat publik aplikasi. Kosongkan `DEMO_PASSWORD`.
-3. `npm ci`, `npm run db:deploy`, `npm run db:seed` (membuat Administrator pertama), `npm run build`, lalu `npm run start`.
-4. Reverse proxy harus menimpa header `x-forwarded-for` dari klien, karena pembatasan percobaan login memakainya.
-
-Setiap rilis yang membawa migrasi baru perlu `npm run db:deploy` sebelum aplikasi dijalankan.
-
-Periksa kondisi keamanan dependency:
-
-```bash
-npm audit
-```
-
-Laporan verifikasi fondasi awal (23 November 2026) tersimpan di [docs/frontend-verification.md](docs/frontend-verification.md) sebagai catatan historis.
+- Contoh variabel production: `.env.production.example`. `BETTER_AUTH_SECRET` harus baru (`openssl rand -base64 32`) dan `DEMO_PASSWORD` kosong.
+- Rilis baru: `RESTART_CMD='...' ./scripts/deploy.sh`, yang menjalankan `npm ci`, `npm run db:deploy`, `npm run build`, restart, lalu memeriksa `GET /api/health`.
+- Backup dan pemulihan database: `scripts/backup-db.sh` dan `scripts/restore-db.sh`.
+- Reverse proxy harus menimpa header `x-forwarded-for` dari klien, karena pembatasan percobaan login memakainya.
 
 ## Konsistensi tim
 
