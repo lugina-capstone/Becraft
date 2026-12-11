@@ -383,9 +383,8 @@ export async function saveCertificateAction(
       : [{ name: null, title: null, signatureFileId: null }]
   ).map((signer, position) => ({
     position,
-    name:
-      signer.name ??
-      (position === 0 ? (existingSigners[0]?.name ?? user.name) : ""),
+    // Nama tunggal yang dikosongkan diisi nama pembuat acara, sama dengan pratinjau di form.
+    name: signer.name ?? (position === 0 ? user.name : ""),
     title: signer.title,
     signatureFileId: data.certificateEnabled
       ? (signer.signatureFileId ?? null)

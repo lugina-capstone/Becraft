@@ -399,6 +399,22 @@ describe("saveCertificateAction: tanda tangan", () => {
     expect(mocks.deleteObject).not.toHaveBeenCalled();
   });
 
+  it("mengisi nama tunggal yang dikosongkan dengan nama pembuat acara", async () => {
+    mocks.db.eventCertificateSigner.findMany.mockResolvedValue([
+      { name: "Pak Lama", signatureFile: null },
+    ]);
+
+    const res = await saveCertificateAction("ev-1", {
+      ...input,
+      certificateSigners: [{ name: "", title: "", signatureFileId: null }],
+    });
+
+    expect(res.ok).toBe(true);
+    expect(mocks.db.eventCertificateSigner.createMany).toHaveBeenCalledWith({
+      data: [expect.objectContaining({ name: "Bu Sari", title: null })],
+    });
+  });
+
   it("melepas tanda tangan saat sertifikat dimatikan", async () => {
     mocks.db.eventCertificateSigner.findMany.mockResolvedValue([oldSigner]);
 
