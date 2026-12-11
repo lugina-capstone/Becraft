@@ -77,7 +77,6 @@ describe("purgeEvent", () => {
       id: "ev",
       title: "Lomba Desain",
       creatorId: "guru",
-      certificateSignatureFileId: null,
       certificateTemplateId: null,
     });
     mocks.db.file.findMany.mockResolvedValue([
@@ -86,6 +85,10 @@ describe("purgeEvent", () => {
     ]);
     mocks.tx.event.deleteMany.mockResolvedValue({ count: 1 });
     const result = await purgeEvent(input);
+    // Tanda tangan semua penanda tangan ikut dikumpulkan untuk dihapus.
+    expect(mocks.db.file.findMany.mock.calls[0]?.[0].where.OR).toContainEqual({
+      certificateSigner: { eventId: "ev" },
+    });
     expect(result).toMatchObject({ title: "Lomba Desain", participants: 2 });
     expect(mocks.tx.event.deleteMany.mock.calls[0]?.[0].where).toEqual({
       id: "ev",
@@ -167,7 +170,6 @@ describe("purgeEvent", () => {
       id: "ev",
       title: "Lomba Desain",
       creatorId: "guru",
-      certificateSignatureFileId: null,
       certificateTemplateId: "tpl",
     });
     mocks.db.file.findMany.mockResolvedValue([]);
@@ -186,7 +188,6 @@ describe("purgeEvent", () => {
       id: "ev",
       title: "Lomba Desain",
       creatorId: "guru",
-      certificateSignatureFileId: null,
       certificateTemplateId: null,
     });
     mocks.db.file.findMany.mockResolvedValue([{ id: "f1", key: "k1" }]);

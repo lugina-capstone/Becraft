@@ -45,8 +45,68 @@ export type CertificateLayoutConfig = Record<
   showFinalScore: boolean;
   /** `true` mencetak sebutan penerima ("Peserta", "Finalis", dst.); tata letak lama tidak memilikinya. */
   showRole: boolean;
+  /** Posisi tanda tangan penanda tangan pertama, kedua, dan ketiga. */
   signature: CertificateSignaturePlacement;
+  signature2: CertificateSignaturePlacement;
+  signature3: CertificateSignaturePlacement;
 };
+
+export const MAX_CERTIFICATE_SIGNERS = 3;
+
+/** Kunci posisi tanda tangan di tata letak templat kustom, urut penanda tangan. */
+export const CERTIFICATE_SIGNATURE_KEYS = [
+  "signature",
+  "signature2",
+  "signature3",
+] as const;
+
+export type CertificateSignatureKey =
+  (typeof CERTIFICATE_SIGNATURE_KEYS)[number];
+
+/** Jabatan yang dicetak bila penanda tangan tidak mengisinya. */
+export const DEFAULT_CERTIFICATE_SIGNER_TITLE = "Penanggung jawab";
+
+/**
+ * Susunan penanda tangan pada templat Telkom University (satuan pt, halaman A4 lanskap):
+ * `offsets` jarak titik tengah tiap kolom dari tengah halaman, `box` kotak gambar tanda tangan,
+ * `lift` kenaikan blok tanggal dan tanda tangan. Dengan 2–3 orang bloknya naik dan dirapatkan
+ * agar nama di kolom kanan tidak menabrak lengkung merah di latar.
+ */
+export const TELKOM_SIGNER_LAYOUTS = [
+  { offsets: [0], column: 320, fontSize: 16, box: [200, 62], lift: 0 },
+  { offsets: [-130, 130], column: 190, fontSize: 14, box: [170, 42], lift: 30 },
+  {
+    offsets: [-152, 0, 152],
+    column: 145,
+    fontSize: 12,
+    box: [135, 40],
+    lift: 30,
+  },
+] as const;
+
+/** Jarak garis dasar nama penanda tangan templat Telkom dari tepi atas halaman (pt). */
+export function telkomSignerNameTop(layout: {
+  box: readonly [number, number];
+  lift: number;
+}) {
+  return 436 + layout.box[1] + 19 - layout.lift;
+}
+
+/** Susunan penanda tangan pada templat bawaan: titik tengah kolom (persen lebar halaman) dan lebar kolom (pt). */
+export const CLASSIC_SIGNER_LAYOUTS = [
+  { centers: [50], column: 420, nameSize: 14, box: [170, 44] },
+  { centers: [32, 68], column: 270, nameSize: 13, box: [160, 44] },
+  { centers: [20, 50, 80], column: 220, nameSize: 12, box: [150, 44] },
+] as const;
+
+/** Posisi awal tanda tangan pada templat kustom untuk 1, 2, atau 3 penanda tangan. */
+export function defaultSignaturePlacements(
+  count: number,
+): CertificateSignaturePlacement[] {
+  const xs =
+    count >= 3 ? [25, 50, 75] : count === 2 ? [35, 65, 85] : [50, 25, 75];
+  return xs.map((x) => ({ x, y: 70, width: 18 }));
+}
 
 export const MAX_CERTIFICATE_SIGNATURE_SIZE = 1024 * 1024;
 export const CERTIFICATE_SIGNATURE_MIME_TYPES = [
@@ -176,6 +236,8 @@ export const DEFAULT_CERTIFICATE_LAYOUT: CertificateLayoutConfig = {
   showFinalScore: true,
   showRole: true,
   signature: { x: 50, y: 70, width: 18 },
+  signature2: { x: 25, y: 70, width: 18 },
+  signature3: { x: 75, y: 70, width: 18 },
 };
 
 const HEX_COLOR_RE = /^#[0-9A-Fa-f]{6}$/;
@@ -211,6 +273,12 @@ export const certificateLayoutConfigSchema = z.object({
   signature: certificateSignaturePlacementSchema.default({
     ...DEFAULT_CERTIFICATE_LAYOUT.signature,
   }),
+  signature2: certificateSignaturePlacementSchema.default({
+    ...DEFAULT_CERTIFICATE_LAYOUT.signature2,
+  }),
+  signature3: certificateSignaturePlacementSchema.default({
+    ...DEFAULT_CERTIFICATE_LAYOUT.signature3,
+  }),
 });
 
 /** Membaca JSON tata letak templat kustom dengan fallback aman ke nilai bawaan. */
@@ -230,12 +298,14 @@ export function parseCertificateLayoutConfig(
   }
   result.showFinalScore = record.showFinalScore !== false;
   result.showRole = record.showRole === true;
-  const signature = certificateSignaturePlacementSchema.safeParse(
-    record.signature,
-  );
-  result.signature = signature.success
-    ? signature.data
-    : { ...DEFAULT_CERTIFICATE_LAYOUT.signature };
+  for (const key of CERTIFICATE_SIGNATURE_KEYS) {
+    const signature = certificateSignaturePlacementSchema.safeParse(
+      record[key],
+    );
+    result[key] = signature.success
+      ? signature.data
+      : { ...DEFAULT_CERTIFICATE_LAYOUT[key] };
+  }
   return result;
 }
 

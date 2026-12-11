@@ -74,7 +74,7 @@ export async function GET(
     // Tanda tangan sertifikat: anggota organisasi penyelenggara dan peserta acaranya.
     (await db.event.count({
       where: {
-        certificateSignatureFileId: id,
+        certificateSigners: { some: { signatureFileId: id } },
         OR: [isOrgMember, { enrollments: { some: { userId: user.id } } }],
       },
     })) > 0;

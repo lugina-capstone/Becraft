@@ -725,7 +725,7 @@ export async function seedScenarios(
       certificateTemplateId: template.id,
       certificateTitle: "Sertifikat Pameran Karya",
       certificateIssuer: demoOrg.name,
-      certificateSigner: budi.name,
+      certificateSigners: { create: [{ position: 0, name: budi.name }] },
       milestones: {
         create: [
           milestone(1, "Pilih karya", 20, ctx.rubrikPoster.id),

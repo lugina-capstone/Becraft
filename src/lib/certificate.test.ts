@@ -75,10 +75,18 @@ describe("loadCertificate", () => {
         creator: { name: "Guru Satu" },
         field: null,
         certificateTemplate: null,
-        certificateSignature: null,
+        certificateSigners: [] as {
+          name: string;
+          title: string | null;
+          signatureFile: {
+            id: string;
+            key: string;
+            contentType: string;
+            status: string;
+          } | null;
+        }[],
         certificateTitle: null,
         certificateIssuer: null,
-        certificateSigner: null,
         certificateRole: null,
         _count: { milestones: 2 },
         organization: { id: "org-1", name: "SMK Nusantara", members },
@@ -129,6 +137,64 @@ describe("loadCertificate", () => {
     expect((await loadCertificate("BC-2026-001", pengajarLain))?.role).toBe(
       "Finalis",
     );
+  });
+
+  it("memakai nama pembuat acara bila acara belum punya penanda tangan", async () => {
+    mocks.db.certificate.findUnique.mockResolvedValue(
+      certificate([{ isAdmin: false }]),
+    );
+
+    expect(
+      (await loadCertificate("BC-2026-001", pengajarLain))?.signers,
+    ).toEqual([
+      { name: "Guru Satu", title: "Penanggung jawab", signature: null },
+    ]);
+  });
+
+  it("mengembalikan tiap penanda tangan beserta jabatan dan tanda tangannya", async () => {
+    const row = certificate([{ isAdmin: false }]);
+    const file = (id: string, status: string) => ({
+      id,
+      key: `files/${id}.png`,
+      contentType: "image/png",
+      status,
+    });
+    mocks.db.certificate.findUnique.mockResolvedValue({
+      ...row,
+      enrollment: {
+        ...row.enrollment,
+        event: {
+          ...row.enrollment.event,
+          certificateSigners: [
+            {
+              name: "Pak Dekan",
+              title: "Dekan",
+              signatureFile: file("a", "UPLOADED"),
+            },
+            {
+              name: "Bu Ketua",
+              title: null,
+              signatureFile: file("b", "PENDING"),
+            },
+          ],
+        },
+      },
+    });
+
+    expect(
+      (await loadCertificate("BC-2026-001", pengajarLain))?.signers,
+    ).toEqual([
+      {
+        name: "Pak Dekan",
+        title: "Dekan",
+        signature: {
+          fileId: "a",
+          fileKey: "files/a.png",
+          contentType: "image/png",
+        },
+      },
+      { name: "Bu Ketua", title: "Penanggung jawab", signature: null },
+    ]);
   });
 
   it("menolak pengguna yang bukan anggota aktif organisasi acara", async () => {

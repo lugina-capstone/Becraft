@@ -1,4 +1,7 @@
-import { certificateLayoutConfigSchema } from "@/lib/certificate-layout";
+import {
+  certificateLayoutConfigSchema,
+  MAX_CERTIFICATE_SIGNERS,
+} from "@/lib/certificate-layout";
 import { MAX_SUBMISSION_FILES } from "@/lib/submission-helpers";
 import { isWebUrl, WEB_URL_ERROR } from "@/lib/web-url";
 import { z } from "zod";
@@ -102,9 +105,19 @@ export const certificateSchema = z
     certificateTemplateId: z.string().nullable().optional(),
     certificateTitle: optionalText(120, "Nama sertifikat"),
     certificateIssuer: optionalText(120, "Penyelenggara"),
-    certificateSigner: optionalText(120, "Penanggung jawab"),
+    certificateSigners: z
+      .array(
+        z.object({
+          name: optionalText(120, "Nama penanda tangan"),
+          title: optionalText(80, "Jabatan"),
+          signatureFileId: z.string().nullable().optional(),
+        }),
+      )
+      .max(MAX_CERTIFICATE_SIGNERS, {
+        error: `Maksimal ${MAX_CERTIFICATE_SIGNERS} penanda tangan`,
+      })
+      .default([]),
     certificateRole: optionalText(60, "Sebutan penerima"),
-    certificateSignatureFileId: z.string().nullable().optional(),
     customTemplateFileId: z.string().nullable().optional(),
     customTemplateLayout: certificateLayoutConfigSchema.nullable().optional(),
   })
@@ -128,6 +141,24 @@ export const certificateSchema = z
       path: ["certificateIssuer"],
     },
   )
+  // Satu penanda tangan boleh kosong (diisi nama pembuat acara); lebih dari satu wajib bernama.
+  .superRefine((value, ctx) => {
+    if (
+      !value.certificateEnabled ||
+      value.certificateMode === "template" ||
+      value.certificateSigners.length < 2
+    ) {
+      return;
+    }
+    value.certificateSigners.forEach((signer, index) => {
+      if (signer.name) return;
+      ctx.addIssue({
+        code: "custom",
+        message: "Nama penanda tangan wajib diisi",
+        path: ["certificateSigners", index, "name"],
+      });
+    });
+  })
   .refine(
     (value) =>
       !value.certificateEnabled ||

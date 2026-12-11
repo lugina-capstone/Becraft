@@ -15,8 +15,12 @@ import {
 import type { CertificateData } from "@/lib/certificate";
 import {
   CERTIFICATE_SIGNATURE_BOX_RATIO,
+  CERTIFICATE_SIGNATURE_KEYS,
+  CLASSIC_SIGNER_LAYOUTS,
   hexToRgbRatio,
   isOversizedSignaturePng,
+  TELKOM_SIGNER_LAYOUTS,
+  telkomSignerNameTop,
   visibleCertificateFields,
   type CertificateFieldKey,
 } from "@/lib/certificate-layout";
@@ -34,9 +38,18 @@ function latin1(text: string) {
   return text.replace(/[–—]/g, "-").replace(/[^\x20-\x7E\xA0-\xFF]/g, "?");
 }
 
-/** Gambar tanda tangan acara; `null` bila tidak ada atau berkasnya gagal dibaca (sertifikat tetap terbit). */
-async function embedSignature(pdf: PDFDocument, data: CertificateData) {
-  const signature = data.signature;
+/** Gambar tanda tangan tiap penanda tangan; `null` bila tidak ada atau berkasnya gagal dibaca (sertifikat tetap terbit). */
+function embedSignatures(pdf: PDFDocument, data: CertificateData) {
+  return Promise.all(
+    data.signers.map((signer) => embedSignature(pdf, data, signer.signature)),
+  );
+}
+
+async function embedSignature(
+  pdf: PDFDocument,
+  data: CertificateData,
+  signature: CertificateData["signers"][number]["signature"],
+) {
   if (!signature) return null;
   try {
     const bytes = await readObjectBytes(signature.fileKey);
@@ -50,6 +63,33 @@ async function embedSignature(pdf: PDFDocument, data: CertificateData) {
     );
     return null;
   }
+}
+
+const MIN_FITTED_SIZE = 8;
+
+/** Ukuran huruf terbesar (paling kecil 8 pt) agar teks muat dalam `maxWidth`. */
+function fitSize(text: string, font: PDFFont, size: number, maxWidth: number) {
+  let fitted = size;
+  while (
+    fitted > MIN_FITTED_SIZE &&
+    font.widthOfTextAtSize(text, fitted) > maxWidth
+  ) {
+    fitted -= 0.5;
+  }
+  return fitted;
+}
+
+/** Memotong teks dengan "..." bila pada ukuran itu masih lebih lebar dari `maxWidth`. */
+function clipText(text: string, font: PDFFont, size: number, maxWidth: number) {
+  let clipped = latin1(text);
+  if (font.widthOfTextAtSize(clipped, size) <= maxWidth) return clipped;
+  while (
+    clipped.length > 1 &&
+    font.widthOfTextAtSize(`${clipped}...`, size) > maxWidth
+  ) {
+    clipped = clipped.slice(0, -1).trimEnd();
+  }
+  return `${clipped}...`;
 }
 
 /** Menggambar gambar utuh di tengah kotak; `top` adalah jarak tepi atas kotak dari tepi atas halaman. */
@@ -145,9 +185,11 @@ async function renderCustomCertificatePdf(data: CertificateData) {
     });
   }
 
-  const signature = await embedSignature(pdf, data);
-  if (signature) {
-    const placement = custom.layoutConfig.signature;
+  const signatures = await embedSignatures(pdf, data);
+  signatures.forEach((signature, index) => {
+    const key = CERTIFICATE_SIGNATURE_KEYS[index];
+    if (!signature || !key) return;
+    const placement = custom.layoutConfig[key];
     const width = (placement.width / 100) * A4_WIDTH;
     const height = width * CERTIFICATE_SIGNATURE_BOX_RATIO;
     drawContained(page, signature, {
@@ -156,7 +198,7 @@ async function renderCustomCertificatePdf(data: CertificateData) {
       width,
       height,
     });
-  }
+  });
 
   return pdf.save();
 }
@@ -205,11 +247,17 @@ async function renderTelkomCertificatePdf(data: CertificateData) {
   const mid = A4_WIDTH / 2;
   const maxWidth = A4_WIDTH - 150;
   /** `top` adalah jarak garis dasar teks dari tepi atas halaman. */
-  const center = (text: string, top: number, size: number, font: PDFFont) => {
+  const center = (
+    text: string,
+    top: number,
+    size: number,
+    font: PDFFont,
+    centerX = mid,
+  ) => {
     const safe = latin1(text);
     const width = font.widthOfTextAtSize(safe, size);
     page.drawText(safe, {
-      x: mid - width / 2,
+      x: centerX - width / 2,
       y: A4_HEIGHT - top,
       size,
       font,
@@ -284,28 +332,56 @@ async function renderTelkomCertificatePdf(data: CertificateData) {
     center(line, top, 16, regular);
     top += 22;
   }
+  const signers = data.signers.slice(0, TELKOM_SIGNER_LAYOUTS.length);
+  const layout = TELKOM_SIGNER_LAYOUTS[signers.length - 1]!;
+  const nameTop = telkomSignerNameTop(layout);
+  const signatures = await embedSignatures(pdf, data);
   center(
     formatLongDate(data.issuedAt).replace(/^[^,]+, /, ""),
-    400,
+    400 - layout.lift,
     16,
     regular,
   );
-  center("Penanggung jawab", 421, 16, regular);
-  const signature = await embedSignature(pdf, data);
-  if (signature) {
-    drawContained(page, signature, {
-      centerX: mid,
-      top: 430,
-      width: 200,
-      height: 68,
+  // Satu ukuran huruf per baris agar nama dan jabatan semua penanda tangan seragam.
+  const fit = (texts: string[]) =>
+    Math.min(
+      ...texts.map((text) =>
+        fitSize(latin1(text), regular, layout.fontSize, layout.column),
+      ),
+    );
+  const titleSize = fit(signers.map((signer) => signer.title));
+  const signerNameSize = fit(signers.map((signer) => signer.name));
+  signers.forEach((signer, index) => {
+    const centerX = mid + layout.offsets[index]!;
+    center(
+      clipText(signer.title, regular, titleSize, layout.column),
+      429 - layout.lift,
+      titleSize,
+      regular,
+      centerX,
+    );
+    const signature = signatures[index];
+    if (signature) {
+      drawContained(page, signature, {
+        centerX,
+        top: 436 - layout.lift,
+        width: layout.box[0],
+        height: layout.box[1],
+      });
+    }
+    const nameWidth = center(
+      clipText(signer.name, regular, signerNameSize, layout.column),
+      nameTop,
+      signerNameSize,
+      regular,
+      centerX,
+    );
+    page.drawLine({
+      start: { x: centerX - nameWidth / 2, y: A4_HEIGHT - nameTop - 3 },
+      end: { x: centerX + nameWidth / 2, y: A4_HEIGHT - nameTop - 3 },
+      thickness: 0.8,
+      color: black,
     });
-  }
-  const signerWidth = center(data.signer, 517, 16, regular);
-  page.drawLine({
-    start: { x: mid - signerWidth / 2, y: A4_HEIGHT - 520 },
-    end: { x: mid + signerWidth / 2, y: A4_HEIGHT - 520 },
-    thickness: 0.8,
-    color: black,
   });
   return pdf.save();
 }
@@ -371,19 +447,46 @@ export async function renderCertificatePdf(data: CertificateData) {
     MUTED,
   );
   center(data.eventTitle, height - 340, 20, bold);
-  const signature = await embedSignature(pdf, data);
-  // Dengan tanda tangan, nama penanggung jawab turun agar gambar muat di atasnya.
-  const signerShift = signature ? 14 : 0;
-  if (signature) {
-    drawContained(page, signature, {
-      centerX: width / 2,
-      top: 352,
-      width: 170,
-      height: 44,
-    });
-  }
-  center(data.signer, height - 395 - signerShift, 14, bold);
-  center("Penanggung jawab", height - 412 - signerShift, 10, regular, MUTED);
+  const signers = data.signers.slice(0, CLASSIC_SIGNER_LAYOUTS.length);
+  const layout = CLASSIC_SIGNER_LAYOUTS[signers.length - 1]!;
+  const signatures = await embedSignatures(pdf, data);
+  // Dengan tanda tangan, nama penanda tangan turun agar gambar muat di atasnya.
+  const signerShift = signatures.some(Boolean) ? 14 : 0;
+  signers.forEach((signer, index) => {
+    const centerX = (width * layout.centers[index]!) / 100;
+    const signature = signatures[index];
+    if (signature) {
+      drawContained(page, signature, {
+        centerX,
+        top: 352,
+        width: layout.box[0],
+        height: layout.box[1],
+      });
+    }
+    const nameSize = fitSize(
+      latin1(signer.name),
+      bold,
+      layout.nameSize,
+      layout.column,
+    );
+    const titleSize = fitSize(latin1(signer.title), regular, 10, layout.column);
+    center(
+      clipText(signer.name, bold, nameSize, layout.column),
+      height - 395 - signerShift,
+      nameSize,
+      bold,
+      INK,
+      centerX,
+    );
+    center(
+      clipText(signer.title, regular, titleSize, layout.column),
+      height - 412 - signerShift,
+      titleSize,
+      regular,
+      MUTED,
+      centerX,
+    );
+  });
   center("TANGGAL TERBIT", height - 455, 9, bold, MUTED, width * 0.3);
   center(
     formatDate(data.issuedAt),

@@ -7,6 +7,9 @@ import * as React from "react";
 import { buttonVariants } from "@/components/ui/button";
 import {
   CERTIFICATE_SIGNATURE_BOX_RATIO,
+  CERTIFICATE_SIGNATURE_KEYS,
+  TELKOM_SIGNER_LAYOUTS,
+  telkomSignerNameTop,
   visibleCertificateFields,
   type CertificateFieldKey,
   type CertificateLayoutConfig,
@@ -16,6 +19,14 @@ const MIN_ZOOM = 50;
 const MAX_ZOOM = 150;
 const ZOOM_STEP = 25;
 const A4_WIDTH_PT = 841.89;
+const A4_HEIGHT_PT = 595.28;
+
+export type CertificateSignerView = {
+  name: string;
+  title: string;
+  /** URL gambar tanda tangan, bila ada. */
+  signatureSrc?: string | null;
+};
 
 export type CertificateCustomTemplateView = {
   fileId: string;
@@ -30,7 +41,8 @@ export type CertificateViewerData = {
   recipient: string;
   eventTitle: string;
   issuedDateLabel: string;
-  signer: string;
+  /** 1–3 penanda tangan, urut dari kiri ke kanan. */
+  signers: CertificateSignerView[];
   /** Sebutan penerima di kalimat "Sebagai … dalam kegiatan". */
   role: string;
   finalScoreLabel: string;
@@ -39,8 +51,6 @@ export type CertificateViewerData = {
   layout?: string;
   /** Tanggal terbit panjang untuk tampilan Telkom, mis. "12 Desember 2026". */
   issuedLongDateLabel?: string;
-  /** URL gambar tanda tangan penanggung jawab, bila ada. */
-  signatureSrc?: string | null;
   customTemplate?: CertificateCustomTemplateView | null;
 };
 
@@ -53,9 +63,9 @@ export function CustomCertificateCanvas({
   issuedDateLabel,
   finalScoreLabel,
   pdfHref,
-  signatureSrc,
+  signers,
 }: {
-  signatureSrc?: string | null;
+  signers: CertificateSignerView[];
   template: CertificateCustomTemplateView;
   recipient: string;
   role: string;
@@ -137,19 +147,25 @@ export function CustomCertificateCanvas({
             </span>
           );
         })}
-        {signatureSrc && (
-          <img
-            src={signatureSrc}
-            alt="Tanda tangan penanggung jawab"
-            style={{
-              left: `${template.layoutConfig.signature.x}%`,
-              top: `${template.layoutConfig.signature.y}%`,
-              width: `${template.layoutConfig.signature.width}%`,
-              aspectRatio: `1 / ${CERTIFICATE_SIGNATURE_BOX_RATIO}`,
-            }}
-            className="absolute -translate-x-1/2 -translate-y-1/2 object-contain"
-          />
-        )}
+        {CERTIFICATE_SIGNATURE_KEYS.map((key, index) => {
+          const signer = signers[index];
+          if (!signer?.signatureSrc) return null;
+          const p = template.layoutConfig[key];
+          return (
+            <img
+              key={key}
+              src={signer.signatureSrc}
+              alt={`Tanda tangan ${signer.name}`}
+              style={{
+                left: `${p.x}%`,
+                top: `${p.y}%`,
+                width: `${p.width}%`,
+                aspectRatio: `1 / ${CERTIFICATE_SIGNATURE_BOX_RATIO}`,
+              }}
+              className="absolute -translate-x-1/2 -translate-y-1/2 object-contain"
+            />
+          );
+        })}
       </div>
     </article>
   );
@@ -188,6 +204,43 @@ function telkomNameLayout(name: string) {
   return { size: 0.8, lines: wrap(0.8).slice(0, 2) };
 }
 
+/** Penanda tangan templat bawaan: gambar tanda tangan, nama, lalu jabatan, berjajar dari kiri ke kanan. */
+export function ClassicCertificateSigners({
+  signers,
+}: {
+  signers: CertificateSignerView[];
+}) {
+  return (
+    <div className="flex w-full items-end justify-evenly gap-2">
+      {signers.map((signer, index) => (
+        <div key={index} className="flex min-w-0 flex-1 flex-col items-center">
+          {signer.signatureSrc && (
+            <img
+              src={signer.signatureSrc}
+              alt={`Tanda tangan ${signer.name}`}
+              className="h-8 w-24 object-contain sm:h-10 sm:w-32"
+            />
+          )}
+          <span className="max-w-full font-semibold break-words text-foreground">
+            {signer.name}
+          </span>
+          <span className="max-w-full break-words text-muted-foreground">
+            {signer.title}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Ukuran huruf (cqw) yang mengecil seperti di PDF agar teks terpanjang muat di kolom penanda tangan. */
+function telkomSignerFontSize(texts: string[], size: number, column: number) {
+  const longest = Math.max(1, ...texts.map((text) => text.length));
+  // Perkiraan lebar rata-rata huruf Helvetica: 0,52 em.
+  const fitted = Math.min(size, column / (longest * 0.52));
+  return `${(Math.max(8, fitted) / A4_WIDTH_PT) * 100}cqw`;
+}
+
 /** Tampilan bawaan "Telkom University": latar desain kampus, ukuran teks mengikuti lebar kanvas. */
 export function TelkomCertificateCanvas({
   data,
@@ -198,14 +251,29 @@ export function TelkomCertificateCanvas({
     | "recipient"
     | "eventTitle"
     | "issuer"
-    | "signer"
+    | "signers"
     | "role"
     | "issuedDateLabel"
     | "issuedLongDateLabel"
-    | "signatureSrc"
   >;
 }) {
   const name = telkomNameLayout(data.recipient);
+  const signers = data.signers.slice(0, TELKOM_SIGNER_LAYOUTS.length);
+  const signerLayout = TELKOM_SIGNER_LAYOUTS[Math.max(signers.length, 1) - 1]!;
+  // Posisi vertikal (persen tinggi) dari jarak pt ke tepi atas halaman, sama dengan PDF.
+  const top = (pt: number) => `${(pt / A4_HEIGHT_PT) * 100}%`;
+  const lift = signerLayout.lift;
+  const maxWidth = `${(signerLayout.column / A4_WIDTH_PT) * 100}%`;
+  const titleSize = telkomSignerFontSize(
+    signers.map((signer) => signer.title),
+    signerLayout.fontSize,
+    signerLayout.column,
+  );
+  const nameSize = telkomSignerFontSize(
+    signers.map((signer) => signer.name),
+    signerLayout.fontSize,
+    signerLayout.column,
+  );
   // Lebar huruf di atas hanya perkiraan; bila nama tetap lebih lebar dari kanvas, perkecil sesuai ukuran nyata.
   const nameRef = React.useRef<HTMLSpanElement>(null);
   React.useLayoutEffect(() => {
@@ -255,20 +323,57 @@ export function TelkomCertificateCanvas({
           yang diselenggarakan oleh {data.issuer}.
         </span>
       </div>
-      <div className="absolute inset-x-[9%] top-[65%] flex flex-col items-center gap-[0.6cqw] text-[1.9cqw] leading-none">
-        <span>{data.issuedLongDateLabel ?? data.issuedDateLabel}</span>
-        <span>Penanggung jawab</span>
-      </div>
-      {data.signatureSrc && (
-        <img
-          src={data.signatureSrc}
-          alt="Tanda tangan penanggung jawab"
-          className="absolute top-[72.2%] left-1/2 h-[11.4%] w-[23.8%] -translate-x-1/2 object-contain"
-        />
-      )}
-      <span className="absolute inset-x-[9%] top-[84.6%] text-[1.9cqw] leading-none underline">
-        {data.signer}
+      <span
+        style={{ top: top(387 - lift) }}
+        className="absolute inset-x-[9%] text-[1.9cqw] leading-none"
+      >
+        {data.issuedLongDateLabel ?? data.issuedDateLabel}
       </span>
+      {signers.map((signer, index) => {
+        const left = `${50 + (signerLayout.offsets[index]! / A4_WIDTH_PT) * 100}%`;
+        return (
+          <React.Fragment key={index}>
+            <span
+              style={{
+                left,
+                top: top(429 - lift - signerLayout.fontSize * 0.8),
+                fontSize: titleSize,
+                maxWidth,
+              }}
+              className="absolute -translate-x-1/2 truncate leading-none"
+            >
+              {signer.title}
+            </span>
+            {signer.signatureSrc && (
+              <img
+                src={signer.signatureSrc}
+                alt={`Tanda tangan ${signer.name}`}
+                style={{
+                  left,
+                  top: top(436 - lift),
+                  width: `${(signerLayout.box[0] / A4_WIDTH_PT) * 100}%`,
+                  height: `${(signerLayout.box[1] / A4_HEIGHT_PT) * 100}%`,
+                }}
+                className="absolute -translate-x-1/2 object-contain"
+              />
+            )}
+            <span
+              style={{
+                left,
+                top: top(
+                  telkomSignerNameTop(signerLayout) -
+                    signerLayout.fontSize * 0.8,
+                ),
+                fontSize: nameSize,
+                maxWidth,
+              }}
+              className="absolute -translate-x-1/2 truncate leading-none underline"
+            >
+              {signer.name}
+            </span>
+          </React.Fragment>
+        );
+      })}
     </article>
   );
 }
@@ -339,7 +444,7 @@ export function CertificateViewer({ data }: { data: CertificateViewerData }) {
               issuedDateLabel={data.issuedDateLabel}
               finalScoreLabel={data.finalScoreLabel}
               pdfHref={data.pdfHref}
-              signatureSrc={data.signatureSrc}
+              signers={data.signers}
             />
           ) : data.layout === "telkom" ? (
             <TelkomCertificateCanvas data={data} />
@@ -379,6 +484,11 @@ export function CertificateViewer({ data }: { data: CertificateViewerData }) {
                   {data.eventTitle}
                 </span>
               </div>
+              {data.signers.length > 1 && (
+                <div className="w-full text-caption-s font-normal sm:text-small">
+                  <ClassicCertificateSigners signers={data.signers} />
+                </div>
+              )}
               <div className="grid w-full grid-cols-3 items-end gap-2 text-caption-s font-normal sm:text-small">
                 <div className="flex flex-col">
                   <span className="font-semibold text-muted-foreground uppercase">
@@ -389,19 +499,9 @@ export function CertificateViewer({ data }: { data: CertificateViewerData }) {
                   </span>
                 </div>
                 <div className="flex flex-col items-center">
-                  {data.signatureSrc && (
-                    <img
-                      src={data.signatureSrc}
-                      alt="Tanda tangan penanggung jawab"
-                      className="h-8 w-24 object-contain sm:h-12 sm:w-36"
-                    />
+                  {data.signers.length === 1 && (
+                    <ClassicCertificateSigners signers={data.signers} />
                   )}
-                  <span className="font-semibold text-foreground">
-                    {data.signer}
-                  </span>
-                  <span className="text-muted-foreground">
-                    Penanggung jawab
-                  </span>
                 </div>
                 <div className="flex flex-col">
                   <span className="font-semibold text-muted-foreground uppercase">

@@ -31,7 +31,7 @@ const UNREFERENCED = {
   submissionDraftFile: null,
   materialSection: null,
   certificateTemplate: null,
-  eventSignature: null,
+  certificateSigner: null,
 };
 
 /**
@@ -97,7 +97,6 @@ export async function purgeEvent(input: {
       id: true,
       title: true,
       creatorId: true,
-      certificateSignatureFileId: true,
       certificateTemplateId: true,
     },
   });
@@ -107,7 +106,7 @@ export async function purgeEvent(input: {
   const files = await db.file.findMany({
     where: {
       OR: [
-        { eventSignature: { id: eventId } },
+        { certificateSigner: { eventId } },
         { milestoneAttachment: { milestone: { eventId } } },
         { submission: { milestone: { eventId } } },
         { submissionAttachment: { submission: { milestone: { eventId } } } },

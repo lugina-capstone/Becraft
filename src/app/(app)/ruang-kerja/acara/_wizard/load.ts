@@ -2,6 +2,7 @@ import "server-only";
 
 import {
   DEFAULT_CERTIFICATE_LAYOUT,
+  MAX_CERTIFICATE_SIGNERS,
   parseCertificateLayoutConfig,
   type CertificateLayoutConfig,
 } from "@/lib/certificate-layout";
@@ -66,7 +67,12 @@ export type WizardData = {
     certificateTemplateId: string | null;
     certificateTitle: string;
     certificateIssuer: string;
-    certificateSigner: string;
+    /** 1–3 penanda tangan, urut dari kiri ke kanan. */
+    certificateSigners: {
+      name: string;
+      title: string;
+      signatureFile: { id: string; name: string; size: number } | null;
+    }[];
     certificateRole: string;
     customTemplateFile: {
       id: string;
@@ -75,7 +81,6 @@ export type WizardData = {
       contentType: string;
     } | null;
     customTemplateLayout: CertificateLayoutConfig;
-    signatureFile: { id: string; name: string; size: number } | null;
   };
   fields: SubjectFieldOption[];
   materials: (WizardOption & {
@@ -166,8 +171,16 @@ export async function loadWizard(input: {
                   },
                 },
               },
-              certificateSignature: {
-                select: { id: true, name: true, size: true },
+              certificateSigners: {
+                orderBy: { position: "asc" },
+                take: MAX_CERTIFICATE_SIGNERS,
+                select: {
+                  name: true,
+                  title: true,
+                  signatureFile: {
+                    select: { id: true, name: true, size: true },
+                  },
+                },
               },
               materials: {
                 where: { material: { status: "PUBLISHED" } },
@@ -239,7 +252,13 @@ export async function loadWizard(input: {
         : (event?.certificateTemplateId ?? defaultTemplateId),
       certificateTitle: event?.certificateTitle ?? "Sertifikat Penyelesaian",
       certificateIssuer: event?.certificateIssuer ?? organization.name,
-      certificateSigner: event?.certificateSigner ?? input.userName,
+      certificateSigners: event?.certificateSigners.length
+        ? event.certificateSigners.map((signer) => ({
+            name: signer.name,
+            title: signer.title ?? "",
+            signatureFile: signer.signatureFile,
+          }))
+        : [{ name: input.userName, title: "", signatureFile: null }],
       certificateRole: event?.certificateRole ?? DEFAULT_CERTIFICATE_ROLE,
       customTemplateFile: isCustomTemplate
         ? event!.certificateTemplate!.file!
@@ -247,7 +266,6 @@ export async function loadWizard(input: {
       customTemplateLayout: isCustomTemplate
         ? parseCertificateLayoutConfig(event!.certificateTemplate!.layoutConfig)
         : structuredClone(DEFAULT_CERTIFICATE_LAYOUT),
-      signatureFile: event?.certificateSignature ?? null,
     },
     fields,
     materials: materials.map((m) => ({

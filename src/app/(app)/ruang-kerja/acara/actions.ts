@@ -330,7 +330,7 @@ async function usableSignatureFile(fileId: string, userId: string) {
       submissionDraftFile: null,
       materialSection: null,
       certificateTemplate: null,
-      eventSignature: null,
+      certificateSigner: null,
     },
     select: { id: true, key: true, size: true, contentType: true },
   });
@@ -368,26 +368,65 @@ export async function saveCertificateAction(
   }
   const data = parsed.data;
 
+  const existingSigners = await db.eventCertificateSigner.findMany({
+    where: { eventId },
+    orderBy: { position: "asc" },
+    select: { name: true, signatureFile: { select: { id: true, key: true } } },
+  });
+  const existingSignatures = existingSigners.flatMap((signer) =>
+    signer.signatureFile ? [signer.signatureFile] : [],
+  );
   // Tanda tangan dilepas bila sertifikat dimatikan; berkas lama dihapus setelah acara tersimpan.
-  const signatureFileId = data.certificateEnabled
-    ? (data.certificateSignatureFileId ?? null)
-    : null;
-  if (signatureFileId && signatureFileId !== event.certificateSignatureFileId) {
-    if (!(await usableSignatureFile(signatureFileId, user.id))) {
+  const signers = (
+    data.certificateSigners.length > 0
+      ? data.certificateSigners
+      : [{ name: null, title: null, signatureFileId: null }]
+  ).map((signer, position) => ({
+    position,
+    // Nama tunggal yang dikosongkan diisi nama pembuat acara, sama dengan pratinjau di form.
+    name: signer.name ?? (position === 0 ? user.name : ""),
+    title: signer.title,
+    signatureFileId: data.certificateEnabled
+      ? (signer.signatureFileId ?? null)
+      : null,
+  }));
+  const signatureIds = new Set<string>();
+  for (const signer of signers) {
+    const fileId = signer.signatureFileId;
+    if (!fileId) continue;
+    const kept = existingSignatures.some((file) => file.id === fileId);
+    if (
+      signatureIds.has(fileId) ||
+      (!kept && !(await usableSignatureFile(fileId, user.id)))
+    ) {
       return {
         error: "Periksa kembali isian yang ditandai.",
-        fieldErrors: { certificateSignatureFileId: SIGNATURE_ERROR },
+        fieldErrors: {
+          [`certificateSigners.${signer.position}.signatureFileId`]:
+            SIGNATURE_ERROR,
+        },
       };
     }
+    signatureIds.add(fileId);
   }
-  const oldSignature =
-    event.certificateSignatureFileId &&
-    event.certificateSignatureFileId !== signatureFileId
-      ? await db.file.findUnique({
-          where: { id: event.certificateSignatureFileId },
-          select: { id: true, key: true },
-        })
-      : null;
+  const oldSignatures = existingSignatures.filter(
+    (file) => !signatureIds.has(file.id),
+  );
+  const saveSigners = async (tx: Prisma.TransactionClient) => {
+    await tx.eventCertificateSigner.deleteMany({ where: { eventId } });
+    await tx.eventCertificateSigner.createMany({
+      data: signers.map((signer) => ({ eventId, ...signer })),
+    });
+    if (oldSignatures.length > 0) {
+      await tx.file.deleteMany({
+        where: { id: { in: oldSignatures.map((file) => file.id) } },
+      });
+    }
+  };
+  const deleteOldSignatures = () =>
+    Promise.all(
+      oldSignatures.map((file) => deleteObject(file.key).catch(() => {})),
+    );
 
   const existingTemplate = event.certificateTemplateId
     ? await db.certificateTemplate.findUnique({
@@ -434,12 +473,12 @@ export async function saveCertificateAction(
         submissionDraftFile: { select: { draftId: true } },
         materialSection: { select: { id: true } },
         certificateTemplate: { select: { id: true } },
-        eventSignature: { select: { id: true } },
+        certificateSigner: { select: { id: true } },
       },
     });
     const usedElsewhere =
       !file ||
-      Boolean(file.eventSignature) ||
+      Boolean(file.certificateSigner) ||
       Boolean(file.userAvatar) ||
       Boolean(file.organizationLogo) ||
       Boolean(file.milestoneAttachment) ||
@@ -546,27 +585,20 @@ export async function saveCertificateAction(
             event.certificateIssuer ??
             org?.name ??
             "Penyelenggara",
-          certificateSigner:
-            data.certificateSigner ?? event.certificateSigner ?? user.name,
           certificateRole: data.certificateRole,
-          certificateSignatureFileId: signatureFileId,
           draftStep: Math.max(event.draftStep, 5),
         },
       });
       if (oldFile) {
         await tx.file.deleteMany({ where: { id: oldFile.id } });
       }
-      if (oldSignature) {
-        await tx.file.deleteMany({ where: { id: oldSignature.id } });
-      }
+      await saveSigners(tx);
     });
 
     if (oldFile) {
       await deleteObject(oldFile.key).catch(() => {});
     }
-    if (oldSignature) {
-      await deleteObject(oldSignature.key).catch(() => {});
-    }
+    await deleteOldSignatures();
     return { ok: true, eventId };
   }
 
@@ -604,15 +636,11 @@ export async function saveCertificateAction(
           : null,
         certificateTitle: data.certificateTitle,
         certificateIssuer: data.certificateIssuer,
-        certificateSigner: data.certificateSigner,
         certificateRole: data.certificateRole,
-        certificateSignatureFileId: signatureFileId,
         draftStep: Math.max(event.draftStep, 5),
       },
     });
-    if (oldSignature) {
-      await tx.file.deleteMany({ where: { id: oldSignature.id } });
-    }
+    await saveSigners(tx);
     if (removableCustom) {
       await tx.certificateTemplate.deleteMany({
         where: { id: removableCustom.id },
@@ -625,9 +653,7 @@ export async function saveCertificateAction(
   if (removableCustom?.file) {
     await deleteObject(removableCustom.file.key).catch(() => {});
   }
-  if (oldSignature) {
-    await deleteObject(oldSignature.key).catch(() => {});
-  }
+  await deleteOldSignatures();
   return { ok: true, eventId };
 }
 
@@ -682,19 +708,19 @@ export async function deleteEventAction(
         select: { id: true, file: { select: { id: true, key: true } } },
       })
     : null;
-  const signature = event.certificateSignatureFileId
-    ? await db.file.findUnique({
-        where: { id: event.certificateSignatureFileId },
-        select: { id: true, key: true },
-      })
-    : null;
+  const signatures = await db.file.findMany({
+    where: { certificateSigner: { eventId } },
+    select: { id: true, key: true },
+  });
   // Syarat "tanpa peserta" ikut dicek saat menghapus, supaya pendaftaran yang masuk bersamaan tidak ikut terhapus.
   const deleted = await db.$transaction(async (tx) => {
     const { count } = await tx.event.deleteMany({
       where: { id: eventId, enrollments: { none: {} } },
     });
-    if (count > 0 && signature) {
-      await tx.file.deleteMany({ where: { id: signature.id } });
+    if (count > 0 && signatures.length > 0) {
+      await tx.file.deleteMany({
+        where: { id: { in: signatures.map((file) => file.id) } },
+      });
     }
     if (count === 0 || !customTemplate) return count;
     // Templat unggahan hanya milik acara ini; tanpa acaranya, templat dan berkasnya tidak terpakai lagi.
@@ -721,7 +747,7 @@ export async function deleteEventAction(
       );
     });
   }
-  if (signature) {
+  for (const signature of signatures) {
     await deleteObject(signature.key).catch((error: unknown) => {
       console.error(
         `Objek tanda tangan sertifikat ${signature.id} gagal dihapus dari storage.`,
