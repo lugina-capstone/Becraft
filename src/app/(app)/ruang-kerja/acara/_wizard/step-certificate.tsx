@@ -548,8 +548,14 @@ function StepCertificate({
 
   function resetLayout() {
     // Hanya posisi yang diatur ulang; pilihan menampilkan nilai akhir dipertahankan.
+    const [signature, signature2, signature3] = defaultSignaturePlacements(
+      signers.length,
+    );
     set("customTemplateLayout", {
       ...structuredClone(DEFAULT_CERTIFICATE_LAYOUT),
+      signature: signature!,
+      signature2: signature2!,
+      signature3: signature3!,
       showFinalScore: layout.showFinalScore,
       showRole: layout.showRole,
     });
