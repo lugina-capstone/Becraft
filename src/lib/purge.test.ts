@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => {
     event: { deleteMany: vi.fn() },
     material: { deleteMany: vi.fn() },
     certificateTemplate: { deleteMany: vi.fn() },
-    file: { deleteMany: vi.fn() },
+    file: { findMany: vi.fn(), deleteMany: vi.fn() },
     auditLog: { create: vi.fn() },
   };
   return {
@@ -36,7 +36,16 @@ vi.mock("@/lib/storage", () => ({ deleteObject: mocks.deleteObject }));
 
 import { purgeEvent, purgeMaterial } from "@/lib/purge";
 
-beforeEach(() => vi.clearAllMocks());
+const KEYS: Record<string, string> = { f1: "k1", f2: "k2", tf: "tk" };
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  // Bawaan: tidak ada berkas yang masih dirujuk data lain.
+  mocks.tx.file.findMany.mockImplementation(
+    async (args: { where: { id: { in: string[] } } }) =>
+      args.where.id.in.map((id) => ({ id, key: KEYS[id] })),
+  );
+});
 
 describe("purgeEvent", () => {
   const input = {
@@ -79,8 +88,9 @@ describe("purgeEvent", () => {
       title: "Lomba Desain",
       status: { not: "DRAFT" },
     });
-    expect(mocks.tx.file.deleteMany.mock.calls[0]?.[0].where).toEqual({
+    expect(mocks.tx.file.deleteMany.mock.calls[0]?.[0].where).toMatchObject({
       id: { in: ["f1", "f2"] },
+      materialSection: null,
     });
     expect(mocks.tx.auditLog.create.mock.calls[0]?.[0].data).toMatchObject({
       actorId: "admin",
@@ -91,6 +101,32 @@ describe("purgeEvent", () => {
       "k1",
       "k2",
     ]);
+  });
+
+  it("membiarkan berkas yang masih dirujuk data lain", async () => {
+    mocks.db.event.findFirst.mockResolvedValue({
+      id: "ev",
+      title: "Lomba Desain",
+      creatorId: "guru",
+      certificateSignatureFileId: null,
+      certificateTemplateId: null,
+    });
+    mocks.db.file.findMany.mockResolvedValue([
+      { id: "f1", key: "k1" },
+      { id: "f2", key: "k2" },
+    ]);
+    mocks.tx.file.findMany.mockResolvedValue([{ id: "f2", key: "k2" }]);
+    mocks.tx.event.deleteMany.mockResolvedValue({ count: 1 });
+    await purgeEvent(input);
+    expect(mocks.tx.file.findMany.mock.calls[0]?.[0].where).toMatchObject({
+      id: { in: ["f1", "f2"] },
+      milestoneAttachment: null,
+      materialSection: null,
+    });
+    expect(mocks.tx.file.deleteMany.mock.calls[0]?.[0].where).toMatchObject({
+      id: { in: ["f2"] },
+    });
+    expect(mocks.deleteObject.mock.calls.map((c) => c[0])).toEqual(["k2"]);
   });
 
   it("ikut menghapus templat unggahan yang hanya dipakai acara ini", async () => {
