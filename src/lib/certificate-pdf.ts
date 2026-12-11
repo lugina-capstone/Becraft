@@ -65,13 +65,31 @@ async function embedSignature(
   }
 }
 
+const MIN_FITTED_SIZE = 8;
+
 /** Ukuran huruf terbesar (paling kecil 8 pt) agar teks muat dalam `maxWidth`. */
 function fitSize(text: string, font: PDFFont, size: number, maxWidth: number) {
   let fitted = size;
-  while (fitted > 8 && font.widthOfTextAtSize(text, fitted) > maxWidth) {
+  while (
+    fitted > MIN_FITTED_SIZE &&
+    font.widthOfTextAtSize(text, fitted) > maxWidth
+  ) {
     fitted -= 0.5;
   }
   return fitted;
+}
+
+/** Memotong teks dengan "..." bila pada ukuran itu masih lebih lebar dari `maxWidth`. */
+function clipText(text: string, font: PDFFont, size: number, maxWidth: number) {
+  let clipped = latin1(text);
+  if (font.widthOfTextAtSize(clipped, size) <= maxWidth) return clipped;
+  while (
+    clipped.length > 1 &&
+    font.widthOfTextAtSize(`${clipped}...`, size) > maxWidth
+  ) {
+    clipped = clipped.slice(0, -1).trimEnd();
+  }
+  return `${clipped}...`;
 }
 
 /** Menggambar gambar utuh di tengah kotak; `top` adalah jarak tepi atas kotak dari tepi atas halaman. */
@@ -335,7 +353,13 @@ async function renderTelkomCertificatePdf(data: CertificateData) {
   const signerNameSize = fit(signers.map((signer) => signer.name));
   signers.forEach((signer, index) => {
     const centerX = mid + layout.offsets[index]!;
-    center(signer.title, 421 - layout.lift, titleSize, regular, centerX);
+    center(
+      clipText(signer.title, regular, titleSize, layout.column),
+      421 - layout.lift,
+      titleSize,
+      regular,
+      centerX,
+    );
     const signature = signatures[index];
     if (signature) {
       drawContained(page, signature, {
@@ -346,7 +370,7 @@ async function renderTelkomCertificatePdf(data: CertificateData) {
       });
     }
     const nameWidth = center(
-      signer.name,
+      clipText(signer.name, regular, signerNameSize, layout.column),
       nameTop,
       signerNameSize,
       regular,
@@ -439,20 +463,25 @@ export async function renderCertificatePdf(data: CertificateData) {
         height: layout.box[1],
       });
     }
-    const name = latin1(signer.name);
-    const title = latin1(signer.title);
+    const nameSize = fitSize(
+      latin1(signer.name),
+      bold,
+      layout.nameSize,
+      layout.column,
+    );
+    const titleSize = fitSize(latin1(signer.title), regular, 10, layout.column);
     center(
-      name,
+      clipText(signer.name, bold, nameSize, layout.column),
       height - 395 - signerShift,
-      fitSize(name, bold, layout.nameSize, layout.column),
+      nameSize,
       bold,
       INK,
       centerX,
     );
     center(
-      title,
+      clipText(signer.title, regular, titleSize, layout.column),
       height - 412 - signerShift,
-      fitSize(title, regular, 10, layout.column),
+      titleSize,
       regular,
       MUTED,
       centerX,

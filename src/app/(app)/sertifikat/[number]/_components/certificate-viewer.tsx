@@ -263,6 +263,7 @@ export function TelkomCertificateCanvas({
   // Posisi vertikal (persen tinggi) dari jarak pt ke tepi atas halaman, sama dengan PDF.
   const top = (pt: number) => `${(pt / A4_HEIGHT_PT) * 100}%`;
   const lift = signerLayout.lift;
+  const maxWidth = `${(signerLayout.column / A4_WIDTH_PT) * 100}%`;
   const titleSize = telkomSignerFontSize(
     signers.map((signer) => signer.title),
     signerLayout.fontSize,
@@ -337,8 +338,9 @@ export function TelkomCertificateCanvas({
                 left,
                 top: top(421 - lift - signerLayout.fontSize * 0.8),
                 fontSize: titleSize,
+                maxWidth,
               }}
-              className="absolute -translate-x-1/2 leading-none whitespace-nowrap"
+              className="absolute -translate-x-1/2 truncate leading-none"
             >
               {signer.title}
             </span>
@@ -363,8 +365,9 @@ export function TelkomCertificateCanvas({
                     signerLayout.fontSize * 0.8,
                 ),
                 fontSize: nameSize,
+                maxWidth,
               }}
-              className="absolute -translate-x-1/2 leading-none whitespace-nowrap underline"
+              className="absolute -translate-x-1/2 truncate leading-none underline"
             >
               {signer.name}
             </span>
