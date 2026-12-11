@@ -31,7 +31,7 @@ const UNREFERENCED = {
   submissionDraftFile: null,
   materialSection: null,
   certificateTemplate: null,
-  eventSignature: null,
+  certificateSigner: null,
 };
 
 /**
