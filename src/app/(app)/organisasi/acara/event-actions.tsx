@@ -5,6 +5,7 @@ import Link from "next/link";
 import * as React from "react";
 import { toast } from "sonner";
 
+import { PurgeButton } from "@/app/(app)/organisasi/_components/purge-button";
 import { transferEventAction } from "@/app/(app)/organisasi/actions";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,7 +27,7 @@ import {
 
 type MemberOption = { value: string; label: string; userId: string };
 
-/** Lihat acara dan alihkan pengelolanya ke anggota aktif lain. */
+/** Lihat acara, alihkan pengelolanya ke anggota aktif lain, atau hapus permanen. */
 function EventActions({
   event,
   members,
@@ -73,6 +74,7 @@ function EventActions({
       >
         Alihkan
       </Button>
+      <PurgeButton kind="event" id={event.id} title={event.title} />
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent showCloseButton={false} className="sm:max-w-md">
           <DialogHeader>

@@ -16,8 +16,8 @@ const mocks = vi.hoisted(() => {
       file: { findFirst: vi.fn() },
       trainerRequest: { findFirst: vi.fn() },
       membership: { findFirst: vi.fn() },
-      event: { findFirst: vi.fn() },
-      material: { findFirst: vi.fn() },
+      event: { findFirst: vi.fn(), count: vi.fn() },
+      material: { findFirst: vi.fn(), count: vi.fn() },
       $transaction: vi.fn((run: (client: typeof tx) => unknown) => run(tx)),
     },
     notify: vi.fn(),
@@ -25,6 +25,8 @@ const mocks = vi.hoisted(() => {
     readObjectHead: vi.fn(),
     purgeEvent: vi.fn(),
     purgeMaterial: vi.fn(),
+    eventPurgeSummary: vi.fn(),
+    materialPurgeSummary: vi.fn(),
   };
 });
 
@@ -47,6 +49,8 @@ vi.mock("@/lib/organization-email", () => ({
 vi.mock("@/lib/purge", () => ({
   purgeEvent: mocks.purgeEvent,
   purgeMaterial: mocks.purgeMaterial,
+  eventPurgeSummary: mocks.eventPurgeSummary,
+  materialPurgeSummary: mocks.materialPurgeSummary,
 }));
 vi.mock("@/lib/session", () => ({ requireUser: vi.fn() }));
 vi.mock("@/lib/storage", () => ({
@@ -57,6 +61,7 @@ vi.mock("@/lib/storage", () => ({
 import {
   purgeEventAction,
   purgeMaterialAction,
+  purgeSummaryAction,
   regenerateOrganizationCodeAction,
   reviewTrainerRequestAction,
   updateOrganizationLogoAction,
@@ -214,5 +219,47 @@ describe("purgeMaterialAction", () => {
       materialId: "mat",
       actorId: "admin",
     });
+  });
+});
+
+describe("purgeSummaryAction", () => {
+  it("tidak membuka rincian acara organisasi lain", async () => {
+    mocks.db.event.count.mockResolvedValue(0);
+    const result = await purgeSummaryAction("event", "ev");
+    expect(result).toEqual({ error: "Acara tidak ditemukan." });
+    expect(mocks.db.event.count.mock.calls[0]?.[0].where).toEqual({
+      id: "ev",
+      organizationId: "org",
+      status: { not: "DRAFT" },
+    });
+    expect(mocks.eventPurgeSummary).not.toHaveBeenCalled();
+  });
+
+  it("merinci data acara yang ikut terhapus", async () => {
+    mocks.db.event.count.mockResolvedValue(1);
+    mocks.eventPurgeSummary.mockResolvedValue({
+      participants: 2,
+      teams: 1,
+      submissions: 3,
+      grades: 1,
+      certificates: 0,
+    });
+    const result = await purgeSummaryAction("event", "ev");
+    expect(result.lines?.slice(0, 3)).toEqual([
+      "2 peserta dan 1 tim",
+      "3 pengumpulan dan 1 nilai",
+      "0 sertifikat",
+    ]);
+  });
+
+  it("merinci data materi yang ikut terhapus", async () => {
+    mocks.db.material.count.mockResolvedValue(1);
+    mocks.materialPurgeSummary.mockResolvedValue({
+      participants: 4,
+      completed: 1,
+      events: 2,
+    });
+    const result = await purgeSummaryAction("material", "mat");
+    expect(result.lines?.[1]).toBe("Dilampirkan di 2 acara");
   });
 });

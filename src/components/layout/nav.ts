@@ -70,6 +70,11 @@ const ORGANIZATION_SECTION: NavSection = {
       href: "/organisasi/acara",
       icon: CalendarDaysIcon,
     },
+    {
+      label: "Materi organisasi",
+      href: "/organisasi/materi",
+      icon: BookOpenIcon,
+    },
   ],
 };
 

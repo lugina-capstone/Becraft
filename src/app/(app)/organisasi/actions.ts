@@ -18,7 +18,12 @@ import {
   canRemoveMember,
   sniffImageType,
 } from "@/lib/organization-rules";
-import { purgeEvent, purgeMaterial } from "@/lib/purge";
+import {
+  eventPurgeSummary,
+  materialPurgeSummary,
+  purgeEvent,
+  purgeMaterial,
+} from "@/lib/purge";
 import { roleLabels } from "@/lib/rbac";
 import { requireUser } from "@/lib/session";
 import { deleteObject, readObjectHead } from "@/lib/storage";
@@ -667,4 +672,36 @@ export async function purgeMaterialAction(
   if (!purged) return { error: "Materi tidak ditemukan." };
   refresh();
   return { ok: true };
+}
+
+/** Rincian data yang ikut hilang, ditampilkan di dialog konfirmasi hapus permanen. */
+export async function purgeSummaryAction(
+  kind: "event" | "material",
+  id: string,
+): Promise<{ lines?: string[]; error?: string }> {
+  const { organizationId } = await requireOrganizationAdmin("member:manage");
+  const where = { id, organizationId, status: { not: "DRAFT" as const } };
+  if (kind === "event") {
+    if (!(await db.event.count({ where })))
+      return { error: "Acara tidak ditemukan." };
+    const s = await eventPurgeSummary(id);
+    return {
+      lines: [
+        `${s.participants} peserta dan ${s.teams} tim`,
+        `${s.submissions} pengumpulan dan ${s.grades} nilai`,
+        `${s.certificates} sertifikat`,
+        "Semua milestone, survei, undangan tim, dan berkas unggahan",
+      ],
+    };
+  }
+  if (!(await db.material.count({ where })))
+    return { error: "Materi tidak ditemukan." };
+  const s = await materialPurgeSummary(id);
+  return {
+    lines: [
+      `${s.participants} peserta, ${s.completed} di antaranya sudah selesai`,
+      `Dilampirkan di ${s.events} acara`,
+      "Semua bagian materi, progres belajar, dan berkas unggahan",
+    ],
+  };
 }
